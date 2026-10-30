@@ -1,0 +1,131 @@
+.sidebar {
+  position: sticky;
+  top: var(--header-height);
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--header-height));
+  border-right: 1px solid var(--rule);
+  background: var(--panel);
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--rule);
+}
+
+.tabs button {
+  padding: 0.6rem 0.5rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--bone-dim);
+  cursor: pointer;
+}
+
+.tabs button[aria-pressed="true"] {
+  border-bottom-color: var(--brass);
+  color: var(--bone);
+  font-weight: 500;
+}
+
+.search {
+  margin: 0.75rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--void);
+  color: var(--bone);
+  font: inherit;
+}
+
+.search::placeholder {
+  color: var(--bone-faint);
+}
+
+.list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 0 2rem;
+  overscroll-behavior: contain;
+}
+
+.list[data-stale] {
+  opacity: 0.6;
+}
+
+.group ul {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0.5rem;
+}
+
+.groupTitle {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 0.85rem 0.3rem;
+  font-size: var(--step--1);
+  font-weight: 500;
+  color: var(--brass);
+}
+
+summary.groupTitle {
+  cursor: pointer;
+}
+
+.count {
+  color: var(--bone-faint);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.item {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  padding: 0.22rem 0.85rem;
+  color: var(--bone-dim);
+  line-height: 1.3;
+}
+
+.item:hover {
+  background: var(--raised);
+  color: var(--bone);
+  text-decoration: none;
+}
+
+.item[aria-current="page"] {
+  background: var(--raised);
+  color: var(--bone);
+  box-shadow: inset 3px 0 0 var(--brass);
+}
+
+.had {
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  border: 1px solid var(--bone-faint);
+  translate: 0 -0.08rem;
+}
+
+.had[data-had] {
+  border-color: var(--brass);
+  background: var(--brass);
+}
+
+.empty {
+  padding: 0.75rem;
+  color: var(--bone-faint);
+}
+
+@media (max-width: 860px) {
+  .sidebar {
+    position: static;
+    height: auto;
+    max-height: 45dvh;
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+}

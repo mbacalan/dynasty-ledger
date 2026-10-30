@@ -1,0 +1,47 @@
+import { use } from "react";
+import indexUrl from "../generated/index.json?url";
+import type { AtlasIndex, DialogData } from "../shared/schema.ts";
+import { type Branch, buildOutline } from "./outline.ts";
+
+// `?url` keeps the 20+ MB of dialog JSON out of the JS bundle: each file is
+// emitted as a content-hashed asset and fetched only when opened.
+const dialogUrls = import.meta.glob<string>("../generated/dialogs/*.json", {
+  query: "?url",
+  import: "default",
+  eager: true,
+});
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Could not load ${url} (HTTP ${res.status})`);
+  return (await res.json()) as T;
+}
+
+const atlasPromise = fetchJson<AtlasIndex>(indexUrl);
+
+export function useAtlas(): AtlasIndex {
+  return use(atlasPromise);
+}
+
+export interface LoadedDialog {
+  data: DialogData;
+  outline: Branch[];
+}
+
+const dialogCache = new Map<string, Promise<LoadedDialog>>();
+
+function loadDialog(id: string): Promise<LoadedDialog> {
+  let promise = dialogCache.get(id);
+  if (!promise) {
+    const url = dialogUrls[`../generated/dialogs/${id}.json`];
+    promise = url
+      ? fetchJson<DialogData>(url).then((data) => ({ data, outline: buildOutline(data) }))
+      : Promise.reject(new Error(`No dialog with id ${id}`));
+    dialogCache.set(id, promise);
+  }
+  return promise;
+}
+
+export function useDialog(id: string): LoadedDialog {
+  return use(loadDialog(id));
+}

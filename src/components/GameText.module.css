@@ -1,0 +1,8 @@
+.narration {
+  color: var(--bone-dim);
+}
+
+.empty {
+  color: var(--bone-faint);
+  font-style: italic;
+}

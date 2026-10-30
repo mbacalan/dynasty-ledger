@@ -1,0 +1,142 @@
+import { useDeferredValue, useState } from "react";
+import { useAtlas } from "../data/atlas.ts";
+import { href, useRoute } from "../routing.ts";
+import { useSave } from "../save/saveStore.ts";
+import type { DialogEntry } from "../shared/schema.ts";
+import { Spoiler } from "../spoilers/Spoiler.tsx";
+import { StatusMark } from "./Annotations.tsx";
+import styles from "./Sidebar.module.css";
+
+type Tab = "quests" | "conversations";
+
+export function Sidebar() {
+  const route = useRoute();
+  const [tab, setTab] = useState<Tab>(route.view === "dialog" ? "conversations" : "quests");
+  const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query.trim().toLowerCase());
+  const activeId = route.view === "quest" || route.view === "dialog" ? route.id : undefined;
+
+  return (
+    <nav className={styles.sidebar} aria-label="Quests and conversations">
+      <div className={styles.tabs}>
+        <button type="button" aria-pressed={tab === "quests"} onClick={() => setTab("quests")}>
+          Quests
+        </button>
+        <button
+          type="button"
+          aria-pressed={tab === "conversations"}
+          onClick={() => setTab("conversations")}
+        >
+          Conversations
+        </button>
+      </div>
+      <input
+        className={styles.search}
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={tab === "quests" ? "Filter quests" : "Filter by name or speaker"}
+        aria-label={tab === "quests" ? "Filter quests" : "Filter conversations"}
+      />
+      <div
+        className={styles.list}
+        data-stale={query.trim().toLowerCase() !== deferredQuery || undefined}
+      >
+        {tab === "quests" ? (
+          <QuestList query={deferredQuery} activeId={activeId} />
+        ) : (
+          <ConversationList query={deferredQuery} activeId={activeId} />
+        )}
+      </div>
+    </nav>
+  );
+}
+
+function QuestList({ query, activeId }: { query: string; activeId?: string }) {
+  const atlas = useAtlas();
+  const { save } = useSave();
+  // Quests without a title are internal bookkeeping the journal never shows.
+  const quests = atlas.quests.filter(
+    (q) => q.title && (!query || q.title.toLowerCase().includes(query)),
+  );
+  if (!quests.length) return <p className={styles.empty}>No quest matches “{query}”.</p>;
+
+  return atlas.groups.map((group) => {
+    const inGroup = quests.filter((q) => q.group === group.id);
+    if (!inGroup.length) return null;
+    return (
+      <section key={group.id} className={styles.group}>
+        <h2 className={styles.groupTitle}>{group.name}</h2>
+        <ul>
+          {inGroup.map((q) => (
+            <li key={q.id}>
+              <a
+                href={href.quest(q.id)}
+                className={styles.item}
+                aria-current={q.id === activeId ? "page" : undefined}
+              >
+                <StatusMark state={save?.quests.get(q.id)} />
+                <Spoiler seen={!!save?.quests.has(q.id)}>{q.title}</Spoiler>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  });
+}
+
+function matches(d: DialogEntry, query: string): boolean {
+  return (
+    !query ||
+    d.name.toLowerCase().includes(query) ||
+    d.speakers.some((s) => s.toLowerCase().includes(query))
+  );
+}
+
+function ConversationList({ query, activeId }: { query: string; activeId?: string }) {
+  const atlas = useAtlas();
+  const { save } = useSave();
+  const byCategory = Map.groupBy(
+    Object.values(atlas.dialogs).filter((d) => matches(d, query)),
+    (d) => d.category,
+  );
+  if (!byCategory.size) return <p className={styles.empty}>No conversation matches “{query}”.</p>;
+
+  return atlas.categories.map((category) => {
+    const dialogs = (byCategory.get(category.id) ?? []).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+    if (!dialogs.length) return null;
+    const had = save ? dialogs.filter((d) => save.dialogs.has(d.id)).length : undefined;
+    const open = !!query || dialogs.some((d) => d.id === activeId);
+    return (
+      <details key={category.id} className={styles.group} open={open || undefined}>
+        <summary className={styles.groupTitle}>
+          {category.name}
+          <span className={styles.count}>
+            {had === undefined ? dialogs.length : `${had} of ${dialogs.length}`}
+          </span>
+        </summary>
+        <ul>
+          {dialogs.map((d) => (
+            <li key={d.id}>
+              <a
+                href={href.dialog(d.id)}
+                className={styles.item}
+                aria-current={d.id === activeId ? "page" : undefined}
+              >
+                <span
+                  className={styles.had}
+                  data-had={save?.dialogs.has(d.id) || undefined}
+                  aria-hidden
+                />
+                <Spoiler seen={!!save?.dialogs.has(d.id)}>{d.name}</Spoiler>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
+    );
+  });
+}

@@ -1,0 +1,192 @@
+.seal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0 0.45em 0 0.3em;
+  border-radius: 999px;
+  font-size: var(--step--1);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--seal);
+  background: color-mix(in srgb, var(--seal) 14%, transparent);
+}
+
+.seal::before {
+  content: "";
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--seal);
+}
+
+.seal[data-dir="Faith"] {
+  --seal: var(--dogmatic);
+}
+
+.seal[data-dir="Hope"] {
+  --seal: var(--iconoclast);
+}
+
+.seal[data-dir="Corruption"] {
+  --seal: var(--heretic);
+}
+
+.tag {
+  display: inline-block;
+  padding: 0 0.4em;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  font-size: var(--step--1);
+  color: var(--bone-dim);
+  white-space: nowrap;
+}
+
+.tag[data-tone="check"] {
+  border-color: var(--brass-dim);
+  color: var(--brass);
+}
+
+.tag[data-tone="remembered"] {
+  border-color: color-mix(in srgb, var(--companion) 45%, transparent);
+  color: var(--companion);
+}
+
+.tag[data-tone="picked"] {
+  border-color: var(--picked);
+  background: var(--picked);
+  color: var(--void);
+  font-weight: 700;
+}
+
+.effects {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  margin-top: 0.3rem;
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  line-height: 1.4;
+}
+
+.effects ul {
+  display: contents;
+  list-style: none;
+  padding: 0;
+}
+
+.effectsLabel {
+  color: var(--bone-faint);
+}
+
+.effect {
+  --accent: var(--bone-dim);
+  padding-left: 0.5em;
+  border-left: 2px solid var(--accent);
+  color: var(--accent);
+}
+
+.effect a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 2px;
+}
+
+.effect[data-kind="soul"] {
+  --accent: var(--dogmatic);
+}
+
+.effect[data-kind="companion"],
+.effect[data-kind="flag"] {
+  --accent: var(--companion);
+}
+
+.effect[data-kind="quest"],
+.effect[data-kind="dialog"] {
+  --accent: var(--bone);
+}
+
+.effect[data-kind="item"],
+.effect[data-kind="pf"],
+.effect[data-kind="reputation"],
+.effect[data-kind="colony"] {
+  --accent: var(--brass);
+}
+
+.effect[data-kind="combat"] {
+  --accent: var(--combat);
+}
+
+.when {
+  font-style: italic;
+  opacity: 0.8;
+}
+
+.minor {
+  color: var(--bone-faint);
+}
+
+.minor summary {
+  cursor: pointer;
+}
+
+.minor[open] {
+  flex-basis: 100%;
+}
+
+.minor[open] ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin-top: 0.2rem;
+}
+
+.requirements {
+  margin-top: 0.25rem;
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  line-height: 1.4;
+  color: var(--bone-dim);
+}
+
+.requirements a {
+  color: var(--bone);
+}
+
+.reqLabel {
+  color: var(--bone-faint);
+  font-style: italic;
+}
+
+.joiner,
+.not {
+  color: var(--bone-faint);
+}
+
+.status {
+  display: inline-block;
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--bone-faint);
+  vertical-align: baseline;
+}
+
+.status[data-state="Completed"] {
+  border-color: var(--brass);
+  background: var(--brass);
+}
+
+.status[data-state="Started"] {
+  border-color: var(--brass);
+  background: linear-gradient(90deg, var(--brass) 50%, transparent 50%);
+}
+
+.status[data-state="Failed"] {
+  border-color: var(--heretic);
+  background:
+    linear-gradient(45deg, transparent 42%, var(--heretic) 42% 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, var(--heretic) 42% 58%, transparent 58%);
+}

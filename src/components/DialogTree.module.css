@@ -1,0 +1,174 @@
+.tree {
+  --rail: var(--brass-dim);
+  --indent: 1.15rem;
+  font-family: var(--font-text);
+  font-size: 1.075rem;
+  line-height: 1.55;
+}
+
+.entry + .entry {
+  margin-top: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+}
+
+.entryLabel {
+  margin-bottom: 0.5rem;
+  font-family: var(--font-ui);
+  font-size: var(--step-0);
+  font-weight: 500;
+  color: var(--brass);
+}
+
+.entryLabel span {
+  font-weight: 400;
+  color: var(--bone-faint);
+}
+
+.step {
+  max-width: 72ch;
+  padding: 0.3rem 0;
+  scroll-margin-top: 30vh;
+}
+
+.step[data-focus] {
+  background: linear-gradient(90deg, rgb(200 162 90 / 0.18), transparent 80%);
+  box-shadow: -0.6rem 0 0 rgb(200 162 90 / 0.18);
+}
+
+.line {
+  color: var(--bone);
+}
+
+.speaker {
+  margin-right: 0.55em;
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  font-weight: 700;
+  color: var(--brass);
+}
+
+.speaker[data-unknown] {
+  font-weight: 400;
+  color: var(--bone-faint);
+}
+
+.branches {
+  list-style: none;
+  margin: 0.15rem 0 0.35rem calc(var(--indent) * 0.35);
+  padding: 0 0 0 var(--indent);
+  border-left: 1px solid var(--rail);
+}
+
+.branches > li {
+  position: relative;
+}
+
+/* Tick from the rail to each option, ending in a seal for the answer. */
+.branches > li::before {
+  content: "";
+  position: absolute;
+  top: 1.05rem;
+  left: calc(var(--indent) * -1);
+  width: calc(var(--indent) - 0.35rem);
+  border-top: 1px solid var(--rail);
+}
+
+.branch {
+  position: relative;
+}
+
+.toggle {
+  position: absolute;
+  top: 0.62rem;
+  left: calc(var(--indent) * -1 - 0.45rem);
+  z-index: 1;
+  width: 0.9rem;
+  height: 0.9rem;
+  padding: 0;
+  border: 1px solid var(--rail);
+  border-radius: 2px;
+  background: var(--void);
+  cursor: pointer;
+}
+
+.toggle::after {
+  content: "−";
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font: 600 0.75rem/1 var(--font-ui);
+  color: var(--brass);
+}
+
+.toggle[aria-expanded="false"]::after {
+  content: "+";
+}
+
+.branchLabel {
+  padding-top: 0.3rem;
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  font-weight: 500;
+  color: var(--bone-dim);
+}
+
+.answer {
+  position: relative;
+  margin-left: -0.35rem;
+  padding: 0.05rem 0 0.05rem 0.35rem;
+}
+
+.option {
+  color: var(--bone-dim);
+}
+
+.answer[data-picked] {
+  background: linear-gradient(90deg, rgb(200 162 90 / 0.14), transparent 75%);
+  box-shadow: inset 2px 0 0 var(--picked);
+}
+
+.answer[data-picked] .option {
+  color: var(--bone);
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.2rem;
+  font-family: var(--font-ui);
+}
+
+.check {
+  font-family: var(--font-ui);
+  font-size: var(--step-0);
+  color: var(--bone-dim);
+}
+
+.checkSkill {
+  font-weight: 700;
+  color: var(--brass);
+}
+
+.page {
+  font-family: var(--font-ui);
+  font-style: italic;
+  color: var(--bone-dim);
+}
+
+.jump {
+  padding: 0.15rem 0 0.35rem;
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  color: var(--bone-faint);
+}
+
+.jump a {
+  color: var(--bone-faint);
+}
+
+.jump a::before {
+  content: "↩ ";
+  color: var(--brass-dim);
+}

@@ -1,0 +1,37 @@
+import { useSyncExternalStore } from "react";
+
+export type Route =
+  | { view: "home" }
+  | { view: "quest"; id: string }
+  | { view: "dialog"; id: string; node?: string }
+  | { view: "flags"; id?: string };
+
+function subscribe(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
+function parse(hash: string): Route {
+  const [view, id, node] = hash.replace(/^#\/?/, "").split("/");
+  switch (view) {
+    case "quest":
+      return id ? { view, id } : { view: "home" };
+    case "dialog":
+      return id ? { view, id, node } : { view: "home" };
+    case "flags":
+      return { view, id };
+    default:
+      return { view: "home" };
+  }
+}
+
+export function useRoute(): Route {
+  return parse(useSyncExternalStore(subscribe, () => window.location.hash));
+}
+
+export const href = {
+  home: () => "#/",
+  quest: (id: string) => `#/quest/${id}`,
+  dialog: (id: string, node?: string) => (node ? `#/dialog/${id}/${node}` : `#/dialog/${id}`),
+  flags: (id?: string) => (id ? `#/flags/${id}` : "#/flags"),
+};
