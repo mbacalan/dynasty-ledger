@@ -21,7 +21,7 @@
   --font-text: "Alegreya", "Iowan Old Style", Georgia, serif;
   --font-ui: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
 
-  --step--1: 0.84rem;
+  --step--1: 0.875rem;
   --step-0: 1rem;
   --step-1: 1.125rem;
   --step-2: 1.4rem;
@@ -30,7 +30,8 @@
 
   color-scheme: dark;
   font-family: var(--font-ui);
-  font-size: 16px;
+  /* Relative so a larger browser font setting still scales the whole app. */
+  font-size: 112.5%;
   line-height: 1.45;
   color: var(--bone);
   background: var(--void);
