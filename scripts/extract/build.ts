@@ -1,0 +1,438 @@
+import type {
+  AnswerListNode,
+  AnswerNode,
+  AtlasIndex,
+  Category,
+  CheckNode,
+  CueNode,
+  DialogData,
+  DialogEntry,
+  DialogLink,
+  DialogNode,
+  Effect,
+  ExitNode,
+  FlagEntry,
+  PageNode,
+  QuestEntry,
+  QuestRelation,
+  Ref,
+  SequenceNode,
+} from "../../src/shared/schema.ts";
+import { Describer, skillName, soulShift } from "./describe.ts";
+import { humanize, type Lookup, num, obj, refId, refIds, str } from "./lookup.ts";
+import type { Json, ScanCache } from "./scan.ts";
+
+const EXCLUDED = /(^|\/)Test(s)?\/|^Obsolete\//;
+
+const CATEGORIES: Array<{ id: string; name: string; match: RegExp }> = [
+  { id: "prologue", name: "Prologue", match: /^World\/Dialogs\/Ch0/ },
+  { id: "ch1", name: "Chapter 1", match: /^World\/Dialogs\/Ch1\// },
+  { id: "ch2", name: "Chapter 2", match: /^World\/Dialogs\/Ch2/ },
+  { id: "ch3", name: "Chapter 3", match: /^World\/Dialogs\/Ch3\// },
+  { id: "ch4", name: "Chapter 4", match: /^World\/Dialogs\/Ch4\// },
+  { id: "ch5", name: "Chapter 5", match: /^World\/Dialogs\/Ch5\// },
+  { id: "epilogues", name: "Epilogues", match: /^World\/Dialogs\/(Epilogues|TinyEpilogue)\// },
+  { id: "companions", name: "Companions", match: /^World\/Dialogs\/Companions\// },
+  { id: "dlc1", name: "DLC 1", match: /^DLC\/DLC1\// },
+  { id: "dlc2", name: "DLC 2", match: /^DLC\/DLC2\// },
+  { id: "dlc3", name: "DLC 3", match: /^DLC\/DLC3\// },
+  { id: "conviction", name: "Conviction events", match: /^World\/Dialogs\/SoulMarksEvents\// },
+  { id: "travel", name: "Travel prompts", match: /^World\/Dialogs\/TravelPrompts\// },
+  { id: "warp", name: "Warp travel", match: /^GlobalMaps\/WarpTravel\// },
+  {
+    id: "exploration",
+    name: "Exploration",
+    match: /^(GlobalMaps\/StarSystemObjects|World\/Dialogs\/ExplorationEvents)\//,
+  },
+  { id: "colonies", name: "Colonies", match: /^GlobalMaps\/Colonization\// },
+  { id: "banters", name: "Banters", match: /^World\/Dialogs\/Banters?/ },
+  { id: "other", name: "Other", match: /./ },
+];
+
+const COMPANION_ALIASES: Record<string, string[]> = {
+  Abelard: ["Abelard"],
+  Argenta: ["Argenta"],
+  Cassia: ["Cassia", "Cass"],
+  Heinrix: ["Heinrix"],
+  Idira: ["Idira"],
+  Jae: ["Jae"],
+  Kibellah: ["Kibellah"],
+  Marazhai: ["Marazhai"],
+  Pasqal: ["Pasqal", "Pascal"],
+  Solomorne: ["Solomorne"],
+  Ulfar: ["Ulfar"],
+  Yrliet: ["Yrliet"],
+};
+
+const SIGNIFICANT_KINDS = new Set<Effect["kind"]>([
+  "soul",
+  "companion",
+  "flag",
+  "quest",
+  "item",
+  "pf",
+  "reputation",
+  "combat",
+]);
+
+function guessCompanion(flagName: string): string | undefined {
+  const tokens = flagName.split(/[_\s]+|(?<=[a-z])(?=[A-Z])/);
+  return Object.entries(COMPANION_ALIASES).find(([, aliases]) =>
+    tokens.some((t) => aliases.includes(t)),
+  )?.[0];
+}
+
+function rawChildren(t: string, d: Record<string, Json>): string[] {
+  switch (t) {
+    case "BlueprintCue":
+      return [...refIds(d.Answers), ...refIds(obj(d.Continue).Cues)];
+    case "BlueprintAnswer":
+      return refIds(obj(d.NextCue).Cues);
+    case "BlueprintAnswersList":
+      return refIds(d.Answers);
+    case "BlueprintCueSequence":
+      return [...refIds(d.Cues), refId(d.m_Exit)].filter((x): x is string => !!x);
+    case "BlueprintSequenceExit":
+      return [...refIds(d.Answers), ...refIds(obj(d.Continue).Cues)];
+    case "BlueprintCheck":
+      return [refId(d.m_Success), refId(d.m_Fail)].filter((x): x is string => !!x);
+    case "BlueprintBookPage":
+      return [...refIds(d.Cues), ...refIds(d.Answers)];
+    default:
+      return [];
+  }
+}
+
+function visit(v: Json | undefined, fn: (o: Record<string, Json>) => void) {
+  if (Array.isArray(v)) v.forEach((x) => visit(x, fn));
+  else if (v && typeof v === "object") {
+    fn(v);
+    Object.values(v).forEach((x) => visit(x, fn));
+  }
+}
+
+/**
+ * Collects blueprint refs with the context they appear in: anything under an
+ * `Actions` list is something the dialog *does*, anything under a conditions
+ * checker is something it merely *tests*.
+ */
+function refsWithContext(
+  v: Json | undefined,
+  ctx: "action" | "cond",
+  out: Array<[string, "action" | "cond"]>,
+) {
+  if (typeof v === "string") {
+    const id = refId(v);
+    if (id) out.push([id, ctx]);
+  } else if (Array.isArray(v)) v.forEach((x) => refsWithContext(x, ctx, out));
+  else if (v && typeof v === "object") {
+    for (const [k, val] of Object.entries(v)) {
+      const next =
+        k === "Actions" ? "action" : k === "Conditions" || k === "ConditionsChecker" ? "cond" : ctx;
+      refsWithContext(val, next, out);
+    }
+  }
+}
+
+function hasSignificance(node: DialogNode): boolean {
+  if (node.kind === "check") return true;
+  if (node.kind !== "answer" && node.kind !== "cue") return false;
+  if (node.soul) return true;
+  if (node.kind === "answer" && node.remembered) return true;
+  return node.fx?.some((e) => SIGNIFICANT_KINDS.has(e.kind)) ?? false;
+}
+
+function compact<T extends object>(o: T): T {
+  for (const [k, v] of Object.entries(o)) {
+    if (v === undefined || (Array.isArray(v) && v.length === 0 && k.startsWith("fx"))) {
+      delete (o as Record<string, unknown>)[k];
+    }
+  }
+  return o;
+}
+
+export function build(cache: ScanCache, lookup: Lookup, locale: string) {
+  const L = lookup;
+  const all = Object.entries(cache.blueprints);
+  const ofType = (t: string) => all.filter(([, bp]) => bp.t === t && !EXCLUDED.test(bp.p));
+
+  const dialogIds = ofType("BlueprintDialog").map(([id]) => id);
+  const dialogName = (id: string) =>
+    humanize(L.basename(id).replace(/_?(dialog(ue)?|Dialog(ue)?)$/i, "")) || L.basename(id);
+
+  const nodeDialog = new Map<string, string>();
+  const dialogNodes = new Map<string, string[]>();
+  for (const id of dialogIds) {
+    const seen = new Set<string>();
+    const stack = refIds(obj(L.data(id).FirstCue).Cues).reverse();
+    const order: string[] = [];
+    while (stack.length) {
+      const n = stack.pop()!;
+      const bp = L.bp(n);
+      if (seen.has(n) || !bp?.d) continue;
+      seen.add(n);
+      order.push(n);
+      if (!nodeDialog.has(n)) nodeDialog.set(n, id);
+      stack.push(...rawChildren(bp.t, obj(bp.d)).reverse());
+    }
+    dialogNodes.set(id, order);
+  }
+
+  const remembered = new Map<string, number>();
+  for (const [, bp] of all) {
+    if (!bp.d) continue;
+    visit(bp.d, (o) => {
+      // Same-conversation checks ("already asked about X") aren't consequences worth flagging.
+      if (o.$type !== "AnswerSelected" || o.CurrentDialog === true) return;
+      const id = refId(o.m_Answer);
+      if (id) remembered.set(id, (remembered.get(id) ?? 0) + 1);
+    });
+  }
+
+  const describe = new Describer(L, nodeDialog, dialogName);
+
+  const buildNode = (id: string): DialogNode | undefined => {
+    const bp = L.bp(id)!;
+    const d = obj(bp.d);
+    const showOnce = d.ShowOnce === true || undefined;
+    switch (bp.t) {
+      case "BlueprintCue": {
+        const speaker = obj(d.Speaker);
+        const speakerId = refId(speaker.m_Blueprint);
+        return compact<CueNode>({
+          kind: "cue",
+          id,
+          showOnce,
+          text: L.text(d.Text),
+          speaker:
+            d.IsNarratorText || speaker.NoSpeaker
+              ? "Narrator"
+              : speakerId
+                ? L.label(speakerId)
+                : undefined,
+          answers: refIds(d.Answers),
+          continue: refIds(obj(d.Continue).Cues),
+          random: str(obj(d.Continue).Strategy) === "Random" || undefined,
+          soul: soulShift(d.SoulMarkShift),
+          soulReq: soulShift(d.SoulMarkRequirement),
+          req: describe.conditions(d.Conditions),
+          fx: [...describe.actions(d.OnShow), ...describe.actions(d.OnStop)],
+        });
+      }
+      case "BlueprintAnswer": {
+        const tag = str(obj(d.ShowCheck).Type);
+        return compact<AnswerNode>({
+          kind: "answer",
+          id,
+          showOnce,
+          text: L.text(d.Text),
+          next: refIds(obj(d.NextCue).Cues),
+          req: describe.conditions(d.ShowConditions),
+          selectReq: describe.conditions(d.SelectConditions),
+          soul: soulShift(d.SoulMarkShift),
+          soulReq: soulShift(d.SoulMarkRequirement),
+          checkTag: tag && tag !== "Unknown" ? skillName(tag) : undefined,
+          remembered: remembered.get(id),
+          fx: describe.actions(d.OnSelect),
+        });
+      }
+      case "BlueprintAnswersList":
+        return compact<AnswerListNode>({
+          kind: "list",
+          id,
+          answers: refIds(d.Answers),
+          req: describe.conditions(d.Conditions),
+        });
+      case "BlueprintCueSequence":
+        return compact<SequenceNode>({
+          kind: "sequence",
+          id,
+          cues: refIds(d.Cues),
+          exit: refId(d.m_Exit),
+          req: describe.conditions(d.Conditions),
+        });
+      case "BlueprintSequenceExit":
+        return compact<ExitNode>({
+          kind: "exit",
+          id,
+          answers: refIds(d.Answers),
+          continue: refIds(obj(d.Continue).Cues),
+        });
+      case "BlueprintCheck":
+        return compact<CheckNode>({
+          kind: "check",
+          id,
+          skill: skillName(str(d.Type)),
+          dc: num(d.DC),
+          difficulty: humanize(str(d.Difficulty)),
+          hidden: d.Hidden === true,
+          success: refId(d.m_Success),
+          fail: refId(d.m_Fail),
+          req: describe.conditions(d.Conditions),
+          fxSuccess: describe.actions(d.OnCheckSuccessActions),
+          fxFail: describe.actions(d.OnCheckFailActions),
+        });
+      case "BlueprintBookPage":
+        return compact<PageNode>({
+          kind: "page",
+          id,
+          showOnce,
+          title: L.text(d.Title) || undefined,
+          cues: refIds(d.Cues),
+          answers: refIds(d.Answers),
+          req: describe.conditions(d.Conditions),
+          fx: describe.actions(d.OnShow),
+        });
+      default:
+        return undefined;
+    }
+  };
+
+  const questOf = new Map<string, string>();
+  for (const [id, bp] of all) {
+    if (bp.t === "BlueprintQuest") questOf.set(id, id);
+    if (bp.t === "BlueprintQuestObjective") {
+      const q = refId(obj(bp.d).m_Quest);
+      if (q) questOf.set(id, q);
+    }
+  }
+
+  const etudeQuests = (etude: string): Set<string> => {
+    const refs: Array<[string, "action" | "cond"]> = [];
+    refsWithContext(L.data(etude), "cond", refs);
+    return new Set(refs.filter(([, c]) => c === "action").flatMap(([r]) => questOf.get(r) ?? []));
+  };
+
+  const flagRefs = new Set<string>();
+  const collectFlags = (v: unknown) => {
+    if (Array.isArray(v)) v.forEach(collectFlags);
+    else if (v && typeof v === "object") {
+      const ref = (v as { ref?: Ref }).ref;
+      if (ref?.type === "flag") flagRefs.add(ref.id);
+      Object.values(v).forEach(collectFlags);
+    }
+  };
+
+  const dialogs: DialogData[] = [];
+  const entries: Record<string, DialogEntry> = {};
+  const questDialogs = new Map<string, DialogLink[]>();
+  const rank: Record<QuestRelation, number> = { advances: 0, mentions: 1, indirect: 2 };
+
+  for (const id of dialogIds) {
+    const d = L.data(id);
+    const nodes: Record<string, DialogNode> = {};
+    for (const n of dialogNodes.get(id)!) {
+      const node = buildNode(n);
+      if (node) nodes[n] = node;
+    }
+    const data = compact<DialogData>({
+      id,
+      entry: refIds(obj(d.FirstCue).Cues),
+      req: describe.conditions(d.Conditions),
+      startFx: describe.actions(d.StartActions),
+      finishFx: describe.actions(d.FinishActions),
+      nodes,
+    });
+    dialogs.push(data);
+    collectFlags(data);
+
+    const refs: Array<[string, "action" | "cond"]> = [];
+    refsWithContext(d, "cond", refs);
+    for (const n of dialogNodes.get(id)!) refsWithContext(L.data(n), "cond", refs);
+    const rel = new Map<string, QuestRelation>();
+    const setRel = (q: string, r: QuestRelation) => {
+      const prev = rel.get(q);
+      if (!prev || rank[r] < rank[prev]) rel.set(q, r);
+    };
+    for (const [r, ctx] of refs) {
+      const q = questOf.get(r);
+      if (q) setRel(q, ctx === "action" ? "advances" : "mentions");
+      else if (ctx === "action" && L.bp(r)?.t === "BlueprintEtude") {
+        for (const eq of etudeQuests(r)) setRel(eq, "indirect");
+      }
+    }
+    const quests = [...rel]
+      .map(([q, r]) => ({ id: q, rel: r }))
+      .sort((a, b) => rank[a.rel] - rank[b.rel]);
+    for (const q of quests) {
+      const list = questDialogs.get(q.id) ?? [];
+      list.push({ id, rel: q.rel });
+      questDialogs.set(q.id, list);
+    }
+
+    const speakers = new Map<string, number>();
+    for (const node of Object.values(nodes)) {
+      if (node.kind === "cue" && node.speaker && node.speaker !== "Narrator") {
+        speakers.set(node.speaker, (speakers.get(node.speaker) ?? 0) + 1);
+      }
+    }
+    const path = L.bp(id)!.p;
+    entries[id] = {
+      id,
+      name: dialogName(id),
+      path,
+      category: CATEGORIES.find((c) => c.match.test(path))!.id,
+      speakers: [...speakers]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4)
+        .map(([s]) => s),
+      quests,
+      nodeCount: Object.keys(nodes).length,
+      significant: Object.values(nodes).filter(hasSignificance).length,
+    };
+  }
+
+  const groupsData = obj(ofType("BlueprintQuestGroups")[0]?.[1].d);
+  const groups = (Array.isArray(groupsData.Groups) ? groupsData.Groups : [])
+    .map(obj)
+    .sort((a, b) => num(a.Order) - num(b.Order))
+    .map((g) => ({ id: str(g.Id), name: L.text(g.Name) || humanize(str(g.Id)) }));
+
+  const quests: QuestEntry[] = ofType("BlueprintQuest")
+    .map(([id, bp]) => {
+      const d = obj(bp.d);
+      return {
+        id,
+        title: L.text(d.Title),
+        description: L.text(d.Description),
+        completion: L.text(d.CompletionText),
+        group: str(d.m_Group) || "None",
+        type: str(d.m_Type),
+        path: bp.p,
+        objectives: refIds(d.m_Objectives).map((o) => {
+          const od = L.data(o);
+          return {
+            id: o,
+            title: L.text(od.Title),
+            description: L.text(od.Description),
+            addendum: str(od.m_Type) === "Addendum",
+            hidden: od.m_Hidden === true,
+          };
+        }),
+        dialogs: (questDialogs.get(id) ?? []).sort(
+          (a, b) =>
+            rank[a.rel] - rank[b.rel] || entries[a.id].name.localeCompare(entries[b.id].name),
+        ),
+      };
+    })
+    .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
+
+  const flags: Record<string, FlagEntry> = {};
+  for (const id of flagRefs) {
+    const name = L.basename(id);
+    flags[id] = compact<FlagEntry>({ id, name: humanize(name), companion: guessCompanion(name) });
+  }
+
+  const categories: Category[] = CATEGORIES.map(({ id, name }) => ({ id, name }));
+  const index: AtlasIndex = {
+    gameVersion: cache.source.gameVersion,
+    builtAt: new Date().toISOString(),
+    locale,
+    groups,
+    categories,
+    quests,
+    dialogs: entries,
+    flags,
+  };
+  return { index, dialogs };
+}
