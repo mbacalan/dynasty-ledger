@@ -34,6 +34,13 @@ Use "Load save" and pick a `.zks` file.
   reputation, and the conditions each option needs.
 - "Remembered later" marks options another conversation or event checks for.
 - A page of companion and story counters with their values from your save.
+- An achievements page: all 133 Steam achievements by base game and DLC, the conversations that
+  unlock, trigger or affect each one, and what you've earned so far. Hidden achievements stay
+  blurred until earned.
+
+Achievement names and descriptions aren't in the game files; they live in
+`scripts/extract/steamAchievements.ts`, taken from Steam. Add entries there when new achievements
+ship.
 
 ## Roadmap
 
