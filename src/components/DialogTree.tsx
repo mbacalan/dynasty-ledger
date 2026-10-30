@@ -109,13 +109,22 @@ function BlockView({
   const steps = collapsed ? block.steps.slice(0, 1) : block.steps;
   const rendered = [];
   let seen = parentSeen;
-  for (const step of steps) {
-    if (step.type !== "node") {
-      rendered.push(<JumpStep key={`${step.type}-${step.id}`} step={step} />);
-      continue;
+  for (const [i, step] of steps.entries()) {
+    switch (step.type) {
+      case "node":
+        seen = isSeen(step.node, seen, save);
+        rendered.push(<NodeStep key={step.node.id} node={step.node} seen={seen} />);
+        break;
+      case "sequence":
+        rendered.push(
+          ...step.parts.map((part, p) => (
+            <BlockView key={`sequence-${i}-${p}`} block={part} parentSeen={seen} />
+          )),
+        );
+        break;
+      default:
+        rendered.push(<JumpStep key={`${step.type}-${step.id}`} step={step} />);
     }
-    seen = isSeen(step.node, seen, save);
-    rendered.push(<NodeStep key={step.node.id} node={step.node} seen={seen} />);
   }
 
   return (
@@ -277,7 +286,7 @@ function PageStep({ node }: { node: PageNode }) {
   );
 }
 
-function JumpStep({ step }: { step: Exclude<Step, { type: "node" }> }) {
+function JumpStep({ step }: { step: Extract<Step, { type: "jump" | "missing" }> }) {
   const { data } = useTree();
   const { save } = useSave();
   if (step.type === "missing")

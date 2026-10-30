@@ -3,6 +3,8 @@ import type { DialogData, DialogNode } from "../shared/schema.ts";
 
 export type Step =
   | { type: "node"; node: DialogNode }
+  /** Cues a sequence plays one after another before its exit; not a choice, so no fork. */
+  | { type: "sequence"; parts: Block[] }
   /** A node already rendered elsewhere; `back` means it is an ancestor, i.e. the conversation loops. */
   | { type: "jump"; id: string; back: boolean }
   | { type: "missing"; id: string };
@@ -33,6 +35,17 @@ export function buildOutline(data: DialogData): Branch[] {
   const visited = new Set<string>();
   const ancestors = new Set<string>();
 
+  // A cue can fork into an answer list *and* other nodes. An unconditional list
+  // renders nothing, so as a branch head it would leave an empty fork; splice
+  // its answers into the fork instead.
+  const flattenLists = (ids: string[]): string[] =>
+    ids.flatMap((id) => {
+      const node = data.nodes[id];
+      if (ids.length === 1 || node?.kind !== "list" || node.req || visited.has(id)) return [id];
+      visited.add(id);
+      return node.answers;
+    });
+
   const walk = (start: string): Block => {
     const block: Block = { steps: [], branches: [] };
     const local: string[] = [];
@@ -51,7 +64,12 @@ export function buildOutline(data: DialogData): Branch[] {
       ancestors.add(current);
       local.push(current);
       block.steps.push({ type: "node", node });
-      const kids: string[] = [...new Set(childIds(node))];
+      if (node.kind === "sequence") {
+        block.steps.push({ type: "sequence", parts: node.cues.map(walk) });
+        current = node.exit;
+        continue;
+      }
+      const kids: string[] = [...new Set(flattenLists(childIds(node)))];
       if (kids.length === 1) {
         current = kids[0];
         continue;
