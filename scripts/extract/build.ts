@@ -1,4 +1,5 @@
 import type {
+  AchievementLink,
   AnswerListNode,
   AnswerNode,
   AtlasIndex,
@@ -18,6 +19,7 @@ import type {
   Ref,
   SequenceNode,
 } from "../../src/shared/schema.ts";
+import { AchievementIndex } from "./achievements.ts";
 import { Describer, skillName, soulShift } from "./describe.ts";
 import { humanize, type Lookup, num, obj, refId, refIds, str } from "./lookup.ts";
 import type { Json, ScanCache } from "./scan.ts";
@@ -65,6 +67,7 @@ const COMPANION_ALIASES: Record<string, string[]> = {
 };
 
 const SIGNIFICANT_KINDS = new Set<Effect["kind"]>([
+  "achievement",
   "soul",
   "companion",
   "flag",
@@ -189,7 +192,39 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     });
   }
 
-  const describe = new Describer(L, nodeDialog, dialogName);
+  const achievements = new AchievementIndex(cache.blueprints, L);
+  const describe = new Describer(L, nodeDialog, dialogName, achievements);
+
+  // Direct and one-hop links come from the Describer. On top of those, mark what an
+  // achievement's trigger checks: the subject itself (a line heard, an answer picked, a check
+  // passed) or anything its actions change (counters, story states, objectives).
+  const addAffects = (fx: Effect[], subject: string, raw: Json) => {
+    const refs: Array<[string, "action" | "cond"]> = [];
+    refsWithContext(raw, "cond", refs);
+    const changed = refs.filter(([, ctx]) => ctx === "action").map(([r]) => r);
+    const linked = new Set(fx.flatMap((e) => (e.ref?.type === "achievement" ? [e.ref.id] : [])));
+    for (const a of new Set([subject, ...changed].flatMap((r) => achievements.checking(r)))) {
+      if (linked.has(a)) continue;
+      fx.push({
+        kind: "achievement",
+        text: "affects achievement",
+        ref: { type: "achievement", id: a, link: "affects" },
+      });
+    }
+  };
+
+  const achievementLinks = new Map<string, Map<string, { node: string; link: AchievementLink }>>();
+  const noteAchievements = (dialog: string, node: string, effects: Effect[] = []) => {
+    for (const e of effects) {
+      if (e.ref?.type !== "achievement") continue;
+      const perDialog = achievementLinks.get(e.ref.id) ?? new Map();
+      const prev = perDialog.get(dialog);
+      if (!prev || AchievementIndex.stronger(e.ref.link, prev.link)) {
+        perDialog.set(dialog, { node, link: e.ref.link });
+      }
+      achievementLinks.set(e.ref.id, perDialog);
+    }
+  };
 
   const buildNode = (id: string): DialogNode | undefined => {
     const bp = L.bp(id)!;
@@ -323,14 +358,27 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     const nodes: Record<string, DialogNode> = {};
     for (const n of dialogNodes.get(id)!) {
       const node = buildNode(n);
-      if (node) nodes[n] = node;
+      if (!node) continue;
+      const fx = node.fx ?? [];
+      addAffects(fx, n, L.data(n));
+      if (fx.length) node.fx = fx;
+      nodes[n] = node;
+      noteAchievements(id, n, [
+        ...fx,
+        ...(node.kind === "check" ? [...(node.fxSuccess ?? []), ...(node.fxFail ?? [])] : []),
+      ]);
     }
+    const entry = refIds(obj(d.FirstCue).Cues);
+    const startFx = describe.actions(d.StartActions);
+    addAffects(startFx, id, d);
+    const finishFx = describe.actions(d.FinishActions);
+    noteAchievements(id, entry[0] ?? "", [...startFx, ...finishFx]);
     const data = compact<DialogData>({
       id,
-      entry: refIds(obj(d.FirstCue).Cues),
+      entry,
       req: describe.conditions(d.Conditions),
-      startFx: describe.actions(d.StartActions),
-      finishFx: describe.actions(d.FinishActions),
+      startFx,
+      finishFx,
       nodes,
     });
     dialogs.push(data);
@@ -433,6 +481,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     quests,
     dialogs: entries,
     flags,
+    achievements: achievements.entries(achievementLinks),
   };
   return { index, dialogs };
 }

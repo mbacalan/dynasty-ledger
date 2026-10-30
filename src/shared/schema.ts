@@ -11,12 +11,23 @@ export interface SoulShift {
   value: number;
 }
 
+/**
+ * How a dialog node relates to an achievement:
+ * - unlocks / advances: the node itself unlocks it or bumps its counter
+ * - leads: the node starts a story event or sets an objective state that unlocks it
+ * - affects: the achievement's trigger checks something the node is or changes (a line heard,
+ *   a counter, a quest state). Necessary or blocking, but not sufficient on its own.
+ */
+export type AchievementLink = "unlocks" | "advances" | "leads" | "affects";
+
 export type Ref =
   | { type: "quest"; id: Id }
   | { type: "dialog"; id: Id; node?: Id }
-  | { type: "flag"; id: Id };
+  | { type: "flag"; id: Id }
+  | { type: "achievement"; id: Id; link: AchievementLink };
 
 export type EffectKind =
+  | "achievement"
   | "soul"
   | "companion"
   | "flag"
@@ -190,6 +201,20 @@ export interface FlagEntry {
   companion?: string;
 }
 
+export interface AchievementEntry {
+  id: Id;
+  name: string;
+  description: string;
+  /** Steam hides the description (and in-app we blur the name) until earned. */
+  hidden: boolean;
+  /** Events needed for counting achievements (e.g. 500 kills); 0 for one-shot ones. */
+  target: number;
+  /** DLC display name, e.g. "Void Shadows"; absent for the base game. */
+  dlc?: string;
+  /** Strongest link per conversation, with the first node that has it. */
+  dialogs: Array<{ id: Id; node: Id; link: AchievementLink }>;
+}
+
 export interface AtlasIndex {
   gameVersion: string;
   builtAt: string;
@@ -199,4 +224,6 @@ export interface AtlasIndex {
   quests: QuestEntry[];
   dialogs: Record<Id, DialogEntry>;
   flags: Record<Id, FlagEntry>;
+  /** In Steam's order. */
+  achievements: AchievementEntry[];
 }

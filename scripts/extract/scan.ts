@@ -19,12 +19,13 @@ export type Json = string | number | boolean | null | Json[] | { [key: string]: 
 export type JsonObject = { [key: string]: Json };
 
 export interface ScanCache {
-  source: { tarSize: number; tarMtime: number; gameVersion: string };
+  source: { tarSize: number; tarMtime: number; gameVersion: string; keep: string };
   scannedAt: string;
   blueprints: Record<string, RawBlueprint>;
 }
 
 const KEEP_DATA = new Set([
+  "AchievementData",
   "BlueprintQuest",
   "BlueprintQuestObjective",
   "BlueprintQuestGroups",
@@ -39,6 +40,8 @@ const KEEP_DATA = new Set([
   "BlueprintEtude",
   "ActionsHolder",
 ]);
+
+const KEEP_SIGNATURE = [...KEEP_DATA].sort().join(",");
 
 const NOISE_KEYS = new Set([
   "PrototypeLink",
@@ -119,21 +122,34 @@ export function scan(): ScanCache {
   const tar = statSync(config.templateTar);
   console.log(`  ${files} blueprints in ${((Date.now() - started) / 1000).toFixed(0)}s`);
   return {
-    source: { tarSize: tar.size, tarMtime: tar.mtimeMs, gameVersion: gameVersion() },
+    source: {
+      tarSize: tar.size,
+      tarMtime: tar.mtimeMs,
+      gameVersion: gameVersion(),
+      keep: KEEP_SIGNATURE,
+    },
     scannedAt: new Date().toISOString(),
     blueprints,
   };
 }
 
-/** Rescans only when forced or when the game's modding template changed (e.g. after a patch). */
+/**
+ * Rescans only when forced, when the game's modding template changed (e.g. after a patch), or
+ * when KEEP_DATA changed, since the cache would lack the data of newly kept types.
+ */
 export function loadOrScan(force: boolean): ScanCache {
   if (!force && existsSync(config.cacheFile)) {
     const cache = JSON.parse(
       gunzipSync(readFileSync(config.cacheFile)).toString("utf8"),
     ) as ScanCache;
     const tar = statSync(config.templateTar);
-    if (cache.source.tarSize === tar.size && cache.source.tarMtime === tar.mtimeMs) return cache;
-    console.log("Modding template changed since last scan, rescanning.");
+    const sameTar = cache.source.tarSize === tar.size && cache.source.tarMtime === tar.mtimeMs;
+    if (sameTar && cache.source.keep === KEEP_SIGNATURE) return cache;
+    console.log(
+      sameTar
+        ? "Kept blueprint types changed since last scan, rescanning."
+        : "Modding template changed since last scan, rescanning.",
+    );
   }
   console.log(`Scanning ${config.templateTar}`);
   const cache = scan();

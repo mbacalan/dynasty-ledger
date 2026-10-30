@@ -1,4 +1,5 @@
 import type {
+  AchievementLink,
   Conditions,
   Effect,
   Ref,
@@ -6,6 +7,7 @@ import type {
   SoulDirection,
   SoulShift,
 } from "../../src/shared/schema.ts";
+import type { AchievementIndex } from "./achievements.ts";
 import { humanize, type Lookup, num, obj, refId, refIds, str } from "./lookup.ts";
 import type { Json, JsonObject } from "./scan.ts";
 
@@ -69,11 +71,33 @@ export class Describer {
   /** Which dialog a node was first reached from, for linking conditions to their source. */
   private nodeDialog: Map<string, string>;
   private dialogName: (id: string) => string;
+  private achievements: AchievementIndex;
 
-  constructor(lookup: Lookup, nodeDialog: Map<string, string>, dialogName: (id: string) => string) {
+  constructor(
+    lookup: Lookup,
+    nodeDialog: Map<string, string>,
+    dialogName: (id: string) => string,
+    achievements: AchievementIndex,
+  ) {
     this.lookup = lookup;
     this.nodeDialog = nodeDialog;
     this.dialogName = dialogName;
+    this.achievements = achievements;
+  }
+
+  /** The name is left out of the text: the UI resolves it so hidden achievements can stay blurred. */
+  private achievementEffects(ids: string[], link: AchievementLink): Effect[] {
+    const verb = {
+      unlocks: "unlocks",
+      advances: "advances",
+      leads: "leads to",
+      affects: "affects",
+    };
+    return ids.map((id) => ({
+      kind: "achievement",
+      text: `${verb[link]} achievement`,
+      ref: { type: "achievement", id, link },
+    }));
   }
 
   private nodeRef(id: string | undefined): Ref | undefined {
@@ -254,6 +278,10 @@ export class Describer {
         return { text: `in ${L.label(refId(c.m_Area))}` };
       case "AreaVisited":
         return { text: `visited ${L.label(refId(c.m_Area))}` };
+      case "IsAchievementUnlocked":
+        return {
+          text: `achievement “${this.achievements.name(refId(c.m_AchievementDataReference))}” earned`,
+        };
       default: {
         const firstRef = Object.values(c).map(refId).find(Boolean);
         return { text: humanize(type).toLowerCase() + (firstRef ? ` “${L.label(firstRef)}”` : "") };
@@ -304,14 +332,34 @@ export class Describer {
         return;
       }
       case "GiveObjective": {
-        const o = this.objectiveText(refId(a.m_Objective));
+        const id = refId(a.m_Objective);
+        const o = this.objectiveText(id);
         push({ kind: "quest", text: `new objective ${o.text}`, ref: o.ref });
+        this.achievementEffects(this.achievements.settingObjective(id, "Started"), "leads").forEach(
+          push,
+        );
         return;
       }
       case "SetObjectiveStatus": {
-        const o = this.objectiveText(refId(a.m_Objective));
-        const verb = str(a.Status) === "Fail" ? "failed" : "completed";
-        push({ kind: "quest", text: `objective ${verb}: ${o.text}`, ref: o.ref });
+        const id = refId(a.m_Objective);
+        const o = this.objectiveText(id);
+        const failed = str(a.Status) === "Fail";
+        push({
+          kind: "quest",
+          text: `objective ${failed ? "failed" : "completed"}: ${o.text}`,
+          ref: o.ref,
+        });
+        const state = failed ? "Failed" : "Completed";
+        this.achievementEffects(this.achievements.settingObjective(id, state), "leads").forEach(
+          push,
+        );
+        return;
+      }
+      case "ActionAchievementUnlock":
+      case "ActionAchievementIncrementCounter": {
+        const id = refId(a.m_Achievement);
+        const link = type === "ActionAchievementUnlock" ? "unlocks" : "advances";
+        if (this.achievements.isKnown(id)) this.achievementEffects([id], link).forEach(push);
         return;
       }
       case "FailQuest": {
@@ -386,11 +434,12 @@ export class Describer {
       }
       case "StartEtude":
       case "CompleteEtude": {
+        const etude = refId(a.Etude);
         const verb = type === "StartEtude" ? "starts" : "completes";
-        push({
-          kind: "story",
-          text: `${verb} story state “${humanize(L.basename(refId(a.Etude)))}”`,
-        });
+        push({ kind: "story", text: `${verb} story state “${humanize(L.basename(etude))}”` });
+        if (type === "StartEtude") {
+          this.achievementEffects(this.achievements.startingEtude(etude), "leads").forEach(push);
+        }
         return;
       }
       case "Conditional": {
