@@ -28,4 +28,9 @@ export default defineConfig({
     ],
   },
   plugins: lazyPlugins(() => [react()]),
+  build: {
+    // Small dialog JSON files would otherwise be base64-inlined into the main
+    // chunk via their eager `?url` imports, defeating lazy loading.
+    assetsInlineLimit: (file) => (file.includes("/src/generated/") ? false : undefined),
+  },
 });
