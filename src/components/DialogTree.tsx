@@ -177,8 +177,11 @@ function NodeStep({ node, seen }: { node: DialogNode; seen: boolean }) {
       case "page":
         return <PageStep node={node} />;
       case "list":
-        return node.req ? (
-          <Requirements cond={node.req} label="These options appear only if" />
+        return node.req || node.fx ? (
+          <>
+            <Requirements cond={node.req} label="These options appear only if" />
+            <EffectList effects={node.fx} />
+          </>
         ) : null;
       case "sequence":
       case "exit":
@@ -230,7 +233,12 @@ function CueStep({ node, seen }: { node: CueNode; seen: boolean }) {
 function AnswerStep({ node, seen }: { node: AnswerNode; seen: boolean }) {
   const { save } = useSave();
   const picked = save?.answers.has(node.id) ?? false;
-  const hasBadges = picked || node.checkTag || node.soul || node.soulReq || node.remembered;
+  // "affects" links are too indirect for a headline badge; they still show in the effects.
+  const towardAchievement = node.fx?.some(
+    (e) => e.ref?.type === "achievement" && e.ref.link !== "affects",
+  );
+  const hasBadges =
+    picked || node.checkTag || node.soul || node.soulReq || node.remembered || towardAchievement;
   return (
     <div className={styles.answer} data-picked={picked || undefined}>
       <p className={styles.option}>
@@ -252,6 +260,7 @@ function AnswerStep({ node, seen }: { node: AnswerNode; seen: boolean }) {
               Remembered later
             </Tag>
           )}
+          {towardAchievement && <Tag tone="achievement">Achievement</Tag>}
         </div>
       )}
       <Requirements cond={node.req} />
@@ -270,6 +279,7 @@ function CheckStep({ node }: { node: CheckNode }) {
         {node.hidden && ", rolled silently"}
       </p>
       <Requirements cond={node.req} />
+      <EffectList effects={node.fx} />
       <EffectList effects={node.fxSuccess} label="On success" />
       <EffectList effects={node.fxFail} label="On failure" />
     </>

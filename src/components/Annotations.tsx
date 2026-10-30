@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { href } from "../routing.ts";
+import { AchievementName } from "./AchievementName.tsx";
 import type { FactState } from "../save/parseSave.ts";
 import type {
   Conditions,
@@ -23,6 +24,8 @@ function hrefFor(ref: Ref): string {
       return href.dialog(ref.id, ref.node);
     case "flag":
       return href.flags(ref.id);
+    case "achievement":
+      return href.achievements(ref.id);
   }
 }
 
@@ -66,7 +69,15 @@ function EffectItem({ effect }: { effect: Effect }) {
   return (
     <li className={styles.effect} data-kind={effect.kind}>
       {effect.when && <span className={styles.when}>{effect.when}: </span>}
-      <RefLink to={effect.ref}>{effect.text}</RefLink>
+      <RefLink to={effect.ref}>
+        {effect.text}
+        {effect.ref?.type === "achievement" && (
+          <>
+            {" "}
+            <AchievementName id={effect.ref.id} />
+          </>
+        )}
+      </RefLink>
     </li>
   );
 }

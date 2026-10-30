@@ -1,5 +1,6 @@
 import { Suspense, useEffect } from "react";
 import styles from "./App.module.css";
+import { AchievementsView } from "./components/AchievementsView.tsx";
 import { DialogView } from "./components/DialogView.tsx";
 import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
 import { FlagsView } from "./components/FlagsView.tsx";
@@ -57,6 +58,8 @@ function Main() {
         );
       case "flags":
         return <FlagsView focus={route.id} />;
+      case "achievements":
+        return <AchievementsView focus={route.id} />;
       case "home":
         return <HomeView />;
     }

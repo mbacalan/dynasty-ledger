@@ -91,6 +91,7 @@ export function Header() {
       <nav className={styles.nav} aria-label="Sections">
         <a href={href.home()}>Overview</a>
         <a href={href.flags()}>Companions &amp; counters</a>
+        <a href={href.achievements()}>Achievements</a>
       </nav>
       <SaveControls />
       <SpoilerToggle />

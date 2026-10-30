@@ -28,6 +28,16 @@ export function Legend() {
         </div>
         <div>
           <dt>
+            <Tag tone="achievement">Achievement</Tag>
+          </dt>
+          <dd>
+            The option unlocks an achievement, adds to its counter, or starts the story event that
+            unlocks it. Purple effects name the achievement; “affects” means its trigger checks
+            something the option does.
+          </dd>
+        </div>
+        <div>
+          <dt>
             <Tag tone="check">Coercion</Tag>
           </dt>
           <dd>The option leads to a skill check.</dd>

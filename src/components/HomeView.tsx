@@ -48,6 +48,12 @@ export function HomeView() {
               <dt>Options picked</dt>
               <dd>{save.answers.size}</dd>
             </div>
+            <div>
+              <dt>Achievements earned</dt>
+              <dd>
+                {atlas.achievements.filter((a) => save.achievements.get(a.id)?.unlocked).length}
+              </dd>
+            </div>
           </dl>
           <p className={styles.muted}>
             Companion and story counters are listed under{" "}

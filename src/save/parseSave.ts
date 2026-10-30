@@ -8,6 +8,12 @@ export interface ObjectiveProgress {
   startedAt?: string;
 }
 
+export interface AchievementProgress {
+  unlocked: boolean;
+  /** Progress on counting achievements (e.g. kills); 0 for one-shot ones. */
+  counter: number;
+}
+
 export interface SaveState {
   fileName: string;
   saveName: string;
@@ -21,6 +27,7 @@ export interface SaveState {
   quests: Map<string, FactState>;
   objectives: Map<string, ObjectiveProgress>;
   flags: Map<string, number>;
+  achievements: Map<string, AchievementProgress>;
 }
 
 interface RawFact {
@@ -40,6 +47,9 @@ interface RawPlayer {
   };
   m_QuestBook?: { Facts?: { m_Facts?: RawFact[] } };
   m_UnlockableFlags?: { m_UnlockedFlags?: Array<{ Key: string; Value: number }> };
+  Achievements?: {
+    m_Achievements?: Array<{ Data?: string; IsUnlocked?: boolean; Counter?: number }>;
+  };
 }
 
 interface RawHeader {
@@ -85,6 +95,11 @@ export async function parseSaveFile(file: File): Promise<SaveState> {
     quests,
     objectives,
     flags: new Map((player.m_UnlockableFlags?.m_UnlockedFlags ?? []).map((f) => [f.Key, f.Value])),
+    achievements: new Map(
+      (player.Achievements?.m_Achievements ?? []).flatMap((a) =>
+        a.Data ? [[a.Data, { unlocked: !!a.IsUnlocked, counter: a.Counter ?? 0 }] as const] : [],
+      ),
+    ),
   };
 }
 
@@ -106,12 +121,15 @@ export function serializeSave(s: SaveState): string {
     quests: [...s.quests],
     objectives: [...s.objectives],
     flags: [...s.flags],
+    achievements: [...s.achievements],
   };
   return JSON.stringify(out);
 }
 
 export function deserializeSave(json: string): SaveState {
-  const s = JSON.parse(json) as Serialized;
+  // Saves stored before achievements were tracked lack that field.
+  const s = JSON.parse(json) as Omit<Serialized, "achievements"> &
+    Partial<Pick<Serialized, "achievements">>;
   return {
     ...s,
     answers: new Set(s.answers),
@@ -121,5 +139,6 @@ export function deserializeSave(json: string): SaveState {
     quests: new Map(s.quests),
     objectives: new Map(s.objectives),
     flags: new Map(s.flags),
+    achievements: new Map(s.achievements),
   };
 }

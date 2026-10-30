@@ -51,6 +51,11 @@
   color: var(--companion);
 }
 
+.tag[data-tone="achievement"] {
+  border-color: color-mix(in srgb, var(--honour) 50%, transparent);
+  color: var(--honour);
+}
+
 .tag[data-tone="picked"] {
   border-color: var(--picked);
   background: var(--picked);
@@ -116,6 +121,15 @@
 
 .effect[data-kind="combat"] {
   --accent: var(--combat);
+}
+
+.effect[data-kind="achievement"] {
+  --accent: var(--honour);
+}
+
+.earned {
+  color: var(--picked);
+  font-weight: 700;
 }
 
 .when {
