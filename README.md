@@ -1,32 +1,59 @@
-# React + TypeScript + Vite
+# Rogue Trader Atlas
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Every quest and conversation in Warhammer 40,000: Rogue Trader, read straight from your own game
+install. It shows which choices shift your conviction, sway companions, trigger skill checks or move
+quests along. Load a save to see which options you picked; anything you haven't reached stays
+blurred until you click it.
 
-Currently, two official plugins are available:
+Everything runs locally. The app never uploads anything and never writes to the game or your saves.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Setup
 
-## React Compiler
+Requires Node 22.18+ (TypeScript scripts run with Node's built-in type stripping) and the game with
+its `Modding/WhRtModificationTemplate.tar`, which ships with the game.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```sh
+npm install
+npm run data   # extract quests and dialogs from the game (first run ~25 s)
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+If the game isn't at `/mnt/d/Games/Steam/steamapps/common/Warhammer 40,000 Rogue Trader`, set
+`RT_GAME_DIR`. For another language, set `RT_LOCALE` (for example `deDE`). After a game patch, run
+`npm run data` again.
+
+Saves are in `%USERPROFILE%\AppData\LocalLow\Owlcat Games\Warhammer 40000 Rogue Trader\Saved Games`.
+Use "Load save" and pick a `.zks` file.
+
+## What's there
+
+- Quests by chapter with objectives, their state from your save, and the conversations that advance
+  or react to them.
+- Conversations by chapter, companion, DLC and event type, rendered as collapsible trees: conviction
+  shifts, skill checks with DCs, hidden companion counters, quest effects, items, Profit Factor,
+  reputation, and the conditions each option needs.
+- "Remembered later" marks options another conversation or event checks for.
+- A page of companion and story counters with their values from your save.
+
+## Roadmap
+
+1. **Proof of concept** (done): extraction, quest and conversation browser, save import, spoiler
+   blur.
+2. **Tracking:** mark quests and answers by hand, persisted locally with export/import; optional
+   live sync with the save folder (File System Access API, Chromium only).
+3. **Journal:** a playthrough recap ordered by objective timestamps, with the choices made per
+   quest.
+4. **Depth:** evaluate common conditions against the save ("still available to you"), better
+   companion grouping and counter thresholds, a graph view for large conversations, full-text
+   search.
+
+## Known limits
+
+- About half of the conversations are linked to a quest. The rest (colony events, warp travel,
+  exploration, companion talks) are grouped by category instead.
+- The save records which answers you picked, but not reliably when, so a recap can order quests
+  precisely (objectives have timestamps) but choices only approximately.
+- Companion counters have readable names, but what values unlock a scene isn't stored anywhere
+  central; that would need per-counter research.
+- Writing progress back into saves is deliberately out of scope: it could corrupt the game's story
+  state.
