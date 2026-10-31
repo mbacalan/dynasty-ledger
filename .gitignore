@@ -26,3 +26,6 @@ dist-ssr
 # Generated from local game files (copyrighted text); rebuild with `vp run data`
 .cache
 src/generated
+
+# Local test data: a copy of one save, used instead of the real save folder
+fixtures
