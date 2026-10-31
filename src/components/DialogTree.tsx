@@ -224,7 +224,15 @@ function CueStep({ node, seen }: { node: CueNode; seen: boolean }) {
   return (
     <>
       <p className={styles.line}>
-        <span className={styles.speaker} data-unknown={!node.speaker || undefined}>
+        <span
+          className={styles.speaker}
+          data-unknown={!node.speaker || undefined}
+          title={
+            node.speaker
+              ? undefined
+              : "Whoever this conversation is with. The game sets them in the map, which the game files don't include."
+          }
+        >
           {node.speaker ?? "Speaker"}
         </span>
         <Spoiler seen={seen}>

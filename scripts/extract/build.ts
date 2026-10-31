@@ -34,7 +34,9 @@ import {
   refsWithContext,
 } from "./links.ts";
 import { humanize, type Lookup, num, obj, refId, refIds, str } from "./lookup.ts";
+import { dialogNames } from "./names.ts";
 import type { Json, ScanCache } from "./scan.ts";
+import { dialogOwners, isNarrated } from "./speakers.ts";
 
 // Test content lives under Test/, Tests/ or Test_<Something>/; cut content under …_Deleted/.
 const EXCLUDED = /(^|\/)Tests?(_[A-Za-z]+)?\/|_Deleted\/|^Obsolete\//;
@@ -144,8 +146,19 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
   const ofType = (t: string) => all.filter(([, bp]) => bp.t === t && !EXCLUDED.test(bp.p));
 
   const dialogIds = ofType("BlueprintDialog").map(([id]) => id);
-  const dialogName = (id: string) =>
-    humanize(L.basename(id).replace(/_?(dialog(ue)?|Dialog(ue)?)$/i, "")) || L.basename(id);
+  const categoryOf = (path: string) => CATEGORIES.find((c) => c.match.test(path))!;
+  const names = dialogNames(
+    dialogIds.map((id) => ({
+      id,
+      path: L.bp(id)!.p,
+      type: str(L.data(id).Type),
+      category: categoryOf(L.bp(id)!.p).id,
+    })),
+    (category) => CATEGORIES.find((c) => c.id === category)!.name,
+  );
+  const dialogName = (id: string) => names.get(id) ?? L.basename(id);
+  // Test levels start real conversations with stand-in owners; leave them out.
+  const owners = dialogOwners(all.filter(([, bp]) => !EXCLUDED.test(bp.p)));
 
   const nodeDialog = new Map<string, string>();
   const dialogNodes = new Map<string, string[]>();
@@ -201,14 +214,23 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     }
   };
 
-  const buildNode = (id: string): DialogNode | undefined => {
+  /** Who speaks a cue the files leave unnamed, where the conversation itself tells us. */
+  const ownerName = (dialog: string): string | undefined => {
+    const owner = owners.get(dialog);
+    if (owner === "player") return "You";
+    if (owner) return L.label(owner.unit);
+    return isNarrated(L.data(dialog)) ? "Narrator" : undefined;
+  };
+
+  const buildNode = (id: string, dialog: string): DialogNode | undefined => {
     const bp = L.bp(id)!;
     const d = obj(bp.d);
     const showOnce = d.ShowOnce === true || undefined;
     switch (bp.t) {
       case "BlueprintCue": {
         const speaker = obj(d.Speaker);
-        const speakerId = refId(speaker.m_Blueprint);
+        // An unnamed speaker's portrait is a unit too: the game shows that unit's face.
+        const speakerId = refId(speaker.m_Blueprint) ?? refId(speaker.m_SpeakerPortrait);
         return compact<CueNode>({
           kind: "cue",
           id,
@@ -219,7 +241,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
               ? "Narrator"
               : speakerId
                 ? L.label(speakerId)
-                : undefined,
+                : ownerName(dialog),
           answers: refIds(d.Answers),
           continue: refIds(obj(d.Continue).Cues),
           random: str(obj(d.Continue).Strategy) === "Random" || undefined,
@@ -334,7 +356,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     const d = L.data(id);
     const nodes: Record<string, DialogNode> = {};
     for (const n of dialogNodes.get(id)!) {
-      const node = buildNode(n);
+      const node = buildNode(n, id);
       if (!node) continue;
       const fx = node.fx ?? [];
       addAffects(fx, n, L.data(n));
@@ -395,7 +417,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
 
     const speakers = new Map<string, number>();
     for (const node of Object.values(nodes)) {
-      if (node.kind === "cue" && node.speaker && node.speaker !== "Narrator") {
+      if (node.kind === "cue" && node.speaker && !["Narrator", "You"].includes(node.speaker)) {
         speakers.set(node.speaker, (speakers.get(node.speaker) ?? 0) + 1);
       }
     }
@@ -404,7 +426,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
       id,
       name: dialogName(id),
       path,
-      category: CATEGORIES.find((c) => c.match.test(path))!.id,
+      category: categoryOf(path).id,
       speakers: [...speakers]
         .sort((a, b) => b[1] - a[1])
         .slice(0, 4)
