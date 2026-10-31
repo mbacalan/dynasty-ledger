@@ -1,3 +1,4 @@
+import { type JournalEvent, parseHistory } from "./history.ts";
 import { readZipEntries } from "./zip.ts";
 
 export type FactState = "Started" | "Completed" | "Failed" | "None";
@@ -28,6 +29,8 @@ export interface SaveState {
   objectives: Map<string, ObjectiveProgress>;
   flags: Map<string, number>;
   achievements: Map<string, AchievementProgress>;
+  /** Chronological events from the save's history log; empty if the save has none. */
+  journal: JournalEvent[];
 }
 
 interface RawFact {
@@ -60,7 +63,7 @@ interface RawHeader {
 }
 
 export async function parseSaveFile(file: File): Promise<SaveState> {
-  const entries = await readZipEntries(file, ["player.json", "header.json"]);
+  const entries = await readZipEntries(file, ["player.json", "header.json", "history"]);
   const playerJson = entries.get("player.json");
   if (!playerJson)
     throw new Error(`${file.name} has no player.json. Is it a Rogue Trader save (.zks)?`);
@@ -100,6 +103,7 @@ export async function parseSaveFile(file: File): Promise<SaveState> {
         a.Data ? [[a.Data, { unlocked: !!a.IsUnlocked, counter: a.Counter ?? 0 }] as const] : [],
       ),
     ),
+    journal: parseHistory(entries.get("history") ?? ""),
   };
 }
 
@@ -127,9 +131,9 @@ export function serializeSave(s: SaveState): string {
 }
 
 export function deserializeSave(json: string): SaveState {
-  // Saves stored before achievements were tracked lack that field.
-  const s = JSON.parse(json) as Omit<Serialized, "achievements"> &
-    Partial<Pick<Serialized, "achievements">>;
+  // Saves stored by earlier versions lack the fields added since.
+  const s = JSON.parse(json) as Omit<Serialized, "achievements" | "journal"> &
+    Partial<Pick<Serialized, "achievements" | "journal">>;
   return {
     ...s,
     answers: new Set(s.answers),
@@ -140,5 +144,6 @@ export function deserializeSave(json: string): SaveState {
     objectives: new Map(s.objectives),
     flags: new Map(s.flags),
     achievements: new Map(s.achievements),
+    journal: s.journal ?? [],
   };
 }
