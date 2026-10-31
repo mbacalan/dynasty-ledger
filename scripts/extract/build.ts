@@ -444,6 +444,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
         title: L.text(d.Title),
         description: L.text(d.Description),
         completion: L.text(d.CompletionText),
+        ...(L.text(d.Place) && { place: L.text(d.Place) }),
         group: str(d.m_Group) || "None",
         type: str(d.m_Type),
         path: bp.p,
@@ -453,6 +454,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
           const description = L.text(od.Description);
           const internalName = !title && !description ? objectiveInternalName(L.basename(o)) : "";
           const addendum = str(od.m_Type) === "Addendum";
+          const destination = L.text(od.Destination);
           const parent = addendum ? parentOf.get(o) : undefined;
           return {
             id: o,
@@ -461,6 +463,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
             addendum,
             hidden: od.m_Hidden === true,
             ...(parent && { parent }),
+            ...(destination && { destination }),
             ...(internalName && { internalName }),
             ...(reverse.objectives.has(o) && { links: reverse.objectives.get(o) }),
           };

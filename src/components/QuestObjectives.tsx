@@ -33,61 +33,134 @@ function formatGameTime(t?: string): string | undefined {
   return `${days ? `day ${days + 1}, ` : ""}${m[2]}:${m[3]}`;
 }
 
-interface ItemProps {
+const Crosshair = () => (
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    <circle cx="8" cy="8" r="4.75" fill="none" stroke="currentColor" strokeWidth="1.25" />
+    <circle cx="8" cy="8" r="1.1" fill="currentColor" />
+    <path
+      d="M8 .75v3.5M8 11.75v3.5M.75 8h3.5M11.75 8h3.5"
+      stroke="currentColor"
+      strokeWidth="1.25"
+    />
+  </svg>
+);
+
+interface LineProps {
   objective: ObjectiveEntry;
-  focus?: string;
+  seen: boolean;
   /** The quest's only visible step. */
   only?: boolean;
-  notes?: ObjectiveEntry[];
 }
 
-function ObjectiveItem({ objective: o, focus, only, notes }: ItemProps) {
-  const { save } = useSave();
-  const progress = save?.objectives.get(o.id);
-  const seen = !!progress;
-  const givenAt = formatGameTime(progress?.startedAt);
+/** What the journal calls the objective, or the closest stand-in when it has no text. */
+function ObjectiveLine({ objective: o, seen, only }: LineProps) {
   // Untitled objectives with a description read as that description, as addendums do in-game.
   const text = o.title || o.description;
+  if (text) {
+    return (
+      <Spoiler seen={seen}>
+        <GameText text={text} />
+      </Spoiler>
+    );
+  }
+  if (o.internalName) {
+    return (
+      <>
+        <Spoiler seen={seen}>
+          <span className={styles.untitled}>{o.internalName}</span>
+        </Spoiler>
+        <Tag title="No title or description in the game files. This is its file name.">
+          file name
+        </Tag>
+      </>
+    );
+  }
+  return (
+    <span className={styles.untitled} title="No title or description in the game files">
+      {only ? "Single step" : "Unnamed step"}
+    </span>
+  );
+}
 
+function ObjectiveDetails({ objective: o, seen }: { objective: ObjectiveEntry; seen: boolean }) {
+  const { save } = useSave();
+  const givenAt = formatGameTime(save?.objectives.get(o.id)?.startedAt);
+  return (
+    <>
+      {o.title && o.description && (
+        <p className={styles.muted}>
+          <Spoiler seen={seen}>
+            <GameText text={o.description} />
+          </Spoiler>
+        </p>
+      )}
+      {o.destination && (
+        <p className={styles.destination} title="Where it takes place">
+          <Crosshair />
+          <Spoiler seen={seen}>{o.destination}</Spoiler>
+        </p>
+      )}
+      <ObjectiveLinks objective={o} />
+      {givenAt && <p className={styles.faint}>Given at {givenAt} game time</p>}
+    </>
+  );
+}
+
+function Note({ objective: o, focus }: { objective: ObjectiveEntry; focus?: string }) {
+  const { save } = useSave();
+  const progress = save?.objectives.get(o.id);
   return (
     <li id={`objective-${o.id}`} data-focus={o.id === focus || undefined}>
       <StatusMark state={progress?.state} />
-      <div>
-        <p>
-          {text ? (
-            <Spoiler seen={seen}>
-              <GameText text={text} />
-            </Spoiler>
-          ) : o.internalName ? (
-            <>
-              <Spoiler seen={seen}>
-                <span className={styles.untitled}>{o.internalName}</span>
-              </Spoiler>
-              <Tag title="No title or description in the game files. This is its file name.">
-                file name
-              </Tag>
-            </>
-          ) : (
-            <span className={styles.untitled} title="No title or description in the game files">
-              {only ? "Single step" : "Unnamed step"}
-            </span>
-          )}
+      <div className={styles.objectiveBody}>
+        <p className={styles.objectiveText}>
+          <ObjectiveLine objective={o} seen={!!progress} />
         </p>
-        {o.title && o.description && (
-          <p className={styles.muted}>
-            <Spoiler seen={seen}>
-              <GameText text={o.description} />
-            </Spoiler>
-          </p>
-        )}
-        <ObjectiveLinks objective={o} />
-        {givenAt && <p className={styles.faint}>Given at {givenAt} game time</p>}
+        <ObjectiveDetails objective={o} seen={!!progress} />
+      </div>
+    </li>
+  );
+}
+
+interface StepProps extends Omit<LineProps, "seen"> {
+  focus?: string;
+  /** Position in the journal, shown as the in-game "//*003--" serial. */
+  serial?: number;
+  notes?: ObjectiveEntry[];
+}
+
+function Step({ objective: o, focus, only, serial, notes }: StepProps) {
+  const { save } = useSave();
+  const progress = save?.objectives.get(o.id);
+  const seen = !!progress;
+  return (
+    <li
+      id={`objective-${o.id}`}
+      className={styles.objective}
+      data-focus={o.id === focus || undefined}
+    >
+      {serial && (
+        <span className={styles.serial} aria-hidden="true">
+          {`//*${String(serial).padStart(3, "0")}--`}
+        </span>
+      )}
+      <p className={styles.objectiveHead}>
+        <StatusMark state={progress?.state} />
+        <span className={styles.objectiveText}>
+          <ObjectiveLine objective={o} seen={seen} only={only} />
+        </span>
+      </p>
+      <div className={styles.objectiveBody}>
+        <ObjectiveDetails objective={o} seen={seen} />
         {notes && (
-          <ul className={styles.notes}>
-            {notes.map((n) => (
-              <ObjectiveItem key={n.id} objective={n} focus={focus} />
-            ))}
-          </ul>
+          <>
+            <p className={styles.label}>Addenda</p>
+            <ul className={styles.notes}>
+              {notes.map((n) => (
+                <Note key={n.id} objective={n} focus={focus} />
+              ))}
+            </ul>
+          </>
         )}
       </div>
     </li>
@@ -95,8 +168,8 @@ function ObjectiveItem({ objective: o, focus, only, notes }: ItemProps) {
 }
 
 /**
- * A quest's objectives as the journal arranges them: steps in order, addendums as notes under the
- * step that lists them, and objectives the journal never shows tucked away at the end.
+ * A quest's objectives as the journal arranges them: steps in order, addenda inside the step that
+ * lists them, and objectives the journal never shows tucked away at the end.
  */
 export function QuestObjectives({
   objectives,
@@ -116,12 +189,13 @@ export function QuestObjectives({
     <>
       {steps.length > 0 && (
         <ol className={styles.objectives}>
-          {steps.map((o) => (
-            <ObjectiveItem
+          {steps.map((o, i) => (
+            <Step
               key={o.id}
               objective={o}
               focus={focus}
               only={steps.length === 1}
+              serial={i + 1}
               notes={notes.get(o.id)}
             />
           ))}
@@ -135,7 +209,7 @@ export function QuestObjectives({
           <summary>Hidden from the in-game journal ({hidden.length})</summary>
           <ol className={styles.objectives}>
             {hidden.map((o) => (
-              <ObjectiveItem key={o.id} objective={o} focus={focus} />
+              <Step key={o.id} objective={o} focus={focus} />
             ))}
           </ol>
         </details>

@@ -76,6 +76,12 @@ export function QuestView({ quest, focus }: { quest: QuestEntry; focus?: string 
         <h1 className={styles.title}>
           <StatusMark state={state} /> <Spoiler seen={seen}>{title}</Spoiler>
         </h1>
+        {quest.place && (
+          <p className={styles.documented}>
+            <span className={styles.label}>First documented at</span>
+            <Spoiler seen={seen}>{quest.place}</Spoiler>
+          </p>
+        )}
         {quest.description && (
           <p className={styles.lede}>
             <Spoiler seen={seen}>

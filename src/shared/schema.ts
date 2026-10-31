@@ -193,6 +193,8 @@ export interface ObjectiveEntry {
   hidden: boolean;
   /** For an addendum, the objective of the same quest it's a note under. */
   parent?: Id;
+  /** Where it takes place, as the journal's ⌖ line shows it. */
+  destination?: string;
   /** Readable file name, only for objectives with neither title nor description. */
   internalName?: string;
   /** Conversation lines that give, complete or fail this objective. */
@@ -225,6 +227,8 @@ export interface QuestEntry {
   title: string;
   description: string;
   completion: string;
+  /** Where the journal says it was "first documented". */
+  place?: string;
   group: string;
   type: string;
   path: string;
