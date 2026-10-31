@@ -37,6 +37,10 @@ Use "Load save" and pick a `.zks` file.
 - An achievements page: all 133 Steam achievements by base game and DLC, the conversations that
   unlock, trigger or affect each one, and what you've earned so far. Hidden achievements stay
   blurred until earned.
+- A journal of your playthrough, read from the event log the game keeps inside each save: every
+  conversation with the lines you answered and the choices you made, quest steps, party changes
+  and companion counters, in the order they happened and stamped with game time. A second view
+  tells each quest's story with its key choices, and the timeline downloads as Markdown.
 
 Achievement names and descriptions aren't in the game files; they live in
 `scripts/extract/steamAchievements.ts`, taken from Steam. Add entries there when new achievements
@@ -48,8 +52,8 @@ ship.
    blur.
 2. **Tracking:** mark quests and answers by hand, persisted locally with export/import; optional
    live sync with the save folder (File System Access API, Chromium only).
-3. **Journal:** a playthrough recap ordered by objective timestamps, with the choices made per
-   quest.
+3. **Journal** (done): the playthrough from the save's event log, as a timeline and per quest,
+   with Markdown export.
 4. **Depth:** evaluate common conditions against the save ("still available to you"), better
    companion grouping and counter thresholds, a graph view for large conversations, full-text
    search.
@@ -58,8 +62,8 @@ ship.
 
 - About half of the conversations are linked to a quest. The rest (colony events, warp travel,
   exploration, companion talks) are grouped by category instead.
-- The save records which answers you picked, but not reliably when, so a recap can order quests
-  precisely (objectives have timestamps) but choices only approximately.
+- The journal follows the save you load. Branches you reloaded over aren't in it, and conviction
+  totals only count dialogue choices.
 - Companion counters have readable names, but what values unlock a scene isn't stored anywhere
   central; that would need per-counter research.
 - Writing progress back into saves is deliberately out of scope: it could corrupt the game's story
