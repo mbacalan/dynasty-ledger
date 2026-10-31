@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useAtlas, useDialogs } from "../data/atlas.ts";
 import {
   buildJournal,
+  objectiveText,
   type Conversation,
   type Exchange,
   type Journal,
@@ -90,11 +91,16 @@ function ConversationItem({ conversation }: { conversation: Conversation }) {
 function MilestoneItem({ milestone }: { milestone: Milestone }) {
   const { quest, objective, state } = milestone;
   return (
-    <p className={styles.milestone} data-quest={!objective || undefined}>
+    <p
+      className={styles.milestone}
+      data-quest={!objective || undefined}
+      data-addendum={!!objective?.parent || undefined}
+    >
       <StatusMark state={STATE_MARK[state]} />
       {objective ? (
         <span>
-          Objective {STATE_TEXT[state]}: {objective.title}{" "}
+          {objective.parent ? "Addendum" : `Objective ${STATE_TEXT[state]}`}:{" "}
+          <GameText text={objectiveText(objective)} />{" "}
           <a href={href.quest(quest.id)} className={styles.questLink}>
             {quest.title}
           </a>
@@ -154,6 +160,25 @@ function Timeline({ journal }: { journal: Journal }) {
   ));
 }
 
+type StoryRow = QuestStory["objectives"][number];
+
+function StoryObjective({ row, start }: { row: StoryRow; start: number }) {
+  return (
+    <span className={styles.objective}>
+      <StatusMark state={STATE_MARK[row.state]} />
+      <span>
+        <GameText text={objectiveText(row.objective)} />
+        {row.ended !== undefined && (
+          <span className={styles.ended}>
+            {" "}
+            {STATE_TEXT[row.state]} {gameTime(row.ended, start)}
+          </span>
+        )}
+      </span>
+    </span>
+  );
+}
+
 function QuestStoryItem({ story, start }: { story: QuestStory; start: number }) {
   const atlas = useAtlas();
   const choices = story.conversations.flatMap((c) => c.exchanges);
@@ -162,6 +187,11 @@ function QuestStoryItem({ story, start }: { story: QuestStory; start: number }) 
     (c, i, all) => all.findIndex((x) => x.dialogId === c.dialogId) === i,
   );
   const key = choices.filter((x) => isSignificantNode(x.answer));
+  // Addenda sit under their objective, as on the quest page; an orphan stays a row of its own.
+  const rowIds = new Set(story.objectives.map((r) => r.objective.id));
+  const isNote = (r: StoryRow) => !!r.objective.parent && rowIds.has(r.objective.parent);
+  const notes = Map.groupBy(story.objectives.filter(isNote), (r) => r.objective.parent);
+  const steps = story.objectives.filter((r) => !isNote(r));
   const state: FactState = story.outcome ? STATE_MARK[story.outcome] : "Started";
   return (
     <section className={styles.story}>
@@ -176,23 +206,23 @@ function QuestStoryItem({ story, start }: { story: QuestStory; start: number }) 
           : ", still in progress"}
       </p>
 
-      {story.objectives.length > 0 && (
+      {steps.length > 0 && (
         <ol className={styles.storyList}>
-          {story.objectives.map((o) => (
-            <li key={o.objective.id}>
-              <span className={styles.time}>{gameTime(o.started, start)}</span>
-              <span className={styles.objective}>
-                <StatusMark state={STATE_MARK[o.state]} />
-                <span>
-                  {o.objective.title}
-                  {o.ended !== undefined && (
-                    <span className={styles.ended}>
-                      {" "}
-                      {STATE_TEXT[o.state]} {gameTime(o.ended, start)}
-                    </span>
-                  )}
-                </span>
-              </span>
+          {steps.map((row) => (
+            <li key={row.objective.id}>
+              <span className={styles.time}>{gameTime(row.started, start)}</span>
+              <div>
+                <StoryObjective row={row} start={start} />
+                {notes.has(row.objective.id) && (
+                  <ul className={styles.storyNotes}>
+                    {notes.get(row.objective.id)?.map((note) => (
+                      <li key={note.objective.id}>
+                        <StoryObjective row={note} start={start} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             </li>
           ))}
         </ol>

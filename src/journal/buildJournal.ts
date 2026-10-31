@@ -72,6 +72,9 @@ export interface Journal {
   conversations: number;
 }
 
+/** What the journal shows for an objective: its title, else its description (addenda, mostly). */
+export const objectiveText = (o: ObjectiveEntry) => o.title || o.description;
+
 function humanize(name: string): string {
   return name.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2");
 }
@@ -169,8 +172,9 @@ export function buildJournal(
       }
       case "objective": {
         const found = objectiveById.get(e.id);
-        // Untitled objectives are internal bookkeeping the in-game journal never shows.
-        if (!found?.objective.title || !found.quest.title) break;
+        // Hidden objectives never reach the in-game journal, and textless ones have nothing to say.
+        if (!found || found.objective.hidden || !objectiveText(found.objective)) break;
+        if (!found.quest.title) break;
         const story = storyOf(found.quest);
         story.started ??= e.t;
         const row = story.objectives.find((o) => o.objective.id === found.objective.id);
@@ -185,7 +189,10 @@ export function buildJournal(
           row.state = e.state;
           row.ended = e.t;
         }
-        currentVisit(e.t).entries.push({ kind: "milestone", t: e.t, ...found, state: e.state });
+        // An addendum matters when it appears; its later states only show in the quest's story.
+        if (!found.objective.parent || e.state === "started") {
+          currentVisit(e.t).entries.push({ kind: "milestone", t: e.t, ...found, state: e.state });
+        }
         break;
       }
       case "flag": {

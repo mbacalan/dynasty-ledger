@@ -1,5 +1,5 @@
 import type { AtlasIndex, SoulDirection } from "../shared/schema.ts";
-import type { Exchange, Journal, TimelineEntry } from "./buildJournal.ts";
+import { type Exchange, type Journal, objectiveText, type TimelineEntry } from "./buildJournal.ts";
 import { TAGLINE } from "./intro.ts";
 import { gameDays, gameTime } from "./time.ts";
 
@@ -39,8 +39,11 @@ function entry(e: TimelineEntry, journal: Journal, atlas: AtlasIndex, character:
         ...e.exchanges.flatMap((x) => exchange(x, character)),
       ];
     case "milestone": {
+      if (e.objective?.parent) {
+        return [`- Addendum: ${text(objectiveText(e.objective), character)} (${at})`, ""];
+      }
       const what = e.objective
-        ? `Objective ${e.state}: ${e.objective.title}`
+        ? `Objective ${e.state}: ${text(objectiveText(e.objective), character)}`
         : `Quest ${e.state}: ${e.quest.title}`;
       return [`- **${what}** (${at})`, ""];
     }
