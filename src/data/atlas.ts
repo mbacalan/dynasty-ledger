@@ -1,7 +1,7 @@
 import { use } from "react";
 import indexUrl from "../generated/index.json?url";
 import type { AchievementEntry, AtlasIndex, DialogData } from "../shared/schema.ts";
-import { type Branch, buildOutline } from "./outline.ts";
+import { buildOutline, type Outline } from "./outline.ts";
 
 // `?url` keeps the 20+ MB of dialog JSON out of the JS bundle: each file is
 // emitted as a content-hashed asset and fetched only when opened.
@@ -33,7 +33,7 @@ export function useAchievement(id: string): AchievementEntry | undefined {
 
 export interface LoadedDialog {
   data: DialogData;
-  outline: Branch[];
+  outline: Outline;
 }
 
 const dialogCache = new Map<string, Promise<LoadedDialog>>();

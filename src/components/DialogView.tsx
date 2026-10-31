@@ -20,13 +20,14 @@ export function DialogView({ id, node }: { id: string; node?: string }) {
   const { data, outline } = useDialog(id);
   const { save } = useSave();
   const [expansion, setExpansion] = useState({ open: true, version: 0 });
+  const target = node && (outline.anchor.get(node) ?? node);
 
   useEffect(() => {
-    if (node)
+    if (target)
       document
-        .getElementById(`node-${node}`)
+        .getElementById(`node-${target}`)
         ?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [node]);
+  }, [target]);
 
   const category = atlas.categories.find((c) => c.id === entry.category)?.name;
   const folder = entry.path.split("/").slice(2, -1).join(" / ");
@@ -113,7 +114,7 @@ export function DialogView({ id, node }: { id: string; node?: string }) {
         key={expansion.version}
         data={data}
         outline={outline}
-        focus={node}
+        focus={target}
         defaultOpen={expansion.open}
       />
 

@@ -31,6 +31,10 @@
   scroll-margin-top: 30vh;
 }
 
+.anchor {
+  scroll-margin-top: 30vh;
+}
+
 .step[data-focus] {
   background: linear-gradient(90deg, rgb(200 162 90 / 0.18), transparent 80%);
   box-shadow: -0.6rem 0 0 rgb(200 162 90 / 0.18);

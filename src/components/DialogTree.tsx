@@ -1,5 +1,5 @@
 import { createContext, use, useState } from "react";
-import type { Block, Branch, Step } from "../data/outline.ts";
+import type { Block, Branch, Outline, Step } from "../data/outline.ts";
 import { href } from "../routing.ts";
 import type { SaveState } from "../save/parseSave.ts";
 import { useSave } from "../save/saveStore.ts";
@@ -20,6 +20,8 @@ import { GameText } from "./GameText.tsx";
 interface TreeEnv {
   data: DialogData;
   focus?: string;
+  /** Branches enclosing the focused node; they open so a link target is never hidden. */
+  forcedOpen: Set<number>;
   defaultOpen: boolean;
 }
 
@@ -71,18 +73,20 @@ function excerpt(text: string, max = 80): string {
 
 interface DialogTreeProps {
   data: DialogData;
-  outline: Branch[];
+  outline: Outline;
   focus?: string;
   defaultOpen: boolean;
 }
 
 export function DialogTree({ data, outline, focus, defaultOpen }: DialogTreeProps) {
+  const forcedOpen = new Set((focus && outline.path.get(focus)) || []);
+  const { entries } = outline;
   return (
-    <TreeContext value={{ data, focus, defaultOpen }}>
+    <TreeContext value={{ data, focus, forcedOpen, defaultOpen }}>
       <div className={styles.tree}>
-        {outline.map((entry, i) => (
-          <section key={entry.key} className={styles.entry}>
-            {outline.length > 1 && (
+        {entries.map((entry, i) => (
+          <section key={entry.id} className={styles.entry}>
+            {entries.length > 1 && (
               <h3 className={styles.entryLabel}>
                 Opening {i + 1}
                 {i > 0 && <span> (used when the earlier openings' conditions fail)</span>}
@@ -133,7 +137,7 @@ function BlockView({
       {!collapsed && block.branches.length > 0 && (
         <ul className={styles.branches}>
           {block.branches.map((branch) => (
-            <li key={branch.key}>
+            <li key={branch.id}>
               <BranchView branch={branch} parentSeen={seen} />
             </li>
           ))}
@@ -144,8 +148,15 @@ function BlockView({
 }
 
 function BranchView({ branch, parentSeen }: { branch: Branch; parentSeen: boolean }) {
-  const { defaultOpen } = useTree();
-  const [open, setOpen] = useState(defaultOpen);
+  const { defaultOpen, forcedOpen, focus } = useTree();
+  const mustOpen = forcedOpen.has(branch.id);
+  const [open, setOpen] = useState(defaultOpen || mustOpen);
+  const [openedFor, setOpenedFor] = useState(focus);
+  // Following a link to a node inside this branch expands it, even if the reader collapsed it.
+  if (openedFor !== focus) {
+    setOpenedFor(focus);
+    if (mustOpen) setOpen(true);
+  }
   const expandable = branch.block.steps.length > 1 || branch.block.branches.length > 0;
   return (
     <div className={styles.branch}>
@@ -193,7 +204,8 @@ function NodeStep({ node, seen }: { node: DialogNode; seen: boolean }) {
         ) : null;
     }
   })();
-  if (!content) return null;
+  // Structural nodes render nothing, but links can still point at them.
+  if (!content) return <span id={`node-${node.id}`} className={styles.anchor} />;
   return (
     <div
       id={`node-${node.id}`}
