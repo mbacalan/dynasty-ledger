@@ -6,12 +6,14 @@ import type {
   Effect,
   NodeLink,
   ObjectiveLink,
+  QuestDriver,
+  QuestDriverKind,
   QuestEntry,
   QuestLink,
   Requirement,
 } from "../../src/shared/schema.ts";
 import { type AchievementIndex, LINK_RANK } from "./achievements.ts";
-import { obj, refId, refIds } from "./lookup.ts";
+import { obj, refId, refIds, str } from "./lookup.ts";
 import type { Json, RawBlueprint } from "./scan.ts";
 
 /** Colony contracts are quests of their own type, listed in the journal's Contracts group. */
@@ -213,6 +215,51 @@ export function questToQuest(
         .sort((a, b) => QUEST_LINK_RANK[a.link] - QUEST_LINK_RANK[b.link]),
     ]),
   );
+}
+
+function driverKind(bp: RawBlueprint): QuestDriverKind | undefined {
+  if (bp.t === "BlueprintColonyProject") return "colony project";
+  if (bp.t === "BlueprintAnomaly") return "anomaly";
+  if (bp.t.startsWith("BlueprintPointOfInterest")) return "point of interest";
+  if (bp.t === "BlueprintScriptZone") return "trigger zone";
+  if (bp.t === "BlueprintEtude")
+    return bp.p.includes("/GlobalMap/") ? "galaxy map event" : "story event";
+  return undefined;
+}
+
+/**
+ * What starts or advances quests that no conversation touches: galaxy map events, colony
+ * projects, anomalies, points of interest, area trigger zones and story events whose actions give,
+ * complete or fail the quest's objectives. Exact references only; some quests have none because
+ * they're driven by game systems or map objects the blueprints don't describe.
+ */
+export function questDrivers(
+  blueprints: Array<[string, RawBlueprint]>,
+  questOf: Map<string, string>,
+  quests: Set<string>,
+  name: (id: string) => string,
+): Map<string, QuestDriver[]> {
+  const drivers = new Map<string, Map<string, QuestDriver>>();
+  for (const [id, bp] of blueprints) {
+    const kind = driverKind(bp);
+    if (!kind || !bp.d) continue;
+    const refs: Array<[string, RefContext]> = [];
+    refsWithContext(bp.d, "none", refs);
+    // Rewards start quests too, e.g. a colony project's RewardStartContract.
+    const components = obj(bp.d).Components;
+    for (const c of Array.isArray(components) ? components : []) {
+      if (str(obj(c).$type).startsWith("Reward")) refsWithContext(c, "action", refs);
+    }
+    for (const [ref, ctx] of refs) {
+      const quest = questOf.get(ref);
+      if (ctx === "action" && quest && quests.has(quest)) {
+        // Keyed by what's shown: two zones or events with the same name read as one line.
+        const label = name(id);
+        add(drivers, quest, `${kind}/${label}`, { kind, name: label });
+      }
+    }
+  }
+  return values(drivers);
 }
 
 /**

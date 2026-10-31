@@ -27,6 +27,7 @@ import {
   QUEST_TYPES,
   answerChecks,
   backlinks,
+  questDrivers,
   questToAchievement,
   questToQuest,
   type RefContext,
@@ -35,7 +36,8 @@ import {
 import { humanize, type Lookup, num, obj, refId, refIds, str } from "./lookup.ts";
 import type { Json, ScanCache } from "./scan.ts";
 
-const EXCLUDED = /(^|\/)Test(s)?\/|^Obsolete\//;
+// Test content lives under Test/, Tests/ or Test_<Something>/; cut content under …_Deleted/.
+const EXCLUDED = /(^|\/)Tests?(_[A-Za-z]+)?\/|_Deleted\/|^Obsolete\//;
 
 const CATEGORIES: Array<{ id: string; name: string; match: RegExp }> = [
   { id: "prologue", name: "Prologue", match: /^World\/Dialogs\/Ch0/ },
@@ -340,6 +342,14 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     const refs: Array<[string, RefContext]> = [];
     refsWithContext(d, "cond", refs);
     for (const n of dialogNodes.get(id)!) refsWithContext(L.data(n), "cond", refs);
+    // Action holders are reusable action lists a node runs; what they do is what the node does.
+    const holders = new Set<string>();
+    for (let i = 0; i < refs.length; i++) {
+      const [r, ctx] = refs[i];
+      if (ctx !== "action" || holders.has(r) || L.bp(r)?.t !== "ActionsHolder") continue;
+      holders.add(r);
+      refsWithContext(L.data(r), "action", refs);
+    }
     const rel = new Map<string, QuestRelation>();
     const setRel = (q: string, r: QuestRelation) => {
       const prev = rel.get(q);
@@ -423,8 +433,18 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
         ),
       };
     })
+    // A quest with no objectives can't progress. In 1.6.1 all 28 are empty shells (ContractN_quest)
+    // duplicating the real contract (ContractN_q) of the same name.
+    .filter((q) => q.objectives.length > 0)
     .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
 
+  const withoutConversations = new Set(quests.filter((q) => !q.dialogs.length).map((q) => q.id));
+  const drivers = questDrivers(
+    all.filter(([, bp]) => !EXCLUDED.test(bp.p)),
+    questOf,
+    withoutConversations,
+    (id) => L.label(id),
+  );
   const questAchievements = questToAchievement(quests, achievements);
   const relatedQuests = questToQuest(
     all,
@@ -436,6 +456,8 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     if (linked) quest.achievements = [...linked].map(([id, link]) => ({ id, link }));
     const related = relatedQuests.get(quest.id);
     if (related) quest.related = related;
+    const driven = drivers.get(quest.id);
+    if (driven) quest.drivers = driven;
   }
 
   // Star systems and space combat are areas too, as far as the history log is concerned.

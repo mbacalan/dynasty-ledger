@@ -73,6 +73,8 @@ function ObjectiveLinks({ objective }: { objective: ObjectiveEntry }) {
   ));
 }
 
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 function formatGameTime(t?: string): string | undefined {
   const m = t && /^(?:(\d+)\.)?(\d+):(\d+)/.exec(t);
   if (!m) return undefined;
@@ -198,12 +200,25 @@ export function QuestView({ quest, focus }: { quest: QuestEntry; focus?: string 
         </section>
       )}
 
-      {quest.dialogs.length === 0 && (
-        <p className={styles.muted}>
-          No conversation touches this quest directly. It's driven by exploration, combat or
-          scripted events.
-        </p>
-      )}
+      {quest.dialogs.length === 0 &&
+        (quest.drivers ? (
+          <section className={styles.section}>
+            <h2 className={styles.sectionTitle}>How it starts</h2>
+            <p className={styles.faint}>No conversation starts or advances this quest. These do:</p>
+            <ul className={styles.plainList}>
+              {quest.drivers.map((d) => (
+                <li key={`${d.kind}:${d.name}`}>
+                  <span className={styles.muted}>{capitalize(d.kind)} </span>“{d.name}”
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : (
+          <p className={styles.muted}>
+            No conversation or story event in the game files starts or advances this quest. It's
+            driven by game systems or map objects that the files don't include.
+          </p>
+        ))}
     </article>
   );
 }

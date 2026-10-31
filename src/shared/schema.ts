@@ -203,6 +203,19 @@ export interface ObjectiveEntry {
  */
 export type QuestLink = "leads" | "follows" | "checks" | "checkedBy";
 
+export type QuestDriverKind =
+  | "colony project"
+  | "anomaly"
+  | "point of interest"
+  | "trigger zone"
+  | "galaxy map event"
+  | "story event";
+
+export interface QuestDriver {
+  kind: QuestDriverKind;
+  name: string;
+}
+
 export interface QuestEntry {
   id: Id;
   title: string;
@@ -216,6 +229,8 @@ export interface QuestEntry {
   /** Achievements its objectives unlock, advance or lead to, or whose triggers check it. */
   achievements?: Array<{ id: Id; link: AchievementLink }>;
   related?: Array<{ id: Id; link: QuestLink }>;
+  /** For quests no conversation touches: what in the game data starts or advances them. */
+  drivers?: QuestDriver[];
 }
 
 export interface QuestGroup {

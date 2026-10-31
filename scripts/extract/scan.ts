@@ -40,6 +40,18 @@ const KEEP_DATA = new Set([
   "BlueprintBookPage",
   "BlueprintEtude",
   "ActionsHolder",
+  // What starts quests outside conversations (see questDrivers in links.ts).
+  "BlueprintColonyProject",
+  "BlueprintAnomaly",
+  "BlueprintScriptZone",
+  "BlueprintPointOfInterestBookEvent",
+  "BlueprintPointOfInterestCargo",
+  "BlueprintPointOfInterestColonyTrait",
+  "BlueprintPointOfInterestExpedition",
+  "BlueprintPointOfInterestGroundOperation",
+  "BlueprintPointOfInterestLoot",
+  "BlueprintPointOfInterestResources",
+  "BlueprintPointOfInterestStatCheckLoot",
 ]);
 
 const NOISE_KEYS = new Set([
@@ -57,6 +69,8 @@ const NAME_FIELDS = [
   "AreaName",
   "Title",
   "Name",
+  // Colony projects and points of interest; last so it never overrides the fields above.
+  "m_Name",
 ];
 
 /** Changing either list changes what the cache holds, so it forces a rescan. */
