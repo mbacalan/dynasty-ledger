@@ -27,6 +27,7 @@ export interface ScanCache {
 const KEEP_DATA = new Set([
   "AchievementData",
   "BlueprintQuest",
+  "BlueprintQuestContract",
   "BlueprintQuestObjective",
   "BlueprintQuestGroups",
   "BlueprintDialog",

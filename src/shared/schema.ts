@@ -20,8 +20,17 @@ export interface SoulShift {
  */
 export type AchievementLink = "unlocks" | "advances" | "leads" | "affects";
 
+/** A line in a conversation, for links back to where something happens. */
+export interface NodeLink {
+  dialog: Id;
+  node: Id;
+}
+
+export type ObjectiveChange = "given" | "completed" | "failed";
+
 export type Ref =
-  | { type: "quest"; id: Id }
+  /** `objective`/`set` are present when the ref is about one objective (and changes it). */
+  | { type: "quest"; id: Id; objective?: Id; set?: ObjectiveChange }
   | { type: "dialog"; id: Id; node?: Id }
   | { type: "flag"; id: Id }
   | { type: "achievement"; id: Id; link: AchievementLink };
@@ -90,6 +99,8 @@ export interface AnswerNode extends NodeBase {
   checkTag?: string;
   /** How many conditions elsewhere in the game test whether this answer was picked. */
   remembered?: number;
+  /** The conversation lines among them; the rest are story events, which have no page. */
+  rememberedIn?: NodeLink[];
 }
 
 export interface AnswerListNode extends NodeBase {
@@ -137,8 +148,14 @@ export type DialogNode =
   | CheckNode
   | PageNode;
 
+export interface DialogBacklink extends NodeLink {
+  how: "starts" | "checks";
+}
+
 export interface DialogData {
   id: Id;
+  /** Other conversations that start this one or check something that happened in it. */
+  referencedBy?: DialogBacklink[];
   entry: Id[];
   req?: Conditions;
   startFx?: Effect[];
@@ -164,13 +181,27 @@ export interface DialogEntry {
   significant: number;
 }
 
+export interface ObjectiveLink extends NodeLink {
+  set: ObjectiveChange;
+}
+
 export interface ObjectiveEntry {
   id: Id;
   title: string;
   description: string;
   addendum: boolean;
   hidden: boolean;
+  /** Conversation lines that give, complete or fail this objective. */
+  links?: ObjectiveLink[];
 }
+
+/**
+ * - leads: one of this quest's objective triggers gives, completes or fails the other quest's
+ * - follows: the reverse of leads
+ * - checks: one of this quest's objective triggers tests the other quest's progress
+ * - checkedBy: the reverse of checks
+ */
+export type QuestLink = "leads" | "follows" | "checks" | "checkedBy";
 
 export interface QuestEntry {
   id: Id;
@@ -182,6 +213,9 @@ export interface QuestEntry {
   path: string;
   objectives: ObjectiveEntry[];
   dialogs: DialogLink[];
+  /** Achievements its objectives unlock, advance or lead to, or whose triggers check it. */
+  achievements?: Array<{ id: Id; link: AchievementLink }>;
+  related?: Array<{ id: Id; link: QuestLink }>;
 }
 
 export interface QuestGroup {
@@ -199,6 +233,10 @@ export interface FlagEntry {
   name: string;
   /** Guessed from the flag's name; the game has no explicit companion link. */
   companion?: string;
+  changedIn?: NodeLink[];
+  checkedIn?: NodeLink[];
+  /** Achievements whose trigger checks this counter. */
+  achievements?: Id[];
 }
 
 export interface AchievementEntry {
@@ -213,6 +251,7 @@ export interface AchievementEntry {
   dlc?: string;
   /** Strongest link per conversation, with the first node that has it. */
   dialogs: Array<{ id: Id; node: Id; link: AchievementLink }>;
+  quests: Array<{ id: Id; link: AchievementLink }>;
 }
 
 export interface BackgroundEntry {

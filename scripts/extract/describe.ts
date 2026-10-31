@@ -1,6 +1,7 @@
 import type {
   AchievementLink,
   Conditions,
+  ObjectiveChange,
   Effect,
   Ref,
   Requirement,
@@ -109,12 +110,15 @@ export class Describer {
     return refId(this.lookup.data(id).m_Quest);
   }
 
-  private objectiveText(id: string | undefined): { text: string; ref?: Ref } {
+  private objectiveText(
+    id: string | undefined,
+    set?: ObjectiveChange,
+  ): { text: string; ref?: Ref } {
     const quest = this.questOfObjective(id);
     const objective = this.lookup.label(id);
     return {
       text: quest ? `“${objective}” (${this.lookup.label(quest)})` : `“${objective}”`,
-      ref: quest ? { type: "quest", id: quest } : undefined,
+      ref: quest ? { type: "quest", id: quest, objective: id, ...(set && { set }) } : undefined,
     };
   }
 
@@ -189,9 +193,13 @@ export class Describer {
       }
       case "CheckPassed":
       case "CheckFailed": {
-        const check = L.data(refId(c.m_Check));
+        const id = refId(c.m_Check);
+        const check = L.data(id);
         const verb = type === "CheckPassed" ? "passed" : "failed";
-        return { text: `${verb} ${skillName(str(check.Type))} check (DC ${num(check.DC)})` };
+        return {
+          text: `${verb} ${skillName(str(check.Type))} check (DC ${num(check.DC)})`,
+          ref: this.nodeRef(id),
+        };
       }
       case "CompanionInParty":
         return { text: `${L.label(refId(c.m_companion))} in party` };
@@ -333,7 +341,7 @@ export class Describer {
       }
       case "GiveObjective": {
         const id = refId(a.m_Objective);
-        const o = this.objectiveText(id);
+        const o = this.objectiveText(id, "given");
         push({ kind: "quest", text: `new objective ${o.text}`, ref: o.ref });
         this.achievementEffects(this.achievements.settingObjective(id, "Started"), "leads").forEach(
           push,
@@ -342,8 +350,8 @@ export class Describer {
       }
       case "SetObjectiveStatus": {
         const id = refId(a.m_Objective);
-        const o = this.objectiveText(id);
         const failed = str(a.Status) === "Fail";
+        const o = this.objectiveText(id, failed ? "failed" : "completed");
         push({
           kind: "quest",
           text: `objective ${failed ? "failed" : "completed"}: ${o.text}`,

@@ -23,6 +23,15 @@ import type {
 import { isSignificantNode } from "../../src/shared/significance.ts";
 import { AchievementIndex } from "./achievements.ts";
 import { Describer, skillName, soulShift } from "./describe.ts";
+import {
+  QUEST_TYPES,
+  answerChecks,
+  backlinks,
+  questToAchievement,
+  questToQuest,
+  type RefContext,
+  refsWithContext,
+} from "./links.ts";
 import { humanize, type Lookup, num, obj, refId, refIds, str } from "./lookup.ts";
 import type { Json, ScanCache } from "./scan.ts";
 
@@ -96,37 +105,6 @@ function rawChildren(t: string, d: Record<string, Json>): string[] {
   }
 }
 
-function visit(v: Json | undefined, fn: (o: Record<string, Json>) => void) {
-  if (Array.isArray(v)) v.forEach((x) => visit(x, fn));
-  else if (v && typeof v === "object") {
-    fn(v);
-    Object.values(v).forEach((x) => visit(x, fn));
-  }
-}
-
-/**
- * Collects blueprint refs with the context they appear in: anything under an
- * `Actions` list is something the dialog *does*, anything under a conditions
- * checker is something it merely *tests*.
- */
-function refsWithContext(
-  v: Json | undefined,
-  ctx: "action" | "cond",
-  out: Array<[string, "action" | "cond"]>,
-) {
-  if (typeof v === "string") {
-    const id = refId(v);
-    if (id) out.push([id, ctx]);
-  } else if (Array.isArray(v)) v.forEach((x) => refsWithContext(x, ctx, out));
-  else if (v && typeof v === "object") {
-    for (const [k, val] of Object.entries(v)) {
-      const next =
-        k === "Actions" ? "action" : k === "Conditions" || k === "ConditionsChecker" ? "cond" : ctx;
-      refsWithContext(val, next, out);
-    }
-  }
-}
-
 function compact<T extends object>(o: T): T {
   for (const [k, v] of Object.entries(o)) {
     if (v === undefined || (Array.isArray(v) && v.length === 0 && k.startsWith("fx"))) {
@@ -163,16 +141,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     dialogNodes.set(id, order);
   }
 
-  const remembered = new Map<string, number>();
-  for (const [, bp] of all) {
-    if (!bp.d) continue;
-    visit(bp.d, (o) => {
-      // Same-conversation checks ("already asked about X") aren't consequences worth flagging.
-      if (o.$type !== "AnswerSelected" || o.CurrentDialog === true) return;
-      const id = refId(o.m_Answer);
-      if (id) remembered.set(id, (remembered.get(id) ?? 0) + 1);
-    });
-  }
+  const checks = answerChecks(all, new Set(dialogIds), nodeDialog);
 
   const achievements = new AchievementIndex(cache.blueprints, L);
   const describe = new Describer(L, nodeDialog, dialogName, achievements);
@@ -181,7 +150,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
   // achievement's trigger checks: the subject itself (a line heard, an answer picked, a check
   // passed) or anything its actions change (counters, story states, objectives).
   const addAffects = (fx: Effect[], subject: string, raw: Json) => {
-    const refs: Array<[string, "action" | "cond"]> = [];
+    const refs: Array<[string, RefContext]> = [];
     refsWithContext(raw, "cond", refs);
     const changed = refs.filter(([, ctx]) => ctx === "action").map(([r]) => r);
     const linked = new Set(fx.flatMap((e) => (e.ref?.type === "achievement" ? [e.ref.id] : [])));
@@ -249,7 +218,9 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
           soul: soulShift(d.SoulMarkShift),
           soulReq: soulShift(d.SoulMarkRequirement),
           checkTag: tag && tag !== "Unknown" ? skillName(tag) : undefined,
-          remembered: remembered.get(id),
+          remembered:
+            (checks.lines.get(id)?.length ?? 0) + (checks.events.get(id) ?? 0) || undefined,
+          rememberedIn: checks.lines.get(id),
           fx: describe.actions(d.OnSelect),
         });
       }
@@ -307,7 +278,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
 
   const questOf = new Map<string, string>();
   for (const [id, bp] of all) {
-    if (bp.t === "BlueprintQuest") questOf.set(id, id);
+    if (QUEST_TYPES.has(bp.t)) questOf.set(id, id);
     if (bp.t === "BlueprintQuestObjective") {
       const q = refId(obj(bp.d).m_Quest);
       if (q) questOf.set(id, q);
@@ -315,7 +286,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
   }
 
   const etudeQuests = (etude: string): Set<string> => {
-    const refs: Array<[string, "action" | "cond"]> = [];
+    const refs: Array<[string, RefContext]> = [];
     refsWithContext(L.data(etude), "cond", refs);
     return new Set(refs.filter(([, c]) => c === "action").flatMap(([r]) => questOf.get(r) ?? []));
   };
@@ -366,7 +337,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     dialogs.push(data);
     collectFlags(data);
 
-    const refs: Array<[string, "action" | "cond"]> = [];
+    const refs: Array<[string, RefContext]> = [];
     refsWithContext(d, "cond", refs);
     for (const n of dialogNodes.get(id)!) refsWithContext(L.data(n), "cond", refs);
     const rel = new Map<string, QuestRelation>();
@@ -412,13 +383,19 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     };
   }
 
+  const reverse = backlinks(dialogs);
+  for (const data of dialogs) {
+    const referencedBy = reverse.referencedBy.get(data.id);
+    if (referencedBy) data.referencedBy = referencedBy;
+  }
+
   const groupsData = obj(ofType("BlueprintQuestGroups")[0]?.[1].d);
   const groups = (Array.isArray(groupsData.Groups) ? groupsData.Groups : [])
     .map(obj)
     .sort((a, b) => num(a.Order) - num(b.Order))
     .map((g) => ({ id: str(g.Id), name: L.text(g.Name) || humanize(str(g.Id)) }));
 
-  const quests: QuestEntry[] = ofType("BlueprintQuest")
+  const quests: QuestEntry[] = [...ofType("BlueprintQuest"), ...ofType("BlueprintQuestContract")]
     .map(([id, bp]) => {
       const d = obj(bp.d);
       return {
@@ -437,6 +414,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
             description: L.text(od.Description),
             addendum: str(od.m_Type) === "Addendum",
             hidden: od.m_Hidden === true,
+            ...(reverse.objectives.has(o) && { links: reverse.objectives.get(o) }),
           };
         }),
         dialogs: (questDialogs.get(id) ?? []).sort(
@@ -446,6 +424,19 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
       };
     })
     .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
+
+  const questAchievements = questToAchievement(quests, achievements);
+  const relatedQuests = questToQuest(
+    all,
+    questOf,
+    new Set(quests.filter((q) => q.title).map((q) => q.id)),
+  );
+  for (const quest of quests) {
+    const linked = questAchievements.get(quest.id);
+    if (linked) quest.achievements = [...linked].map(([id, link]) => ({ id, link }));
+    const related = relatedQuests.get(quest.id);
+    if (related) quest.related = related;
+  }
 
   // Star systems and space combat are areas too, as far as the history log is concerned.
   const areas = Object.fromEntries(
@@ -473,7 +464,15 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
   const flags: Record<string, FlagEntry> = {};
   for (const id of flagRefs) {
     const name = L.basename(id);
-    flags[id] = compact<FlagEntry>({ id, name: humanize(name), companion: guessCompanion(name) });
+    const checkedBy = achievements.checking(id);
+    flags[id] = compact<FlagEntry>({
+      id,
+      name: humanize(name),
+      companion: guessCompanion(name),
+      changedIn: reverse.flagChanged.get(id),
+      checkedIn: reverse.flagChecked.get(id),
+      achievements: checkedBy.length ? checkedBy : undefined,
+    });
   }
 
   const categories: Category[] = CATEGORIES.map(({ id, name }) => ({ id, name }));
@@ -488,7 +487,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     flags,
     areas,
     backgrounds,
-    achievements: achievements.entries(achievementLinks),
+    achievements: achievements.entries(achievementLinks, questAchievements),
   };
   return { index, dialogs };
 }
