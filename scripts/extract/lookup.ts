@@ -32,6 +32,12 @@ export function humanize(name: string): string {
     .trim();
 }
 
+/** Shortens text for inline use, on one line. */
+export function clip(s: string, max = 90): string {
+  const t = s.replace(/\s+/g, " ").trim();
+  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+}
+
 export function cleanText(s: string): string {
   return s
     .replace(/\{([gd])\|[^}]*\}([\s\S]*?)\{\/\1\}/g, "$2")
@@ -79,6 +85,6 @@ export class Lookup {
   quote(id: string | undefined, max = 90): string {
     const t = this.text(this.data(id).Text).replace(/\{\/?n\}/g, "");
     if (!t) return `(${humanize(this.basename(id))})`;
-    return `“${t.length > max ? `${t.slice(0, max - 1)}…` : t}”`;
+    return `“${clip(t, max)}”`;
   }
 }

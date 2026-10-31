@@ -9,7 +9,8 @@ import type {
   SoulShift,
 } from "../../src/shared/schema.ts";
 import type { AchievementIndex } from "./achievements.ts";
-import { humanize, type Lookup, num, obj, refId, refIds, str } from "./lookup.ts";
+import { clip, humanize, type Lookup, num, obj, refId, refIds, str } from "./lookup.ts";
+import { objectiveInternalName } from "./names.ts";
 import type { Json, JsonObject } from "./scan.ts";
 
 export const SOUL_LABEL: Record<SoulDirection, string> = {
@@ -113,11 +114,20 @@ export class Describer {
   private objectiveText(
     id: string | undefined,
     set?: ObjectiveChange,
-  ): { text: string; ref?: Ref } {
+  ): { text: string; noun: "objective" | "addendum"; ref?: Ref } {
     const quest = this.questOfObjective(id);
-    const objective = this.lookup.label(id);
+    const where = quest && this.lookup.label(quest);
+    // As the quest pages show it: title, else description (addenda), else a readable file name.
+    const data = this.lookup.data(id);
+    const name =
+      this.lookup.text(data.Title) ||
+      clip(this.lookup.text(data.Description)) ||
+      objectiveInternalName(this.lookup.basename(id));
     return {
-      text: quest ? `“${objective}” (${this.lookup.label(quest)})` : `“${objective}”`,
+      noun: str(data.m_Type) === "Addendum" ? "addendum" : "objective",
+      text: name
+        ? `“${name}”${where ? ` (${where})` : ""}`
+        : `(unnamed step${where ? ` of ${where}` : ""})`,
       ref: quest ? { type: "quest", id: quest, objective: id, ...(set && { set }) } : undefined,
     };
   }
@@ -215,7 +225,7 @@ export class Describer {
       }
       case "ObjectiveStatus": {
         const o = this.objectiveText(refId(c.m_QuestObjective));
-        return { text: `objective ${o.text} is ${str(c.State).toLowerCase()}`, ref: o.ref };
+        return { text: `${o.noun} ${o.text} is ${str(c.State).toLowerCase()}`, ref: o.ref };
       }
       case "QuestStatus": {
         const id = refId(c.m_Quest);
@@ -342,7 +352,7 @@ export class Describer {
       case "GiveObjective": {
         const id = refId(a.m_Objective);
         const o = this.objectiveText(id, "given");
-        push({ kind: "quest", text: `new objective ${o.text}`, ref: o.ref });
+        push({ kind: "quest", text: `new ${o.noun} ${o.text}`, ref: o.ref });
         this.achievementEffects(this.achievements.settingObjective(id, "Started"), "leads").forEach(
           push,
         );
@@ -354,7 +364,7 @@ export class Describer {
         const o = this.objectiveText(id, failed ? "failed" : "completed");
         push({
           kind: "quest",
-          text: `objective ${failed ? "failed" : "completed"}: ${o.text}`,
+          text: `${o.noun} ${failed ? "failed" : "completed"}: ${o.text}`,
           ref: o.ref,
         });
         const state = failed ? "Failed" : "Completed";

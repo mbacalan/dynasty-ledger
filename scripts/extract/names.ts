@@ -94,3 +94,25 @@ export function dialogNames(
   }
   return names;
 }
+
+const MINOR_WORDS = new Set(["a", "an", "and", "at", "for", "in", "of", "on", "the", "to", "with"]);
+
+/**
+ * A readable form of an untitled objective's file name ("Add_TalkToKibellah" → "Talk to
+ * Kibellah"), or "" when the name is generic ("Objective_0001", "Add_2", "HiddenObj_0").
+ */
+export function objectiveInternalName(basename: string): string {
+  const name = basename
+    .trim()
+    .replace(/^(Add(endum)?|Obj(ective)?)\d*_/i, "")
+    .replace(/^\d+_?/, "")
+    .replace(/_\d+$/, "")
+    .replace(/[_ ]?(obj|objective)_?\d*$/i, "");
+  if (/^((Add(endum)?|Obj(ective)?|HiddenObj)_?)?\d*$/i.test(name)) return "";
+  if (/^(DLC\d+_?)?Contract_?\d+$/i.test(name)) return "";
+  return humanize(name)
+    .split(" ")
+    .map((w, i) => (i > 0 && MINOR_WORDS.has(w.toLowerCase()) ? w.toLowerCase() : w))
+    .join(" ")
+    .replace(/^\w/, (c) => c.toUpperCase());
+}
