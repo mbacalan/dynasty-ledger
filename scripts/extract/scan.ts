@@ -41,8 +41,6 @@ const KEEP_DATA = new Set([
   "ActionsHolder",
 ]);
 
-const KEEP_SIGNATURE = [...KEEP_DATA].sort().join(",");
-
 const NOISE_KEYS = new Set([
   "PrototypeLink",
   "m_Overrides",
@@ -51,7 +49,17 @@ const NOISE_KEYS = new Set([
   "m_EditorComment",
 ]);
 
-const NAME_FIELDS = ["LocalizedName", "m_DisplayNameText", "m_DisplayName", "Title", "Name"];
+const NAME_FIELDS = [
+  "LocalizedName",
+  "m_DisplayNameText",
+  "m_DisplayName",
+  "AreaName",
+  "Title",
+  "Name",
+];
+
+/** Changing either list changes what the cache holds, so it forces a rescan. */
+const KEEP_SIGNATURE = [...[...KEEP_DATA].sort(), "|", ...NAME_FIELDS].join(",");
 
 function isObject(v: Json | undefined): v is JsonObject {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -135,7 +143,7 @@ export function scan(): ScanCache {
 
 /**
  * Rescans only when forced, when the game's modding template changed (e.g. after a patch), or
- * when KEEP_DATA changed, since the cache would lack the data of newly kept types.
+ * when KEEP_DATA or NAME_FIELDS changed, since the cache would lack the new data.
  */
 export function loadOrScan(force: boolean): ScanCache {
   if (!force && existsSync(config.cacheFile)) {
@@ -147,7 +155,7 @@ export function loadOrScan(force: boolean): ScanCache {
     if (sameTar && cache.source.keep === KEEP_SIGNATURE) return cache;
     console.log(
       sameTar
-        ? "Kept blueprint types changed since last scan, rescanning."
+        ? "Kept blueprint data changed since last scan, rescanning."
         : "Modding template changed since last scan, rescanning.",
     );
   }

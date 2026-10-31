@@ -19,6 +19,7 @@ import type {
   Ref,
   SequenceNode,
 } from "../../src/shared/schema.ts";
+import { isSignificantNode } from "../../src/shared/significance.ts";
 import { AchievementIndex } from "./achievements.ts";
 import { Describer, skillName, soulShift } from "./describe.ts";
 import { humanize, type Lookup, num, obj, refId, refIds, str } from "./lookup.ts";
@@ -65,18 +66,6 @@ const COMPANION_ALIASES: Record<string, string[]> = {
   Ulfar: ["Ulfar"],
   Yrliet: ["Yrliet"],
 };
-
-const SIGNIFICANT_KINDS = new Set<Effect["kind"]>([
-  "achievement",
-  "soul",
-  "companion",
-  "flag",
-  "quest",
-  "item",
-  "pf",
-  "reputation",
-  "combat",
-]);
 
 function guessCompanion(flagName: string): string | undefined {
   const tokens = flagName.split(/[_\s]+|(?<=[a-z])(?=[A-Z])/);
@@ -135,14 +124,6 @@ function refsWithContext(
       refsWithContext(val, next, out);
     }
   }
-}
-
-function hasSignificance(node: DialogNode): boolean {
-  if (node.kind === "check") return true;
-  if (node.kind !== "answer" && node.kind !== "cue") return false;
-  if (node.soul) return true;
-  if (node.kind === "answer" && node.remembered) return true;
-  return node.fx?.some((e) => SIGNIFICANT_KINDS.has(e.kind)) ?? false;
 }
 
 function compact<T extends object>(o: T): T {
@@ -426,7 +407,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
         .map(([s]) => s),
       quests,
       nodeCount: Object.keys(nodes).length,
-      significant: Object.values(nodes).filter(hasSignificance).length,
+      significant: Object.values(nodes).filter(isSignificantNode).length,
     };
   }
 
@@ -465,6 +446,16 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     })
     .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
 
+  // Star systems and space combat are areas too, as far as the history log is concerned.
+  const areas = Object.fromEntries(
+    all
+      .filter(
+        ([, bp]) =>
+          /^Blueprint(\w*Area|StarSystemMap|GlobalMap)$/.test(bp.t) && !EXCLUDED.test(bp.p),
+      )
+      .map(([id]) => [id, L.label(id)]),
+  );
+
   const flags: Record<string, FlagEntry> = {};
   for (const id of flagRefs) {
     const name = L.basename(id);
@@ -481,6 +472,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     quests,
     dialogs: entries,
     flags,
+    areas,
     achievements: achievements.entries(achievementLinks),
   };
   return { index, dialogs };

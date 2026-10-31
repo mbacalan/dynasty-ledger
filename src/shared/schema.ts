@@ -224,6 +224,8 @@ export interface AtlasIndex {
   quests: QuestEntry[];
   dialogs: Record<Id, DialogEntry>;
   flags: Record<Id, FlagEntry>;
+  /** Area display names, for placing journal events. */
+  areas: Record<Id, string>;
   /** In Steam's order. */
   achievements: AchievementEntry[];
 }
