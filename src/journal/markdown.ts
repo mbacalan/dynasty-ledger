@@ -1,5 +1,6 @@
 import type { AtlasIndex, SoulDirection } from "../shared/schema.ts";
 import type { Exchange, Journal, TimelineEntry } from "./buildJournal.ts";
+import { TAGLINE } from "./intro.ts";
 import { gameDays, gameTime } from "./time.ts";
 
 const SOUL_LABEL: Record<SoulDirection, string> = {
@@ -51,12 +52,21 @@ function entry(e: TimelineEntry, journal: Journal, atlas: AtlasIndex, character:
 }
 
 /** The timeline as Markdown, for keeping or sharing outside the app. */
-export function journalMarkdown(journal: Journal, atlas: AtlasIndex, character: string): string {
+export function journalMarkdown(
+  journal: Journal,
+  atlas: AtlasIndex,
+  character: string,
+  intro: string[],
+): string {
   const conviction = (Object.keys(SOUL_LABEL) as SoulDirection[])
     .map((d) => `${SOUL_LABEL[d]} +${journal.conviction[d]}`)
     .join(", ");
   return [
     `# ${character}'s journal`,
+    "",
+    intro.join(" "),
+    "",
+    `> _${TAGLINE}_`,
     "",
     `${gameDays(journal.start, journal.end)} days of game time, ${journal.conversations} conversations, ${journal.choices} choices. Conviction from choices: ${conviction}.`,
     "",

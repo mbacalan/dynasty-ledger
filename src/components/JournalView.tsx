@@ -9,6 +9,7 @@ import {
   type QuestStory,
   type TimelineEntry,
 } from "../journal/buildJournal.ts";
+import { characterIntro, TAGLINE } from "../journal/intro.ts";
 import { journalMarkdown } from "../journal/markdown.ts";
 import { gameDays, gameTime } from "../journal/time.ts";
 import { href } from "../routing.ts";
@@ -230,10 +231,19 @@ function QuestStoryItem({ story, start }: { story: QuestStory; start: number }) 
   );
 }
 
-function ExportButton({ journal, character }: { journal: Journal; character: string }) {
+function ExportButton({
+  journal,
+  character,
+  intro,
+}: {
+  journal: Journal;
+  character: string;
+  intro: string[];
+}) {
   const atlas = useAtlas();
   const download = () => {
-    const blob = new Blob([journalMarkdown(journal, atlas, character)], { type: "text/markdown" });
+    const markdown = journalMarkdown(journal, atlas, character, intro);
+    const blob = new Blob([markdown], { type: "text/markdown" });
     const url = URL.createObjectURL(blob);
     const link = Object.assign(document.createElement("a"), {
       href: url,
@@ -262,6 +272,12 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
   const journal = useMemo(() => buildJournal(save.journal, atlas, dialogs), [save, atlas, dialogs]);
   const completed = journal.quests.filter((q) => q.outcome === "completed").length;
   const failed = journal.quests.filter((q) => q.outcome === "failed").length;
+  const intro = characterIntro({
+    name: save.character,
+    rank: save.rank,
+    backgrounds: save.facts.flatMap((f) => atlas.backgrounds[f] ?? []),
+    conviction: journal.conviction,
+  });
   const convictions = (Object.keys(journal.conviction) as SoulDirection[]).filter(
     (d) => journal.conviction[d] > 0,
   );
@@ -271,7 +287,9 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
       <title>{`${save.character}'s journal – Rogue Trader Atlas`}</title>
       <header className={views.header}>
         <h1 className={views.title}>{save.character}'s journal</h1>
-        <p className={views.lede}>
+        <p className={styles.intro}>{intro.join(" ")}</p>
+        <p className={styles.tagline}>{TAGLINE}</p>
+        <p className={views.faint}>
           The playthrough in the order it happened, across {gameDays(journal.start, journal.end)}{" "}
           days of game time, taken from the save's own event log.
         </p>
@@ -312,7 +330,7 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
             By quest
           </a>
         </nav>
-        <ExportButton journal={journal} character={save.character} />
+        <ExportButton journal={journal} character={save.character} intro={intro} />
       </div>
 
       {byQuest ? (

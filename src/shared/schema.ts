@@ -215,6 +215,11 @@ export interface AchievementEntry {
   dialogs: Array<{ id: Id; node: Id; link: AchievementLink }>;
 }
 
+export interface BackgroundEntry {
+  kind: "homeworld" | "origin" | "career";
+  name: string;
+}
+
 export interface AtlasIndex {
   gameVersion: string;
   builtAt: string;
@@ -226,6 +231,8 @@ export interface AtlasIndex {
   flags: Record<Id, FlagEntry>;
   /** Area display names, for placing journal events. */
   areas: Record<Id, string>;
+  /** Character-creation choices and career paths, keyed by the feature the save lists. */
+  backgrounds: Record<Id, BackgroundEntry>;
   /** In Steam's order. */
   achievements: AchievementEntry[];
 }

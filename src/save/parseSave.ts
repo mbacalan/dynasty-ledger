@@ -31,6 +31,9 @@ export interface SaveState {
   achievements: Map<string, AchievementProgress>;
   /** Chronological events from the save's history log; empty if the save has none. */
   journal: JournalEvent[];
+  rank?: number;
+  /** Blueprint ids of the Rogue Trader's features: homeworld, origin, careers, talents… */
+  facts: string[];
 }
 
 interface RawFact {
@@ -48,6 +51,7 @@ interface RawPlayer {
     ShownDialogs?: string[];
     ShownAnswerLists?: string[];
   };
+  MainCharacter?: string;
   m_QuestBook?: { Facts?: { m_Facts?: RawFact[] } };
   m_UnlockableFlags?: { m_UnlockedFlags?: Array<{ Key: string; Value: number }> };
   Achievements?: {
@@ -55,20 +59,32 @@ interface RawPlayer {
   };
 }
 
+interface RawParty {
+  m_EntityData?: Array<{ UniqueId?: string; Facts?: { m_Facts?: Array<{ Blueprint?: string }> } }>;
+}
+
 interface RawHeader {
   Name?: string;
   PlayerCharacterName?: string;
+  PlayerCharacterRank?: number;
   GameTotalTime?: string;
   SystemSaveTime?: string;
 }
 
 export async function parseSaveFile(file: File): Promise<SaveState> {
-  const entries = await readZipEntries(file, ["player.json", "header.json", "history"]);
+  const entries = await readZipEntries(file, [
+    "player.json",
+    "party.json",
+    "header.json",
+    "history",
+  ]);
   const playerJson = entries.get("player.json");
   if (!playerJson)
     throw new Error(`${file.name} has no player.json. Is it a Rogue Trader save (.zks)?`);
   const player = JSON.parse(playerJson) as RawPlayer;
   const header = JSON.parse(entries.get("header.json") ?? "{}") as RawHeader;
+  const party = JSON.parse(entries.get("party.json") ?? "{}") as RawParty;
+  const mainCharacter = party.m_EntityData?.find((u) => u.UniqueId === player.MainCharacter);
 
   const quests = new Map<string, FactState>();
   const objectives = new Map<string, ObjectiveProgress>();
@@ -104,6 +120,8 @@ export async function parseSaveFile(file: File): Promise<SaveState> {
       ),
     ),
     journal: parseHistory(entries.get("history") ?? ""),
+    rank: header.PlayerCharacterRank,
+    facts: [...new Set((mainCharacter?.Facts?.m_Facts ?? []).flatMap((f) => f.Blueprint ?? []))],
   };
 }
 
@@ -132,8 +150,8 @@ export function serializeSave(s: SaveState): string {
 
 export function deserializeSave(json: string): SaveState {
   // Saves stored by earlier versions lack the fields added since.
-  const s = JSON.parse(json) as Omit<Serialized, "achievements" | "journal"> &
-    Partial<Pick<Serialized, "achievements" | "journal">>;
+  const s = JSON.parse(json) as Omit<Serialized, "achievements" | "journal" | "facts"> &
+    Partial<Pick<Serialized, "achievements" | "journal" | "facts">>;
   return {
     ...s,
     answers: new Set(s.answers),
@@ -145,5 +163,6 @@ export function deserializeSave(json: string): SaveState {
     flags: new Map(s.flags),
     achievements: new Map(s.achievements),
     journal: s.journal ?? [],
+    facts: s.facts ?? [],
   };
 }

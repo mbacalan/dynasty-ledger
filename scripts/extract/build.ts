@@ -1,5 +1,6 @@
 import type {
   AchievementLink,
+  BackgroundEntry,
   AnswerListNode,
   AnswerNode,
   AtlasIndex,
@@ -456,6 +457,19 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
       .map(([id]) => [id, L.label(id)]),
   );
 
+  const backgrounds: Record<string, BackgroundEntry> = {};
+  for (const [id, bp] of all) {
+    const name = L.text(bp.name);
+    if (!name || EXCLUDED.test(bp.p)) continue;
+    if (/^Backgrounds\/Homeworlds\/[^/]+\/[^/]+_Homeworld$/.test(bp.p)) {
+      backgrounds[id] = { kind: "homeworld", name };
+    } else if (/^Backgrounds\/Occupations\/[^/]+\/[^/]+_Occupation$/.test(bp.p)) {
+      backgrounds[id] = { kind: "origin", name };
+    } else if (bp.t === "BlueprintCareerPath" && bp.p.startsWith("Classes/")) {
+      backgrounds[id] = { kind: "career", name };
+    }
+  }
+
   const flags: Record<string, FlagEntry> = {};
   for (const id of flagRefs) {
     const name = L.basename(id);
@@ -473,6 +487,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     dialogs: entries,
     flags,
     areas,
+    backgrounds,
     achievements: achievements.entries(achievementLinks),
   };
   return { index, dialogs };

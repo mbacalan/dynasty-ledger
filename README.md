@@ -40,7 +40,8 @@ Use "Load save" and pick a `.zks` file.
 - A journal of your playthrough, read from the event log the game keeps inside each save: every
   conversation with the lines you answered and the choices you made, quest steps, party changes
   and companion counters, in the order they happened and stamped with game time. A second view
-  tells each quest's story with its key choices, and the timeline downloads as Markdown.
+  tells each quest's story with its key choices, and the timeline downloads as Markdown. It opens
+  with a few lines about your Rogue Trader (homeworld, origin, career, conviction).
 
 Achievement names and descriptions aren't in the game files; they live in
 `scripts/extract/steamAchievements.ts`, taken from Steam. Add entries there when new achievements
