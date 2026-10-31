@@ -56,7 +56,8 @@ export function HomeView() {
             </div>
           </dl>
           <p className={styles.muted}>
-            Companion and story counters are listed under{" "}
+            Read the <a href={href.journal()}>journal</a> to see every conversation, choice and
+            quest step in the order it happened. Companion and story counters are listed under{" "}
             <a href={href.flags()}>Companions &amp; counters</a>.
           </p>
         </section>

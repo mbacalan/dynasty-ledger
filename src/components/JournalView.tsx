@@ -1,0 +1,347 @@
+import { useMemo } from "react";
+import { useAtlas, useDialogs } from "../data/atlas.ts";
+import {
+  buildJournal,
+  type Conversation,
+  type Exchange,
+  type Journal,
+  type Milestone,
+  type QuestStory,
+  type TimelineEntry,
+} from "../journal/buildJournal.ts";
+import { journalMarkdown } from "../journal/markdown.ts";
+import { gameDays, gameTime } from "../journal/time.ts";
+import { href } from "../routing.ts";
+import type { FactState, SaveState } from "../save/parseSave.ts";
+import { useSave } from "../save/saveStore.ts";
+import type { AnswerNode, SoulDirection } from "../shared/schema.ts";
+import { isSignificantEffect, isSignificantNode } from "../shared/significance.ts";
+import { EffectList, SoulSeal, StatusMark, Tag } from "./Annotations.tsx";
+import { GameText } from "./GameText.tsx";
+import styles from "./Journal.module.css";
+import views from "./Views.module.css";
+
+const STATE_MARK: Record<Milestone["state"], FactState> = {
+  started: "Started",
+  completed: "Completed",
+  failed: "Failed",
+};
+
+const STATE_TEXT: Record<Milestone["state"], string> = {
+  started: "started",
+  completed: "completed",
+  failed: "failed",
+};
+
+function ChoiceMarks({ answer }: { answer: AnswerNode }) {
+  if (!answer.soul && !answer.checkTag && !answer.remembered) return null;
+  return (
+    <div className={styles.marks}>
+      {answer.checkTag && <Tag tone="check">{answer.checkTag}</Tag>}
+      {answer.soul && <SoulSeal shift={answer.soul} />}
+      {answer.remembered && <Tag tone="remembered">Remembered later</Tag>}
+    </div>
+  );
+}
+
+function ExchangeItem({ exchange }: { exchange: Exchange }) {
+  const { prompt, answer } = exchange;
+  return (
+    <li className={styles.exchange}>
+      {prompt && (
+        <p className={styles.prompt}>
+          {prompt.speaker && <span className={styles.speaker}>{prompt.speaker}</span>}
+          <GameText text={prompt.text} />
+        </p>
+      )}
+      <p className={styles.choice}>
+        <a href={href.dialog(exchange.dialogId, answer.id)}>
+          <GameText text={answer.text} />
+        </a>
+      </p>
+      <ChoiceMarks answer={answer} />
+      <EffectList effects={answer.fx?.filter(isSignificantEffect)} />
+    </li>
+  );
+}
+
+function ConversationItem({ conversation }: { conversation: Conversation }) {
+  const entry = useAtlas().dialogs[conversation.dialogId];
+  return (
+    <div>
+      <p className={styles.conversationTitle}>
+        <a href={href.dialog(conversation.dialogId)}>{entry.name}</a>
+        {entry.speakers.length > 0 && (
+          <span className={styles.speakers}>{entry.speakers.join(", ")}</span>
+        )}
+      </p>
+      {conversation.exchanges.length > 0 && (
+        <ol className={styles.exchanges}>
+          {conversation.exchanges.map((x, i) => (
+            <ExchangeItem key={i} exchange={x} />
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+function MilestoneItem({ milestone }: { milestone: Milestone }) {
+  const { quest, objective, state } = milestone;
+  return (
+    <p className={styles.milestone} data-quest={!objective || undefined}>
+      <StatusMark state={STATE_MARK[state]} />
+      {objective ? (
+        <span>
+          Objective {STATE_TEXT[state]}: {objective.title}{" "}
+          <a href={href.quest(quest.id)} className={styles.questLink}>
+            {quest.title}
+          </a>
+        </span>
+      ) : (
+        <span>
+          Quest {STATE_TEXT[state]}: <a href={href.quest(quest.id)}>{quest.title}</a>
+        </span>
+      )}
+    </p>
+  );
+}
+
+function TimelineItem({ entry }: { entry: TimelineEntry }) {
+  switch (entry.kind) {
+    case "conversation":
+      return <ConversationItem conversation={entry} />;
+    case "milestone":
+      return <MilestoneItem milestone={entry} />;
+    case "companion":
+      return (
+        <p className={styles.note}>
+          {entry.name} {entry.joined ? "joined" : "left"} the party
+        </p>
+      );
+    case "counter":
+      return (
+        <p className={styles.note}>
+          <a href={href.flags(entry.flag.id)}>{entry.flag.name}</a>{" "}
+          {entry.value === null ? "cleared" : `is now ${entry.value}`}
+        </p>
+      );
+  }
+}
+
+function Timeline({ journal }: { journal: Journal }) {
+  return journal.visits.map((visit, i) => (
+    <section key={`${visit.t}-${i}`} className={styles.visit}>
+      <h2 className={styles.visitTitle}>
+        {visit.name}
+        <span className={styles.visitMeta}>
+          {gameTime(visit.t, journal.start)}
+          {visit.fights > 0 && `, ${visit.fights} ${visit.fights === 1 ? "fight" : "fights"}`}
+        </span>
+      </h2>
+      <ol className={styles.entries}>
+        {visit.entries.map((entry, j) => (
+          <li key={j} className={styles.entry}>
+            <span className={styles.time}>{gameTime(entry.t, journal.start)}</span>
+            <div className={styles.body}>
+              <TimelineItem entry={entry} />
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  ));
+}
+
+function QuestStoryItem({ story, start }: { story: QuestStory; start: number }) {
+  const atlas = useAtlas();
+  const choices = story.conversations.flatMap((c) => c.exchanges);
+  // Restarting a conversation logs it again; list each once, at its first occurrence.
+  const conversations = story.conversations.filter(
+    (c, i, all) => all.findIndex((x) => x.dialogId === c.dialogId) === i,
+  );
+  const key = choices.filter((x) => isSignificantNode(x.answer));
+  const state: FactState = story.outcome ? STATE_MARK[story.outcome] : "Started";
+  return (
+    <section className={styles.story}>
+      <h2 className={styles.storyTitle}>
+        <StatusMark state={state} />
+        <a href={href.quest(story.quest.id)}>{story.quest.title}</a>
+      </h2>
+      <p className={views.faint}>
+        {story.started !== undefined && `Started ${gameTime(story.started, start)}`}
+        {story.ended !== undefined && story.outcome
+          ? `, ${story.outcome} ${gameTime(story.ended, start)}`
+          : ", still in progress"}
+      </p>
+
+      {story.objectives.length > 0 && (
+        <ol className={styles.storyList}>
+          {story.objectives.map((o) => (
+            <li key={o.objective.id}>
+              <span className={styles.time}>{gameTime(o.started, start)}</span>
+              <span className={styles.objective}>
+                <StatusMark state={STATE_MARK[o.state]} />
+                <span>
+                  {o.objective.title}
+                  {o.ended !== undefined && (
+                    <span className={styles.ended}>
+                      {" "}
+                      {STATE_TEXT[o.state]} {gameTime(o.ended, start)}
+                    </span>
+                  )}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {conversations.length > 0 && (
+        <>
+          <h3 className={styles.storySubtitle}>Conversations that moved it forward</h3>
+          <ol className={styles.storyList}>
+            {conversations.map((c) => (
+              <li key={c.dialogId}>
+                <span className={styles.time}>{gameTime(c.t, start)}</span>
+                <a href={href.dialog(c.dialogId)}>{atlas.dialogs[c.dialogId].name}</a>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+
+      {key.length > 0 && (
+        <>
+          <h3 className={styles.storySubtitle}>Key choices</h3>
+          <ol className={styles.exchanges}>
+            {key.map((x, i) => (
+              <ExchangeItem key={i} exchange={x} />
+            ))}
+          </ol>
+          {choices.length > key.length && (
+            <p className={views.faint}>
+              And {choices.length - key.length} other choices in these conversations.
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function ExportButton({ journal, character }: { journal: Journal; character: string }) {
+  const atlas = useAtlas();
+  const download = () => {
+    const blob = new Blob([journalMarkdown(journal, atlas, character)], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const link = Object.assign(document.createElement("a"), {
+      href: url,
+      download: `${character} journal.md`,
+    });
+    link.click();
+    // Revoking synchronously can cancel the download in some browsers.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <button type="button" onClick={download}>
+      Download as Markdown
+    </button>
+  );
+}
+
+function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }) {
+  const atlas = useAtlas();
+  const dialogIds = [
+    ...new Set(
+      save.journal.flatMap((e) => (e.kind === "dialog" && atlas.dialogs[e.id] ? [e.id] : [])),
+    ),
+  ];
+  const dialogs = useDialogs(dialogIds);
+  // Walks every event of the playthrough; only redo it when the save or data changes.
+  const journal = useMemo(() => buildJournal(save.journal, atlas, dialogs), [save, atlas, dialogs]);
+  const completed = journal.quests.filter((q) => q.outcome === "completed").length;
+  const failed = journal.quests.filter((q) => q.outcome === "failed").length;
+  const convictions = (Object.keys(journal.conviction) as SoulDirection[]).filter(
+    (d) => journal.conviction[d] > 0,
+  );
+
+  return (
+    <article className={views.article}>
+      <title>{`${save.character}'s journal – Rogue Trader Atlas`}</title>
+      <header className={views.header}>
+        <h1 className={views.title}>{save.character}'s journal</h1>
+        <p className={views.lede}>
+          The playthrough in the order it happened, across {gameDays(journal.start, journal.end)}{" "}
+          days of game time, taken from the save's own event log.
+        </p>
+        <dl className={views.facts}>
+          <div>
+            <dt>Conversations</dt>
+            <dd>{journal.conversations}</dd>
+          </div>
+          <div>
+            <dt>Choices</dt>
+            <dd>{journal.choices}</dd>
+          </div>
+          <div>
+            <dt>Quests completed</dt>
+            <dd>{completed}</dd>
+          </div>
+          <div>
+            <dt>Failed</dt>
+            <dd>{failed}</dd>
+          </div>
+        </dl>
+        {convictions.length > 0 && (
+          <p className={styles.conviction}>
+            <span className={views.faint}>Conviction from your choices</span>
+            {convictions.map((d) => (
+              <SoulSeal key={d} shift={{ dir: d, value: journal.conviction[d] }} />
+            ))}
+          </p>
+        )}
+      </header>
+
+      <div className={views.toolbar}>
+        <nav className={styles.modes} aria-label="Journal views">
+          <a href={href.journal()} aria-current={byQuest ? undefined : "page"}>
+            Timeline
+          </a>
+          <a href={href.journal("quests")} aria-current={byQuest ? "page" : undefined}>
+            By quest
+          </a>
+        </nav>
+        <ExportButton journal={journal} character={save.character} />
+      </div>
+
+      {byQuest ? (
+        journal.quests.map((story) => (
+          <QuestStoryItem key={story.quest.id} story={story} start={journal.start} />
+        ))
+      ) : (
+        <Timeline journal={journal} />
+      )}
+    </article>
+  );
+}
+
+export function JournalView({ mode }: { mode?: string }) {
+  const { save } = useSave();
+  if (!save?.journal.length) {
+    return (
+      <article className={views.article}>
+        <title>Journal – Rogue Trader Atlas</title>
+        <header className={views.header}>
+          <h1 className={views.title}>Journal</h1>
+          <p className={views.lede}>
+            {save
+              ? "This save was loaded before the journal existed, or carries no event history. Load it again to build the journal."
+              : "Load a save to read the journal of that playthrough: every conversation, choice and quest step, in the order it happened."}
+          </p>
+        </header>
+      </article>
+    );
+  }
+  return <JournalContent save={save} byQuest={mode === "quests"} />;
+}

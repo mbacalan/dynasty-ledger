@@ -5,7 +5,8 @@ export type Route =
   | { view: "quest"; id: string }
   | { view: "dialog"; id: string; node?: string }
   | { view: "flags"; id?: string }
-  | { view: "achievements"; id?: string };
+  | { view: "achievements"; id?: string }
+  | { view: "journal"; id?: string };
 
 function subscribe(onChange: () => void) {
   window.addEventListener("hashchange", onChange);
@@ -21,6 +22,7 @@ function parse(hash: string): Route {
       return id ? { view, id, node } : { view: "home" };
     case "flags":
     case "achievements":
+    case "journal":
       return { view, id };
     default:
       return { view: "home" };
@@ -37,4 +39,5 @@ export const href = {
   dialog: (id: string, node?: string) => (node ? `#/dialog/${id}/${node}` : `#/dialog/${id}`),
   flags: (id?: string) => (id ? `#/flags/${id}` : "#/flags"),
   achievements: (id?: string) => (id ? `#/achievements/${id}` : "#/achievements"),
+  journal: (mode?: "quests") => (mode ? `#/journal/${mode}` : "#/journal"),
 };

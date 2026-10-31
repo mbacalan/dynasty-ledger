@@ -31,12 +31,10 @@ function SaveControls() {
       {save && (
         <p
           className={styles.saveInfo}
-          title={`${save.fileName}, saved ${new Date(save.savedAt).toLocaleString()}`}
+          title={`${save.saveName} (${save.fileName}), saved ${new Date(save.savedAt).toLocaleString()}`}
         >
           <strong>{save.character}</strong>
-          <span>
-            {save.saveName}, {formatPlaytime(save.playtime)}
-          </span>
+          <span>{formatPlaytime(save.playtime)}</span>
         </p>
       )}
       <label className={styles.button} data-busy={pending || undefined}>
@@ -90,6 +88,7 @@ export function Header() {
       </a>
       <nav className={styles.nav} aria-label="Sections">
         <a href={href.home()}>Overview</a>
+        <a href={href.journal()}>Journal</a>
         <a href={href.flags()}>Companions &amp; counters</a>
         <a href={href.achievements()}>Achievements</a>
       </nav>

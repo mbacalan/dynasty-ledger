@@ -6,6 +6,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
 import { FlagsView } from "./components/FlagsView.tsx";
 import { Header } from "./components/Header.tsx";
 import { HomeView } from "./components/HomeView.tsx";
+import { JournalView } from "./components/JournalView.tsx";
 import { QuestView } from "./components/QuestView.tsx";
 import { Sidebar } from "./components/Sidebar.tsx";
 import { useAtlas } from "./data/atlas.ts";
@@ -60,6 +61,8 @@ function Main() {
         return <FlagsView focus={route.id} />;
       case "achievements":
         return <AchievementsView focus={route.id} />;
+      case "journal":
+        return <JournalView mode={route.id} />;
       case "home":
         return <HomeView />;
     }

@@ -53,3 +53,18 @@ function loadDialog(id: string): Promise<LoadedDialog> {
 export function useDialog(id: string): LoadedDialog {
   return use(loadDialog(id));
 }
+
+const dialogSets = new Map<string, Promise<Map<string, DialogData>>>();
+
+/** Loads several dialogs together. Pass ids in a stable order so the cached promise is reused. */
+export function useDialogs(ids: string[]): Map<string, DialogData> {
+  const key = ids.join(",");
+  let promise = dialogSets.get(key);
+  if (!promise) {
+    promise = Promise.all(ids.map(async (id) => [id, (await loadDialog(id)).data] as const)).then(
+      (entries) => new Map(entries),
+    );
+    dialogSets.set(key, promise);
+  }
+  return use(promise);
+}
