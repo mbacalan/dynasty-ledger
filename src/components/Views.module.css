@@ -418,8 +418,50 @@ details[open] > .flagSummary::before {
   content: "▾";
 }
 
-.flagSummary > :first-child {
+/* The name is plain text once unblurred, so it needs its own box to push the rest right. */
+.flagName {
   margin-right: auto;
+}
+
+.flagTests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: baseline;
+}
+
+.flagSummary > .flagTests {
+  justify-content: flex-end;
+}
+
+.flagTest {
+  padding: 0 0.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+  color: var(--bone-dim);
+}
+
+.flagTest[data-met="true"] {
+  border-color: var(--brass);
+  color: var(--brass);
+}
+
+.flagTest[data-met="false"] {
+  border-style: dashed;
+  color: var(--bone-faint);
+}
+
+.flagGroup > summary {
+  margin: 0.75rem 0 0.25rem;
+  font-size: var(--step--1);
+  color: var(--bone-faint);
+  cursor: pointer;
+}
+
+.flagGroup > summary:hover {
+  color: var(--bone-dim);
 }
 
 .flagValue {

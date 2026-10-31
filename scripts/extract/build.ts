@@ -34,6 +34,7 @@ import {
   refsWithContext,
 } from "./links.ts";
 import { humanize, type Lookup, num, obj, refId, refIds, str } from "./lookup.ts";
+import { companionByName, companionByPath, companions, flagTests } from "./flags.ts";
 import { dialogNames, objectiveInternalName } from "./names.ts";
 import type { Json, ScanCache } from "./scan.ts";
 import { dialogOwners, isNarrated } from "./speakers.ts";
@@ -65,28 +66,6 @@ const CATEGORIES: Array<{ id: string; name: string; match: RegExp }> = [
   { id: "banters", name: "Banters", match: /^World\/Dialogs\/Banters?/ },
   { id: "other", name: "Other", match: /./ },
 ];
-
-const COMPANION_ALIASES: Record<string, string[]> = {
-  Abelard: ["Abelard"],
-  Argenta: ["Argenta"],
-  Cassia: ["Cassia", "Cass"],
-  Heinrix: ["Heinrix"],
-  Idira: ["Idira"],
-  Jae: ["Jae"],
-  Kibellah: ["Kibellah"],
-  Marazhai: ["Marazhai"],
-  Pasqal: ["Pasqal", "Pascal"],
-  Solomorne: ["Solomorne"],
-  Ulfar: ["Ulfar"],
-  Yrliet: ["Yrliet"],
-};
-
-function guessCompanion(flagName: string): string | undefined {
-  const tokens = flagName.split(/[_\s]+|(?<=[a-z])(?=[A-Z])/);
-  return Object.entries(COMPANION_ALIASES).find(([, aliases]) =>
-    tokens.some((t) => aliases.includes(t)),
-  )?.[0];
-}
 
 function rawChildren(t: string, d: Record<string, Json>): string[] {
   switch (t) {
@@ -524,14 +503,32 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     }
   }
 
+  const companionList = companions(all, L);
+  const tests = flagTests(
+    all.filter(([, bp]) => !EXCLUDED.test(bp.p)),
+    new Set(ofType("BlueprintUnlockableFlag").map(([id]) => id)),
+  );
+  // A counter compared with an indexed one gets a row too, so the comparison can link to it.
+  for (const id of flagRefs) {
+    for (const t of tests.get(id) ?? []) if (t.kind === "versus") flagRefs.add(t.flag);
+  }
   const flags: Record<string, FlagEntry> = {};
   for (const id of flagRefs) {
     const name = L.basename(id);
     const checkedBy = achievements.checking(id);
+    const companion = companionByName(name, companionList);
+    const users = new Set(
+      [...(reverse.flagChanged.get(id) ?? []), ...(reverse.flagChecked.get(id) ?? [])].map((l) =>
+        companionByPath(L.bp(l.dialog)!.p, companionList),
+      ),
+    );
+    const [onlyUser] = users;
     flags[id] = compact<FlagEntry>({
       id,
       name: humanize(name),
-      companion: guessCompanion(name),
+      companion,
+      companionByUse: !companion && users.size === 1 ? onlyUser : undefined,
+      tests: tests.get(id),
       changedIn: reverse.flagChanged.get(id),
       checkedIn: reverse.flagChecked.get(id),
       achievements: checkedBy.length ? checkedBy : undefined,

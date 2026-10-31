@@ -251,11 +251,28 @@ export interface Category {
   name: string;
 }
 
+/** One way the game tests a counter, and how many conditions test it that way. */
+export type FlagTest = { count: number } &
+  /** Whether it's set at all, optionally to (or except) certain values. */
+  (
+    | { kind: "set"; not?: boolean; values?: number[]; except?: boolean }
+    /** Its value within bounds, inclusive; a missing bound is open. Constant comparisons fold in. */
+    | { kind: "range"; min?: number; max?: number; not?: boolean }
+    /** Compared with another counter's value. */
+    | { kind: "versus"; op: CompareOp; flag: Id }
+  );
+
+export type CompareOp = "=" | "≠" | ">" | "≥" | "<" | "≤";
+
 export interface FlagEntry {
   id: Id;
   name: string;
-  /** Guessed from the flag's name; the game has no explicit companion link. */
+  /** Companion named in the flag's name; the game has no explicit companion link. */
   companion?: string;
+  /** Companion whose conversations are the only ones that change or check it. */
+  companionByUse?: string;
+  /** Every test of its value in the game files: the values that matter. */
+  tests?: FlagTest[];
   changedIn?: NodeLink[];
   checkedIn?: NodeLink[];
   /** Achievements whose trigger checks this counter. */
