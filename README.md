@@ -19,7 +19,7 @@ npm run dev
 ```
 
 If the game isn't at `/mnt/d/Games/Steam/steamapps/common/Warhammer 40,000 Rogue Trader`, set
-`RT_GAME_DIR`. For another language, set `RT_LOCALE` (for example `deDE`). After a game patch, run
+`RT_GAME_DIR`. The atlas is English only. After a game patch, run
 `npm run data` again.
 
 Saves are in `%USERPROFILE%\AppData\LocalLow\Owlcat Games\Warhammer 40000 Rogue Trader\Saved Games`.

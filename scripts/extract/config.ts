@@ -2,7 +2,8 @@ import { join } from "node:path";
 
 const gameDir =
   process.env.RT_GAME_DIR ?? "/mnt/d/Games/Steam/steamapps/common/Warhammer 40,000 Rogue Trader";
-const locale = process.env.RT_LOCALE ?? "enGB";
+// English only, by decision: other game languages aren't supported (achievement names are English too).
+const locale = "enGB";
 const root = join(import.meta.dirname, "..", "..");
 
 export const config = {
