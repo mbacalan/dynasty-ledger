@@ -27,8 +27,12 @@ Use "Load save" and pick a `.zks` file.
 
 ## What's there
 
-- Quests by chapter with objectives, their state from your save, and the conversations that advance
-  or react to them.
+- Quests by chapter (colony contracts included) with objectives, their state from your save, the
+  conversations that advance or react to them, and the exact lines that give or complete each
+  objective.
+- Links wherever the game data connects things: quests to achievements and to each other,
+  conversations to the conversations that start or check them, remembered choices to where
+  they're checked, and companion counters to where they change.
 - Conversations by chapter, companion, DLC and event type, rendered as collapsible trees: conviction
   shifts, skill checks with DCs, hidden companion counters, quest effects, items, Profit Factor,
   reputation, and the conditions each option needs.

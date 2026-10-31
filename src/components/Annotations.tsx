@@ -19,7 +19,7 @@ const MINOR_KINDS = new Set<EffectKind>(["story", "other"]);
 function hrefFor(ref: Ref): string {
   switch (ref.type) {
     case "quest":
-      return href.quest(ref.id);
+      return href.quest(ref.id, ref.objective);
     case "dialog":
       return href.dialog(ref.id, ref.node);
     case "flag":

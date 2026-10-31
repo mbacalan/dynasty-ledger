@@ -176,3 +176,22 @@
   content: "↩ ";
   color: var(--brass-dim);
 }
+
+.remembered > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.remembered > summary::-webkit-details-marker {
+  display: none;
+}
+
+.remembered[open] {
+  flex-basis: 100%;
+}
+
+.rememberedIn {
+  margin-top: 0.25rem;
+  font-size: var(--step--1);
+  color: var(--bone-dim);
+}

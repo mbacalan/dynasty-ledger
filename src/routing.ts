@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 export type Route =
   | { view: "home" }
-  | { view: "quest"; id: string }
+  | { view: "quest"; id: string; objective?: string }
   | { view: "dialog"; id: string; node?: string }
   | { view: "flags"; id?: string }
   | { view: "achievements"; id?: string }
@@ -17,7 +17,7 @@ function parse(hash: string): Route {
   const [view, id, node] = hash.replace(/^#\/?/, "").split("/");
   switch (view) {
     case "quest":
-      return id ? { view, id } : { view: "home" };
+      return id ? { view, id, objective: node } : { view: "home" };
     case "dialog":
       return id ? { view, id, node } : { view: "home" };
     case "flags":
@@ -35,7 +35,8 @@ export function useRoute(): Route {
 
 export const href = {
   home: () => "#/",
-  quest: (id: string) => `#/quest/${id}`,
+  quest: (id: string, objective?: string) =>
+    objective ? `#/quest/${id}/${objective}` : `#/quest/${id}`,
   dialog: (id: string, node?: string) => (node ? `#/dialog/${id}/${node}` : `#/dialog/${id}`),
   flags: (id?: string) => (id ? `#/flags/${id}` : "#/flags"),
   achievements: (id?: string) => (id ? `#/achievements/${id}` : "#/achievements"),

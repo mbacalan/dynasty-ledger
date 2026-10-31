@@ -16,6 +16,8 @@ import { Spoiler } from "../spoilers/Spoiler.tsx";
 import { EffectList, Requirements, SoulSeal, Tag } from "./Annotations.tsx";
 import styles from "./DialogTree.module.css";
 import { GameText } from "./GameText.tsx";
+import { ConversationLink, Joined } from "./Links.tsx";
+import { perConversation } from "../data/links.ts";
 
 interface TreeEnv {
   data: DialogData;
@@ -264,14 +266,7 @@ function AnswerStep({ node, seen }: { node: AnswerNode; seen: boolean }) {
           {node.checkTag && <Tag tone="check">{node.checkTag}</Tag>}
           {node.soul && <SoulSeal shift={node.soul} />}
           {node.soulReq && <SoulSeal shift={node.soulReq} required />}
-          {node.remembered && (
-            <Tag
-              tone="remembered"
-              title={`Other conversations or events check whether you picked this (${node.remembered}×)`}
-            >
-              Remembered later
-            </Tag>
-          )}
+          {node.remembered && <Remembered node={node} />}
           {towardAchievement && <Tag tone="achievement">Achievement</Tag>}
         </div>
       )}
@@ -279,6 +274,43 @@ function AnswerStep({ node, seen }: { node: AnswerNode; seen: boolean }) {
       <Requirements cond={node.selectReq} label="Can be picked only if" />
       <EffectList effects={node.fx} />
     </div>
+  );
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** Where the game later checks whether this answer was picked; story events have no page. */
+function Remembered({ node }: { node: AnswerNode }) {
+  const { data } = useTree();
+  const lines = perConversation(node.rememberedIn);
+  const events = (node.remembered ?? 0) - (node.rememberedIn?.length ?? 0);
+  if (!lines.length) {
+    return (
+      <Tag tone="remembered" title={`Checked by ${plural(events, "story event")}`}>
+        Remembered later
+      </Tag>
+    );
+  }
+  return (
+    <details className={styles.remembered}>
+      <summary title="Show where this choice is checked">
+        <Tag tone="remembered">Remembered later</Tag>
+      </summary>
+      <p className={styles.rememberedIn}>
+        Checked in{" "}
+        <Joined
+          items={lines}
+          render={(l) =>
+            l.dialog === data.id ? (
+              <a href={href.dialog(l.dialog, l.node)}>another part of this conversation</a>
+            ) : (
+              <ConversationLink link={l} />
+            )
+          }
+        />
+        {events > 0 && `, and by ${plural(events, "story event")}`}.
+      </p>
+    </details>
   );
 }
 

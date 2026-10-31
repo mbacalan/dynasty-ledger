@@ -122,6 +122,11 @@ summary.sectionTitle {
   max-width: 70ch;
 }
 
+.objectives > li[data-focus] {
+  background: linear-gradient(90deg, rgb(200 162 90 / 0.15), transparent 80%);
+  box-shadow: -0.6rem 0 0 rgb(200 162 90 / 0.15);
+}
+
 .objectives > li {
   display: flex;
   gap: 0.75rem;
@@ -232,27 +237,59 @@ summary.sectionTitle {
   font-size: var(--step--1);
 }
 
-.flagTable {
-  border-collapse: collapse;
-  min-width: min(100%, 32rem);
+.flagList {
+  list-style: none;
+  max-width: 48rem;
+  padding: 0;
 }
 
-.flagTable th,
-.flagTable td {
-  padding: 0.3rem 0.75rem 0.3rem 0;
+.flagList > li {
   border-bottom: 1px solid var(--rule);
-  text-align: left;
-  font-weight: 400;
+  scroll-margin-top: 30vh;
 }
 
-.flagTable td {
-  text-align: right;
+.flagList > li[data-focus] {
+  background: rgb(200 162 90 / 0.12);
+}
+
+.flagSummary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.flagSummary::-webkit-details-marker {
+  display: none;
+}
+
+.flagSummary::before {
+  content: "▸";
+  margin-right: -0.5rem;
+  color: var(--brass-dim);
+}
+
+details[open] > .flagSummary::before {
+  content: "▾";
+}
+
+.flagSummary > :first-child {
+  margin-right: auto;
+}
+
+.flagValue {
   color: var(--brass);
   font-variant-numeric: tabular-nums;
 }
 
-.flagTable tr[data-focus] {
-  background: rgb(200 162 90 / 0.15);
+.flagLinks {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0 0 0.65rem 1.1rem;
+  font-size: var(--step--1);
+  color: var(--bone-dim);
 }
 
 .notFound {

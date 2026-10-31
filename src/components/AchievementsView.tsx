@@ -6,6 +6,7 @@ import { useSave } from "../save/saveStore.ts";
 import type { AchievementEntry, AchievementLink } from "../shared/schema.ts";
 import { Spoiler } from "../spoilers/Spoiler.tsx";
 import { StatusMark, Tag } from "./Annotations.tsx";
+import { QuestLink } from "./Links.tsx";
 import styles from "./Views.module.css";
 
 const LINK_TEXT: Record<AchievementLink, string> = {
@@ -13,6 +14,20 @@ const LINK_TEXT: Record<AchievementLink, string> = {
   advances: "Progressed in",
   leads: "Triggered by",
   affects: "Depends on",
+};
+
+const QUEST_LINK_TEXT: Record<AchievementLink, string> = {
+  unlocks: "Unlocked by",
+  advances: "Progressed by",
+  leads: "Triggered by",
+  affects: "Depends on",
+};
+
+const QUEST_LINK_HINT: Record<AchievementLink, string> = {
+  unlocks: "Completing one of this quest's objectives unlocks it.",
+  advances: "Completing one of this quest's objectives adds to its counter.",
+  leads: "One of this quest's objectives starts the story event that unlocks it.",
+  affects: "The achievement checks this quest's progress.",
 };
 
 const LINK_HINT: Record<AchievementLink, string> = {
@@ -52,8 +67,16 @@ function AchievementRow({
             {progress?.counter ?? 0} of {achievement.target}
           </p>
         )}
-        {achievement.dialogs.length > 0 ? (
+        {achievement.dialogs.length > 0 || achievement.quests.length > 0 ? (
           <ul className={styles.achievementLinks}>
+            {achievement.quests.map((q) => (
+              <li key={q.id}>
+                <span className={styles.muted} title={QUEST_LINK_HINT[q.link]}>
+                  {QUEST_LINK_TEXT[q.link]}
+                </span>{" "}
+                <QuestLink id={q.id} />
+              </li>
+            ))}
             {achievement.dialogs.map((d) => (
               <li key={d.id}>
                 <span className={styles.muted} title={LINK_HINT[d.link]}>
@@ -66,7 +89,7 @@ function AchievementRow({
             ))}
           </ul>
         ) : (
-          <p className={styles.faint}>Not tied to any conversation.</p>
+          <p className={styles.faint}>Not tied to any conversation or quest.</p>
         )}
       </div>
     </li>
@@ -82,7 +105,9 @@ export function AchievementsView({ focus }: { focus?: string }) {
     if (focus) document.getElementById(`achievement-${focus}`)?.scrollIntoView({ block: "center" });
   }, [focus]);
 
-  const shown = atlas.achievements.filter((a) => !onlyConversations || a.dialogs.length > 0);
+  const shown = atlas.achievements.filter(
+    (a) => !onlyConversations || a.dialogs.length > 0 || a.quests.length > 0,
+  );
   const groups = Map.groupBy(shown, (a) => a.dlc ?? "Base game");
   const progress = save ? atlas.achievements.map((a) => save.achievements.get(a.id)) : [];
   const earned = progress.filter((p) => p?.unlocked).length;
@@ -127,7 +152,7 @@ export function AchievementsView({ focus }: { focus?: string }) {
           checked={onlyConversations}
           onChange={(e) => setOnlyConversations(e.target.checked)}
         />
-        Only achievements tied to conversations
+        Only achievements tied to conversations or quests
       </label>
 
       {[...groups].map(([group, achievements]) => (

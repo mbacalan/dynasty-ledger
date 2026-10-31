@@ -1,10 +1,22 @@
+import { useEffect } from "react";
 import { useAtlas } from "../data/atlas.ts";
+import { href } from "../routing.ts";
 import { useSave } from "../save/saveStore.ts";
-import type { QuestEntry, QuestRelation } from "../shared/schema.ts";
+import type {
+  AchievementLink,
+  ObjectiveChange,
+  ObjectiveEntry,
+  QuestEntry,
+  QuestLink as QuestLinkKind,
+  QuestRelation,
+} from "../shared/schema.ts";
 import { Spoiler } from "../spoilers/Spoiler.tsx";
+import { AchievementName } from "./AchievementName.tsx";
 import { StatusMark, Tag } from "./Annotations.tsx";
 import { DialogRow } from "./DialogRow.tsx";
 import { GameText } from "./GameText.tsx";
+import { ConversationLink, Joined, QuestLink } from "./Links.tsx";
+import { perConversation } from "../data/links.ts";
 import styles from "./Views.module.css";
 
 const RELATIONS: Array<{ rel: QuestRelation; title: string; hint: string }> = [
@@ -25,6 +37,42 @@ const RELATIONS: Array<{ rel: QuestRelation; title: string; hint: string }> = [
   },
 ];
 
+const OBJECTIVE_CHANGE: Record<ObjectiveChange, string> = {
+  given: "Given in",
+  completed: "Completed in",
+  failed: "Failed in",
+};
+
+const ACHIEVEMENT_LINK: Record<AchievementLink, string> = {
+  unlocks: "Unlocks",
+  advances: "Advances",
+  leads: "Leads to",
+  affects: "Affects",
+};
+
+const QUEST_LINK: Record<QuestLinkKind, { text: string; hint: string }> = {
+  leads: { text: "Advances", hint: "Its objectives give, complete or fail objectives of" },
+  follows: {
+    text: "Advanced by",
+    hint: "Objectives of that quest give, complete or fail this one's",
+  },
+  checks: { text: "Checks", hint: "Its objectives test the progress of" },
+  checkedBy: { text: "Checked by", hint: "That quest's objectives test this one's progress" },
+};
+
+/** Where in the conversations an objective is given, completed or failed. */
+function ObjectiveLinks({ objective }: { objective: ObjectiveEntry }) {
+  const changes = (["given", "completed", "failed"] as const)
+    .map((set) => ({ set, links: perConversation(objective.links?.filter((l) => l.set === set)) }))
+    .filter((c) => c.links.length > 0);
+  if (!changes.length) return null;
+  return changes.map(({ set, links }) => (
+    <p key={set} className={styles.faint}>
+      {OBJECTIVE_CHANGE[set]} <Joined items={links} render={(l) => <ConversationLink link={l} />} />
+    </p>
+  ));
+}
+
 function formatGameTime(t?: string): string | undefined {
   const m = t && /^(?:(\d+)\.)?(\d+):(\d+)/.exec(t);
   if (!m) return undefined;
@@ -32,8 +80,11 @@ function formatGameTime(t?: string): string | undefined {
   return `${days ? `day ${days + 1}, ` : ""}${m[2]}:${m[3]}`;
 }
 
-export function QuestView({ quest }: { quest: QuestEntry }) {
+export function QuestView({ quest, focus }: { quest: QuestEntry; focus?: string }) {
   const atlas = useAtlas();
+  useEffect(() => {
+    if (focus) document.getElementById(`objective-${focus}`)?.scrollIntoView({ block: "center" });
+  }, [focus]);
   const { save } = useSave();
   const state = save?.quests.get(quest.id);
   const seen = !!state;
@@ -72,7 +123,7 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
             {quest.objectives.map((o) => {
               const progress = save?.objectives.get(o.id);
               return (
-                <li key={o.id}>
+                <li key={o.id} id={`objective-${o.id}`} data-focus={o.id === focus || undefined}>
                   <StatusMark state={progress?.state} />
                   <div>
                     <p>
@@ -87,6 +138,7 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
                         </Spoiler>
                       </p>
                     )}
+                    <ObjectiveLinks objective={o} />
                     {formatGameTime(progress?.startedAt) && (
                       <p className={styles.faint}>
                         Given at {formatGameTime(progress?.startedAt)} game time
@@ -115,6 +167,36 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
           </section>
         );
       })}
+
+      {quest.related && (
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Related quests</h2>
+          <ul className={styles.plainList}>
+            {quest.related.map((r) => (
+              <li key={r.id} title={QUEST_LINK[r.link].hint}>
+                <span className={styles.muted}>{QUEST_LINK[r.link].text} </span>
+                <QuestLink id={r.id} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {quest.achievements && (
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>Achievements</h2>
+          <ul className={styles.plainList}>
+            {quest.achievements.map((a) => (
+              <li key={a.id}>
+                <span className={styles.muted}>{ACHIEVEMENT_LINK[a.link]} </span>
+                <a href={href.achievements(a.id)}>
+                  <AchievementName id={a.id} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {quest.dialogs.length === 0 && (
         <p className={styles.muted}>

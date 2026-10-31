@@ -49,7 +49,11 @@ function Main() {
     switch (route.view) {
       case "quest": {
         const quest = atlas.quests.find((q) => q.id === route.id);
-        return quest ? <QuestView quest={quest} /> : <NotFound what="quest" />;
+        return quest ? (
+          <QuestView quest={quest} focus={route.objective} />
+        ) : (
+          <NotFound what="quest" />
+        );
       }
       case "dialog":
         return atlas.dialogs[route.id] ? (
