@@ -177,8 +177,19 @@ function BranchView({ branch, parentSeen }: { branch: Branch; parentSeen: boolea
   );
 }
 
+const FOCUS_LABEL: Record<DialogNode["kind"], string> = {
+  cue: "Linked line",
+  answer: "Linked option",
+  check: "Linked check",
+  page: "Linked page",
+  list: "Linked options",
+  sequence: "Linked step",
+  exit: "Linked step",
+};
+
 function NodeStep({ node, seen }: { node: DialogNode; seen: boolean }) {
   const { focus } = useTree();
+  const focused = focus === node.id;
   const content = (() => {
     switch (node.kind) {
       case "cue":
@@ -213,8 +224,10 @@ function NodeStep({ node, seen }: { node: DialogNode; seen: boolean }) {
       id={`node-${node.id}`}
       className={styles.step}
       data-kind={node.kind}
-      data-focus={focus === node.id || undefined}
+      data-focus={focused || undefined}
+      aria-current={focused ? "location" : undefined}
     >
+      {focused && <span className={styles.focusLabel}>{FOCUS_LABEL[node.kind]}</span>}
       {content}
     </div>
   );
