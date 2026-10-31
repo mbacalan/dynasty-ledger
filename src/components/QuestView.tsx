@@ -4,8 +4,6 @@ import { href } from "../routing.ts";
 import { useSave } from "../save/saveStore.ts";
 import type {
   AchievementLink,
-  ObjectiveChange,
-  ObjectiveEntry,
   QuestEntry,
   QuestLink as QuestLinkKind,
   QuestRelation,
@@ -15,8 +13,8 @@ import { AchievementName } from "./AchievementName.tsx";
 import { StatusMark, Tag } from "./Annotations.tsx";
 import { DialogRow } from "./DialogRow.tsx";
 import { GameText } from "./GameText.tsx";
-import { ConversationLink, Joined, QuestLink } from "./Links.tsx";
-import { perConversation } from "../data/links.ts";
+import { QuestLink } from "./Links.tsx";
+import { QuestObjectives } from "./QuestObjectives.tsx";
 import styles from "./Views.module.css";
 
 const RELATIONS: Array<{ rel: QuestRelation; title: string; hint: string }> = [
@@ -37,12 +35,6 @@ const RELATIONS: Array<{ rel: QuestRelation; title: string; hint: string }> = [
   },
 ];
 
-const OBJECTIVE_CHANGE: Record<ObjectiveChange, string> = {
-  given: "Given in",
-  completed: "Completed in",
-  failed: "Failed in",
-};
-
 const ACHIEVEMENT_LINK: Record<AchievementLink, string> = {
   unlocks: "Unlocks",
   advances: "Advances",
@@ -60,27 +52,7 @@ const QUEST_LINK: Record<QuestLinkKind, { text: string; hint: string }> = {
   checkedBy: { text: "Checked by", hint: "That quest's objectives test this one's progress" },
 };
 
-/** Where in the conversations an objective is given, completed or failed. */
-function ObjectiveLinks({ objective }: { objective: ObjectiveEntry }) {
-  const changes = (["given", "completed", "failed"] as const)
-    .map((set) => ({ set, links: perConversation(objective.links?.filter((l) => l.set === set)) }))
-    .filter((c) => c.links.length > 0);
-  if (!changes.length) return null;
-  return changes.map(({ set, links }) => (
-    <p key={set} className={styles.faint}>
-      {OBJECTIVE_CHANGE[set]} <Joined items={links} render={(l) => <ConversationLink link={l} />} />
-    </p>
-  ));
-}
-
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-function formatGameTime(t?: string): string | undefined {
-  const m = t && /^(?:(\d+)\.)?(\d+):(\d+)/.exec(t);
-  if (!m) return undefined;
-  const days = Number(m[1] ?? 0);
-  return `${days ? `day ${days + 1}, ` : ""}${m[2]}:${m[3]}`;
-}
 
 export function QuestView({ quest, focus }: { quest: QuestEntry; focus?: string }) {
   const atlas = useAtlas();
@@ -121,36 +93,7 @@ export function QuestView({ quest, focus }: { quest: QuestEntry; focus?: string 
       {quest.objectives.length > 0 && (
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>Objectives</h2>
-          <ol className={styles.objectives}>
-            {quest.objectives.map((o) => {
-              const progress = save?.objectives.get(o.id);
-              return (
-                <li key={o.id} id={`objective-${o.id}`} data-focus={o.id === focus || undefined}>
-                  <StatusMark state={progress?.state} />
-                  <div>
-                    <p>
-                      <Spoiler seen={!!progress}>{o.title || "Untitled objective"}</Spoiler>
-                      {o.addendum && <Tag>addendum</Tag>}
-                      {o.hidden && <Tag>hidden in journal</Tag>}
-                    </p>
-                    {o.description && (
-                      <p className={styles.muted}>
-                        <Spoiler seen={!!progress}>
-                          <GameText text={o.description} />
-                        </Spoiler>
-                      </p>
-                    )}
-                    <ObjectiveLinks objective={o} />
-                    {formatGameTime(progress?.startedAt) && (
-                      <p className={styles.faint}>
-                        Given at {formatGameTime(progress?.startedAt)} game time
-                      </p>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+          <QuestObjectives objectives={quest.objectives} focus={focus} />
         </section>
       )}
 

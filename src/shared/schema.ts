@@ -191,6 +191,10 @@ export interface ObjectiveEntry {
   description: string;
   addendum: boolean;
   hidden: boolean;
+  /** For an addendum, the objective of the same quest it's a note under. */
+  parent?: Id;
+  /** Readable file name, only for objectives with neither title nor description. */
+  internalName?: string;
   /** Conversation lines that give, complete or fail this objective. */
   links?: ObjectiveLink[];
 }

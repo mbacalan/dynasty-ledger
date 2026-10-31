@@ -79,6 +79,28 @@ const COMPANION_ALIASES: Record<string, string[]> = {
   Yrliet: ["Yrliet"],
 };
 
+const MINOR_WORDS = new Set(["a", "an", "and", "at", "for", "in", "of", "on", "the", "to", "with"]);
+
+/**
+ * A readable form of an untitled objective's file name ("Add_TalkToKibellah" → "Talk to
+ * Kibellah"), or "" when the name is generic ("Objective_0001", "Add_2", "HiddenObj_0").
+ */
+function objectiveInternalName(basename: string): string {
+  const name = basename
+    .trim()
+    .replace(/^(Add(endum)?|Obj(ective)?)\d*_/i, "")
+    .replace(/^\d+_?/, "")
+    .replace(/_\d+$/, "")
+    .replace(/[_ ]?(obj|objective)_?\d*$/i, "");
+  if (/^((Add(endum)?|Obj(ective)?|HiddenObj)_?)?\d*$/i.test(name)) return "";
+  if (/^(DLC\d+_?)?Contract_?\d+$/i.test(name)) return "";
+  return humanize(name)
+    .split(" ")
+    .map((w, i) => (i > 0 && MINOR_WORDS.has(w.toLowerCase()) ? w.toLowerCase() : w))
+    .join(" ")
+    .replace(/^\w/, (c) => c.toUpperCase());
+}
+
 function guessCompanion(flagName: string): string | undefined {
   const tokens = flagName.split(/[_\s]+|(?<=[a-z])(?=[A-Z])/);
   return Object.entries(COMPANION_ALIASES).find(([, aliases]) =>
@@ -408,6 +430,15 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
   const quests: QuestEntry[] = [...ofType("BlueprintQuest"), ...ofType("BlueprintQuestContract")]
     .map(([id, bp]) => {
       const d = obj(bp.d);
+      const objectiveIds = refIds(d.m_Objectives);
+      // Addendums are notes the journal shows under the objective that lists them. None is
+      // listed twice in 1.6.1; if one ever is, the first listing wins.
+      const parentOf = new Map<string, string>();
+      for (const o of objectiveIds) {
+        for (const a of refIds(L.data(o).m_Addendums)) {
+          if (objectiveIds.includes(a) && !parentOf.has(a)) parentOf.set(a, o);
+        }
+      }
       return {
         id,
         title: L.text(d.Title),
@@ -416,14 +447,21 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
         group: str(d.m_Group) || "None",
         type: str(d.m_Type),
         path: bp.p,
-        objectives: refIds(d.m_Objectives).map((o) => {
+        objectives: objectiveIds.map((o) => {
           const od = L.data(o);
+          const title = L.text(od.Title);
+          const description = L.text(od.Description);
+          const internalName = !title && !description ? objectiveInternalName(L.basename(o)) : "";
+          const addendum = str(od.m_Type) === "Addendum";
+          const parent = addendum ? parentOf.get(o) : undefined;
           return {
             id: o,
-            title: L.text(od.Title),
-            description: L.text(od.Description),
-            addendum: str(od.m_Type) === "Addendum",
+            title,
+            description,
+            addendum,
             hidden: od.m_Hidden === true,
+            ...(parent && { parent }),
+            ...(internalName && { internalName }),
             ...(reverse.objectives.has(o) && { links: reverse.objectives.get(o) }),
           };
         }),
