@@ -11,7 +11,7 @@ import { QuestView } from "./components/QuestView.tsx";
 import { Sidebar } from "./components/Sidebar.tsx";
 import { useAtlas } from "./data/atlas.ts";
 import type { InitialState } from "./dev/urlState.ts";
-import { href, useRoute } from "./routing.ts";
+import { focusOf, href, useRoute } from "./routing.ts";
 import { SaveProvider } from "./save/SaveProvider.tsx";
 import { SpoilerProvider } from "./spoilers/SpoilerProvider.tsx";
 
@@ -40,32 +40,30 @@ function Main() {
   const atlas = useAtlas();
   const pageKey =
     route.view === "quest" || route.view === "dialog" ? `${route.view}:${route.id}` : route.view;
-  const focusNode = route.view === "dialog" ? route.node : undefined;
+  const focus = focusOf(route);
 
+  // A deep link's page scrolls to its target itself. Child effects run before this one, so
+  // scrolling to the top here as well would undo that.
   useEffect(() => {
-    if (!focusNode) window.scrollTo(0, 0);
-  }, [pageKey, focusNode]);
+    if (!focus) window.scrollTo(0, 0);
+  }, [pageKey, focus]);
 
   const view = (() => {
     switch (route.view) {
       case "quest": {
-        const quest = atlas.quests.find((q) => q.id === route.id);
-        return quest ? (
-          <QuestView quest={quest} focus={route.objective} />
-        ) : (
-          <NotFound what="quest" />
-        );
+        const quest = atlas.questById.get(route.id);
+        return quest ? <QuestView quest={quest} /> : <NotFound what="quest" />;
       }
       case "dialog":
         return atlas.dialogs[route.id] ? (
-          <DialogView id={route.id} node={route.node} />
+          <DialogView id={route.id} />
         ) : (
           <NotFound what="conversation" />
         );
       case "flags":
-        return <FlagsView focus={route.id} />;
+        return <FlagsView />;
       case "achievements":
-        return <AchievementsView focus={route.id} />;
+        return <AchievementsView />;
       case "journal":
         return <JournalView mode={route.id} />;
       case "home":

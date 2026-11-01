@@ -1,4 +1,5 @@
 import { perConversation } from "../data/links.ts";
+import { useFocus } from "../routing.ts";
 import { useSave } from "../save/saveStore.ts";
 import type { ObjectiveChange, ObjectiveEntry } from "../shared/schema.ts";
 import { Spoiler } from "../spoilers/Spoiler.tsx";
@@ -106,11 +107,12 @@ function ObjectiveDetails({ objective: o, seen }: { objective: ObjectiveEntry; s
   );
 }
 
-function Note({ objective: o, focus }: { objective: ObjectiveEntry; focus?: string }) {
+function Note({ objective: o }: { objective: ObjectiveEntry }) {
   const { save } = useSave();
   const progress = save?.objectives.get(o.id);
+  const focused = useFocus() === o.id;
   return (
-    <li id={`objective-${o.id}`} data-focus={o.id === focus || undefined}>
+    <li id={`objective-${o.id}`} data-focus={focused || undefined}>
       <StatusMark state={progress?.state} />
       <div className={styles.objectiveBody}>
         <p className={styles.objectiveText}>
@@ -123,22 +125,18 @@ function Note({ objective: o, focus }: { objective: ObjectiveEntry; focus?: stri
 }
 
 interface StepProps extends Omit<LineProps, "seen"> {
-  focus?: string;
   /** Position in the journal, shown as the in-game "//*003--" serial. */
   serial?: number;
   notes?: ObjectiveEntry[];
 }
 
-function Step({ objective: o, focus, only, serial, notes }: StepProps) {
+function Step({ objective: o, only, serial, notes }: StepProps) {
   const { save } = useSave();
+  const focused = useFocus() === o.id;
   const progress = save?.objectives.get(o.id);
   const seen = !!progress;
   return (
-    <li
-      id={`objective-${o.id}`}
-      className={styles.objective}
-      data-focus={o.id === focus || undefined}
-    >
+    <li id={`objective-${o.id}`} className={styles.objective} data-focus={focused || undefined}>
       {serial && (
         <span className={styles.serial} aria-hidden="true">
           {`//*${String(serial).padStart(3, "0")}--`}
@@ -157,7 +155,7 @@ function Step({ objective: o, focus, only, serial, notes }: StepProps) {
             <p className={styles.label}>Addenda</p>
             <ul className={styles.notes}>
               {notes.map((n) => (
-                <Note key={n.id} objective={n} focus={focus} />
+                <Note key={n.id} objective={n} />
               ))}
             </ul>
           </>
@@ -171,13 +169,8 @@ function Step({ objective: o, focus, only, serial, notes }: StepProps) {
  * A quest's objectives as the journal arranges them: steps in order, addenda inside the step that
  * lists them, and objectives the journal never shows tucked away at the end.
  */
-export function QuestObjectives({
-  objectives,
-  focus,
-}: {
-  objectives: ObjectiveEntry[];
-  focus?: string;
-}) {
+export function QuestObjectives({ objectives }: { objectives: ObjectiveEntry[] }) {
+  const focus = useFocus();
   const visible = objectives.filter((o) => !o.hidden);
   const visibleIds = new Set(visible.map((o) => o.id));
   const isNote = (o: ObjectiveEntry) => !!o.parent && visibleIds.has(o.parent);
@@ -193,7 +186,6 @@ export function QuestObjectives({
             <Step
               key={o.id}
               objective={o}
-              focus={focus}
               only={steps.length === 1}
               serial={i + 1}
               notes={notes.get(o.id)}
@@ -209,7 +201,7 @@ export function QuestObjectives({
           <summary>Hidden from the in-game journal ({hidden.length})</summary>
           <ol className={styles.objectives}>
             {hidden.map((o) => (
-              <Step key={o.id} objective={o} focus={focus} />
+              <Step key={o.id} objective={o} />
             ))}
           </ol>
         </details>

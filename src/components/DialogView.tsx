@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAtlas, useDialog } from "../data/atlas.ts";
-import { href } from "../routing.ts";
+import { href, useFocus } from "../routing.ts";
 import { useSave } from "../save/saveStore.ts";
+import { useScrollIntoView } from "../scroll.ts";
 import { Spoiler } from "../spoilers/Spoiler.tsx";
 import { AchievementName } from "./AchievementName.tsx";
 import { EffectList, Requirements } from "./Annotations.tsx";
@@ -23,20 +24,15 @@ const REL_TEXT = {
   indirect: "indirectly affects",
 } as const;
 
-export function DialogView({ id, node }: { id: string; node?: string }) {
+export function DialogView({ id }: { id: string }) {
   const atlas = useAtlas();
   const entry = atlas.dialogs[id];
   const { data, outline } = useDialog(id);
   const { save } = useSave();
   const [expansion, setExpansion] = useState({ open: true, version: 0 });
+  const node = useFocus();
   const target = node && (outline.anchor.get(node) ?? node);
-
-  useEffect(() => {
-    if (target)
-      document
-        .getElementById(`node-${target}`)
-        ?.scrollIntoView({ block: "center", behavior: "smooth" });
-  }, [target]);
+  useScrollIntoView(target && `node-${target}`, "smooth");
 
   const category = atlas.categories.find((c) => c.id === entry.category)?.name;
   const folder = entry.path.split("/").slice(2, -1).join(" / ");

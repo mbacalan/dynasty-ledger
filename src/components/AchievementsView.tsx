@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAtlas } from "../data/atlas.ts";
-import { href } from "../routing.ts";
+import { href, useFocus } from "../routing.ts";
 import type { FactState } from "../save/parseSave.ts";
 import { useSave } from "../save/saveStore.ts";
+import { useScrollIntoView } from "../scroll.ts";
 import type { AchievementEntry, AchievementLink } from "../shared/schema.ts";
 import { Spoiler } from "../spoilers/Spoiler.tsx";
 import { StatusMark, Tag } from "./Annotations.tsx";
@@ -96,14 +97,12 @@ function AchievementRow({
   );
 }
 
-export function AchievementsView({ focus }: { focus?: string }) {
+export function AchievementsView() {
   const atlas = useAtlas();
   const { save } = useSave();
   const [onlyConversations, setOnlyConversations] = useState(false);
-
-  useEffect(() => {
-    if (focus) document.getElementById(`achievement-${focus}`)?.scrollIntoView({ block: "center" });
-  }, [focus]);
+  const focus = useFocus();
+  useScrollIntoView(focus && `achievement-${focus}`);
 
   const shown = atlas.achievements.filter(
     (a) => !onlyConversations || a.dialogs.length > 0 || a.quests.length > 0,

@@ -1,3 +1,16 @@
+import { useEffect } from "react";
+
+/** Centres the element with this id once it has rendered, such as the target of a deep link. */
+export function useScrollIntoView(
+  elementId: string | undefined,
+  behavior: ScrollBehavior = "auto",
+) {
+  useEffect(() => {
+    if (elementId)
+      document.getElementById(elementId)?.scrollIntoView({ block: "center", behavior });
+  }, [elementId, behavior]);
+}
+
 const DURATION = 300;
 let glide = 0;
 

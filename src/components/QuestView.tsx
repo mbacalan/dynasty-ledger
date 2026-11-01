@@ -1,6 +1,6 @@
-import { useEffect } from "react";
 import { useAtlas } from "../data/atlas.ts";
-import { href } from "../routing.ts";
+import { href, useFocus } from "../routing.ts";
+import { useScrollIntoView } from "../scroll.ts";
 import { useSave } from "../save/saveStore.ts";
 import type {
   AchievementLink,
@@ -54,11 +54,10 @@ const QUEST_LINK: Record<QuestLinkKind, { text: string; hint: string }> = {
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-export function QuestView({ quest, focus }: { quest: QuestEntry; focus?: string }) {
+export function QuestView({ quest }: { quest: QuestEntry }) {
   const atlas = useAtlas();
-  useEffect(() => {
-    if (focus) document.getElementById(`objective-${focus}`)?.scrollIntoView({ block: "center" });
-  }, [focus]);
+  const focus = useFocus();
+  useScrollIntoView(focus && `objective-${focus}`);
   const { save } = useSave();
   const state = save?.quests.get(quest.id);
   const seen = !!state;
@@ -99,7 +98,7 @@ export function QuestView({ quest, focus }: { quest: QuestEntry; focus?: string 
       {quest.objectives.length > 0 && (
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>Objectives</h2>
-          <QuestObjectives objectives={quest.objectives} focus={focus} />
+          <QuestObjectives objectives={quest.objectives} />
         </section>
       )}
 

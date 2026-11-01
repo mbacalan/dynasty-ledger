@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { createContext, type ReactNode, use, useMemo, useState } from "react";
 import { useAtlas, useDialogs } from "../data/atlas.ts";
 import {
   type AreaVisit,
@@ -26,6 +26,20 @@ import { BackToTop } from "./BackToTop.tsx";
 import { GameText } from "./GameText.tsx";
 import styles from "./Journal.module.css";
 import views from "./Views.module.css";
+
+const JournalContext = createContext<Journal | null>(null);
+
+function useJournal(): Journal {
+  const journal = use(JournalContext);
+  if (!journal) throw new Error("Journal components must render inside <JournalContext>");
+  return journal;
+}
+
+/** Formats a game time as "Day N, HH:MM", counting days from the start of the playthrough. */
+function useGameTime(): (t: number) => string {
+  const { start } = useJournal();
+  return (t) => gameTime(t, start);
+}
 
 const STATE_MARK: Record<Milestone["state"], FactState> = {
   started: "Started",
@@ -149,18 +163,18 @@ const chapterId = (name: string) => `chapter-${name.toLowerCase().replace(/\s+/g
 
 /** Splits items into the main-story chapters, with jump links; anything before the prologue leads. */
 function Chapters<T>({
-  journal,
   items,
   chapterOf,
   children,
 }: {
-  journal: Journal;
   items: T[];
   chapterOf: (item: T) => string | undefined;
   children: (items: T[]) => ReactNode;
 }) {
+  const { chapters } = useJournal();
+  const at = useGameTime();
   const groups = Map.groupBy(items, chapterOf);
-  const shown = journal.chapters.filter((c) => groups.has(c.name));
+  const shown = chapters.filter((c) => groups.has(c.name));
   // Routes live in the hash, so jump links scroll instead of using #anchors.
   const jump = (name: string) => {
     const section = document.getElementById(chapterId(name));
@@ -182,7 +196,7 @@ function Chapters<T>({
         <section key={c.name} id={chapterId(c.name)} className={styles.chapter}>
           <h2 className={styles.chapterTitle}>
             {c.name}
-            <span className={styles.visitMeta}>began {gameTime(c.t, journal.start)}</span>
+            <span className={styles.visitMeta}>began {at(c.t)}</span>
           </h2>
           {children(groups.get(c.name)!)}
         </section>
@@ -191,20 +205,21 @@ function Chapters<T>({
   );
 }
 
-function Visits({ visits, start }: { visits: AreaVisit[]; start: number }) {
+function Visits({ visits }: { visits: AreaVisit[] }) {
+  const at = useGameTime();
   return visits.map((visit, i) => (
     <section key={`${visit.t}-${i}`} className={styles.visit}>
       <h3 className={styles.visitTitle}>
         {visit.name}
         <span className={styles.visitMeta}>
-          {gameTime(visit.t, start)}
+          {at(visit.t)}
           {visit.fights > 0 && `, ${visit.fights} ${visit.fights === 1 ? "fight" : "fights"}`}
         </span>
       </h3>
       <ol className={styles.entries}>
         {visit.entries.map((entry, j) => (
           <li key={j} className={styles.entry}>
-            <span className={styles.time}>{gameTime(entry.t, start)}</span>
+            <span className={styles.time}>{at(entry.t)}</span>
             <div className={styles.body}>
               <TimelineItem entry={entry} />
             </div>
@@ -215,17 +230,10 @@ function Visits({ visits, start }: { visits: AreaVisit[]; start: number }) {
   ));
 }
 
-function Timeline({ journal }: { journal: Journal }) {
-  return (
-    <Chapters journal={journal} items={journal.visits} chapterOf={(v) => v.chapter}>
-      {(visits) => <Visits visits={visits} start={journal.start} />}
-    </Chapters>
-  );
-}
-
 type StoryRow = QuestStory["objectives"][number];
 
-function StoryObjective({ row, start }: { row: StoryRow; start: number }) {
+function StoryObjective({ row }: { row: StoryRow }) {
+  const at = useGameTime();
   return (
     <span className={styles.objective}>
       <StatusMark state={STATE_MARK[row.state]} />
@@ -234,7 +242,7 @@ function StoryObjective({ row, start }: { row: StoryRow; start: number }) {
         {row.ended !== undefined && (
           <span className={styles.ended}>
             {" "}
-            {STATE_TEXT[row.state]} {gameTime(row.ended, start)}
+            {STATE_TEXT[row.state]} {at(row.ended)}
           </span>
         )}
       </span>
@@ -242,8 +250,9 @@ function StoryObjective({ row, start }: { row: StoryRow; start: number }) {
   );
 }
 
-function QuestStoryItem({ story, start }: { story: QuestStory; start: number }) {
+function QuestStoryItem({ story }: { story: QuestStory }) {
   const atlas = useAtlas();
+  const at = useGameTime();
   const choices = story.conversations.flatMap((c) => c.exchanges);
   // Restarting a conversation logs it again; list each once, at its first occurrence.
   const conversations = story.conversations.filter(
@@ -263,9 +272,9 @@ function QuestStoryItem({ story, start }: { story: QuestStory; start: number }) 
         <a href={href.quest(story.quest.id)}>{story.quest.title}</a>
       </h3>
       <p className={views.faint}>
-        {story.started !== undefined && `Started ${gameTime(story.started, start)}`}
+        {story.started !== undefined && `Started ${at(story.started)}`}
         {story.ended !== undefined && story.outcome
-          ? `, ${story.outcome} ${gameTime(story.ended, start)}`
+          ? `, ${story.outcome} ${at(story.ended)}`
           : ", still in progress"}
       </p>
 
@@ -273,14 +282,14 @@ function QuestStoryItem({ story, start }: { story: QuestStory; start: number }) 
         <ol className={styles.storyList}>
           {steps.map((row) => (
             <li key={row.objective.id}>
-              <span className={styles.time}>{gameTime(row.started, start)}</span>
+              <span className={styles.time}>{at(row.started)}</span>
               <div>
-                <StoryObjective row={row} start={start} />
+                <StoryObjective row={row} />
                 {notes.has(row.objective.id) && (
                   <ul className={styles.storyNotes}>
                     {notes.get(row.objective.id)?.map((note) => (
                       <li key={note.objective.id}>
-                        <StoryObjective row={note} start={start} />
+                        <StoryObjective row={note} />
                       </li>
                     ))}
                   </ul>
@@ -297,7 +306,7 @@ function QuestStoryItem({ story, start }: { story: QuestStory; start: number }) 
           <ol className={styles.storyList}>
             {conversations.map((c) => (
               <li key={c.dialogId}>
-                <span className={styles.time}>{gameTime(c.t, start)}</span>
+                <span className={styles.time}>{at(c.t)}</span>
                 <a href={href.dialog(c.dialogId)}>{atlas.dialogs[c.dialogId].name}</a>
               </li>
             ))}
@@ -400,79 +409,81 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
   );
 
   return (
-    <article className={views.article}>
-      <title>{`${save.character}'s journal – Rogue Trader Atlas`}</title>
-      <header className={views.header}>
-        <h1 className={views.title}>{save.character}'s journal</h1>
-        <p className={styles.intro}>{intro.join(" ")}</p>
-        <p className={styles.tagline}>{TAGLINE}</p>
-        <p className={views.faint}>
-          The playthrough in the order it happened, across {gameDays(journal.start, journal.end)}{" "}
-          days of game time, taken from the save's own event log.
-        </p>
-        <dl className={views.facts}>
-          <div>
-            <dt>Conversations</dt>
-            <dd>{journal.conversations}</dd>
-          </div>
-          <div>
-            <dt>Choices</dt>
-            <dd>{journal.choices}</dd>
-          </div>
-          <div>
-            <dt>Quests completed</dt>
-            <dd>{completed}</dd>
-          </div>
-          <div>
-            <dt>Failed</dt>
-            <dd>{failed}</dd>
-          </div>
-        </dl>
-        {convictions.length > 0 && (
-          <p className={styles.conviction}>
-            <span className={views.faint}>Conviction from your choices</span>
-            {convictions.map((d) => (
-              <SoulSeal key={d} shift={{ dir: d, value: journal.conviction[d] }} />
-            ))}
+    <JournalContext value={journal}>
+      <article className={views.article}>
+        <title>{`${save.character}'s journal – Rogue Trader Atlas`}</title>
+        <header className={views.header}>
+          <h1 className={views.title}>{save.character}'s journal</h1>
+          <p className={styles.intro}>{intro.join(" ")}</p>
+          <p className={styles.tagline}>{TAGLINE}</p>
+          <p className={views.faint}>
+            The playthrough in the order it happened, across {gameDays(journal.start, journal.end)}{" "}
+            days of game time, taken from the save's own event log.
           </p>
-        )}
-      </header>
+          <dl className={views.facts}>
+            <div>
+              <dt>Conversations</dt>
+              <dd>{journal.conversations}</dd>
+            </div>
+            <div>
+              <dt>Choices</dt>
+              <dd>{journal.choices}</dd>
+            </div>
+            <div>
+              <dt>Quests completed</dt>
+              <dd>{completed}</dd>
+            </div>
+            <div>
+              <dt>Failed</dt>
+              <dd>{failed}</dd>
+            </div>
+          </dl>
+          {convictions.length > 0 && (
+            <p className={styles.conviction}>
+              <span className={views.faint}>Conviction from your choices</span>
+              {convictions.map((d) => (
+                <SoulSeal key={d} shift={{ dir: d, value: journal.conviction[d] }} />
+              ))}
+            </p>
+          )}
+        </header>
 
-      <div className={views.toolbar}>
-        <nav className={styles.modes} aria-label="Journal views">
-          <a href={href.journal()} aria-current={byQuest ? undefined : "page"}>
-            Timeline
-          </a>
-          <a href={href.journal("quests")} aria-current={byQuest ? "page" : undefined}>
-            By quest
-          </a>
-        </nav>
-        {!byQuest && (
-          <label className={styles.filter}>
-            <input
-              type="checkbox"
-              checked={significant}
-              onChange={(e) => setSignificant(e.target.checked)}
-            />
-            Significant choices only
-          </label>
-        )}
-        <ExportButton journal={timeline} character={save.character} intro={intro} />
-      </div>
+        <div className={views.toolbar}>
+          <nav className={styles.modes} aria-label="Journal views">
+            <a href={href.journal()} aria-current={byQuest ? undefined : "page"}>
+              Timeline
+            </a>
+            <a href={href.journal("quests")} aria-current={byQuest ? "page" : undefined}>
+              By quest
+            </a>
+          </nav>
+          {!byQuest && (
+            <label className={styles.filter}>
+              <input
+                type="checkbox"
+                checked={significant}
+                onChange={(e) => setSignificant(e.target.checked)}
+              />
+              Significant choices only
+            </label>
+          )}
+          <ExportButton journal={timeline} character={save.character} intro={intro} />
+        </div>
 
-      {byQuest ? (
-        <Chapters journal={journal} items={journal.quests} chapterOf={(s) => s.chapter}>
-          {(stories) =>
-            stories.map((story) => (
-              <QuestStoryItem key={story.quest.id} story={story} start={journal.start} />
-            ))
-          }
-        </Chapters>
-      ) : (
-        <Timeline journal={timeline} />
-      )}
-      <BackToTop />
-    </article>
+        {byQuest ? (
+          <Chapters items={journal.quests} chapterOf={(s) => s.chapter}>
+            {(stories) =>
+              stories.map((story) => <QuestStoryItem key={story.quest.id} story={story} />)
+            }
+          </Chapters>
+        ) : (
+          <Chapters items={timeline.visits} chapterOf={(v) => v.chapter}>
+            {(visits) => <Visits visits={visits} />}
+          </Chapters>
+        )}
+        <BackToTop />
+      </article>
+    </JournalContext>
   );
 }
 

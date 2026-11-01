@@ -1,6 +1,6 @@
 import { use } from "react";
 import indexUrl from "../generated/index.json?url";
-import type { AchievementEntry, AtlasIndex, DialogData } from "../shared/schema.ts";
+import type { AchievementEntry, AtlasIndex, DialogData, Id, QuestEntry } from "../shared/schema.ts";
 import { buildOutline, type Outline } from "./outline.ts";
 
 // `?url` keeps the 20+ MB of dialog JSON out of the JS bundle: each file is
@@ -17,18 +17,19 @@ async function fetchJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-const atlasPromise = fetchJson<AtlasIndex>(indexUrl);
-
-export function useAtlas(): AtlasIndex {
-  return use(atlasPromise);
+export interface Atlas extends AtlasIndex {
+  questById: Map<Id, QuestEntry>;
+  achievementById: Map<Id, AchievementEntry>;
 }
 
-const achievementsPromise = atlasPromise.then(
-  (atlas) => new Map(atlas.achievements.map((a) => [a.id, a])),
-);
+const atlasPromise = fetchJson<AtlasIndex>(indexUrl).then((index): Atlas => ({
+  ...index,
+  questById: new Map(index.quests.map((q) => [q.id, q])),
+  achievementById: new Map(index.achievements.map((a) => [a.id, a])),
+}));
 
-export function useAchievement(id: string): AchievementEntry | undefined {
-  return use(achievementsPromise).get(id);
+export function useAtlas(): Atlas {
+  return use(atlasPromise);
 }
 
 export interface LoadedDialog {

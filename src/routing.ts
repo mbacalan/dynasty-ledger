@@ -33,6 +33,25 @@ export function useRoute(): Route {
   return parse(useSyncExternalStore(subscribe, () => window.location.hash));
 }
 
+/** What a deep link points at within its page: an objective, line, counter or achievement. */
+export function focusOf(route: Route): string | undefined {
+  switch (route.view) {
+    case "quest":
+      return route.objective;
+    case "dialog":
+      return route.node;
+    case "flags":
+    case "achievements":
+      return route.id;
+    default:
+      return undefined;
+  }
+}
+
+export function useFocus(): string | undefined {
+  return focusOf(useRoute());
+}
+
 export const href = {
   home: () => "#/",
   quest: (id: string, objective?: string) =>

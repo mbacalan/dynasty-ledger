@@ -19,9 +19,8 @@ export function ConversationLink({ link }: { link: NodeLink }) {
 }
 
 export function QuestLink({ id, objective }: { id: Id; objective?: Id }) {
-  const { quests } = useAtlas();
+  const quest = useAtlas().questById.get(id);
   const { save } = useSave();
-  const quest = quests.find((q) => q.id === id);
   return (
     <a href={href.quest(id, objective)}>
       <Spoiler seen={!!save?.quests.has(id)}>{quest?.title || "an untitled quest"}</Spoiler>

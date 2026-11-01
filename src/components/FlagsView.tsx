@@ -1,9 +1,9 @@
-import { useEffect } from "react";
 import { useAtlas } from "../data/atlas.ts";
 import { flagTestMet, flagTestText } from "../data/flags.ts";
 import { perConversation } from "../data/links.ts";
-import { href } from "../routing.ts";
+import { href, useFocus } from "../routing.ts";
 import { useSave } from "../save/saveStore.ts";
+import { useScrollIntoView } from "../scroll.ts";
 import type { FlagEntry, FlagTest } from "../shared/schema.ts";
 import { Spoiler } from "../spoilers/Spoiler.tsx";
 import { AchievementName } from "./AchievementName.tsx";
@@ -104,7 +104,8 @@ function FlagRow({ flag, focused }: { flag: FlagEntry; focused: boolean }) {
   );
 }
 
-function FlagList({ flags, focus }: { flags: FlagEntry[]; focus?: string }) {
+function FlagList({ flags }: { flags: FlagEntry[] }) {
+  const focus = useFocus();
   return (
     <ul className={styles.flagList}>
       {flags.map((f) => (
@@ -114,21 +115,14 @@ function FlagList({ flags, focus }: { flags: FlagEntry[]; focus?: string }) {
   );
 }
 
-function CompanionSection({
-  name,
-  flags,
-  focus,
-}: {
-  name: string;
-  flags: FlagEntry[];
-  focus?: string;
-}) {
+function CompanionSection({ name, flags }: { name: string; flags: FlagEntry[] }) {
+  const focus = useFocus();
   const named = flags.filter((f) => f.companion === name);
   const used = flags.filter((f) => f.companionByUse === name);
   return (
     <section className={styles.section}>
       <h2 className={styles.sectionTitle}>{name}</h2>
-      {named.length > 0 && <FlagList flags={named} focus={focus} />}
+      {named.length > 0 && <FlagList flags={named} />}
       {used.length > 0 && (
         <details
           className={styles.flagGroup}
@@ -137,20 +131,18 @@ function CompanionSection({
           <summary>
             Story flags only {name}'s conversations use ({used.length})
           </summary>
-          <FlagList flags={used} focus={focus} />
+          <FlagList flags={used} />
         </details>
       )}
     </section>
   );
 }
 
-export function FlagsView({ focus }: { focus?: string }) {
+export function FlagsView() {
   const atlas = useAtlas();
   const { save } = useSave();
-
-  useEffect(() => {
-    if (focus) document.getElementById(`flag-${focus}`)?.scrollIntoView({ block: "center" });
-  }, [focus]);
+  const focus = useFocus();
+  useScrollIntoView(focus && `flag-${focus}`);
 
   const flags = Object.values(atlas.flags).sort((a, b) => a.name.localeCompare(b.name));
   const companions = [
@@ -178,13 +170,13 @@ export function FlagsView({ focus }: { focus?: string }) {
       </header>
 
       {companions.map((name) => (
-        <CompanionSection key={name} name={name} flags={flags} focus={focus} />
+        <CompanionSection key={name} name={name} flags={flags} />
       ))}
 
       <section className={styles.section}>
         <details open={focusIsOther || undefined}>
           <summary className={styles.sectionTitle}>Other story counters ({others.length})</summary>
-          <FlagList flags={others} focus={focus} />
+          <FlagList flags={others} />
         </details>
       </section>
     </article>
