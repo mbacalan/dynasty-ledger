@@ -1,12 +1,15 @@
 import { use } from "react";
+import flagLinksUrl from "../generated/flag-links.json?url";
 import glossaryUrl from "../generated/glossary.json?url";
 import indexUrl from "../generated/index.json?url";
 import type {
   AchievementEntry,
   AtlasIndex,
   DialogData,
+  FlagLinks,
   Glossary,
   Id,
+  QuestDetails,
   QuestEntry,
 } from "../shared/schema.ts";
 import { buildOutline, type Outline } from "./outline.ts";
@@ -38,6 +41,35 @@ const atlasPromise = fetchJson<AtlasIndex>(indexUrl).then((index): Atlas => ({
 
 export function useAtlas(): Atlas {
   return use(atlasPromise);
+}
+
+const questUrls = import.meta.glob<string>("../generated/quests/*.json", {
+  query: "?url",
+  import: "default",
+  eager: true,
+});
+
+const questDetails = new Map<Id, Promise<QuestDetails>>();
+
+/** What a quest's page needs beyond the index (description, conversations, objective links). */
+export function useQuestDetails(id: Id): QuestDetails {
+  let promise = questDetails.get(id);
+  if (!promise) {
+    const url = questUrls[`../generated/quests/${id}.json`];
+    promise = url
+      ? fetchJson<QuestDetails>(url)
+      : Promise.reject(new Error(`No details for quest ${id}`));
+    questDetails.set(id, promise);
+  }
+  return use(promise);
+}
+
+let flagLinks: Promise<FlagLinks> | undefined;
+
+/** Where each counter is changed or checked; fetched the first time the counters page needs it. */
+export function useFlagLinks(): FlagLinks {
+  flagLinks ??= fetchJson<FlagLinks>(flagLinksUrl);
+  return use(flagLinks);
 }
 
 let glossary: Promise<Glossary | null> | undefined;

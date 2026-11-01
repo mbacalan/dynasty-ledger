@@ -1,4 +1,4 @@
-import { useAtlas } from "../data/atlas.ts";
+import { useAtlas, useFlagLinks } from "../data/atlas.ts";
 import { flagTestMet, flagTestText } from "../data/flags.ts";
 import { perConversation } from "../data/links.ts";
 import { href, useFocus } from "../routing.ts";
@@ -48,8 +48,9 @@ function TestChip({ flag, test, link }: { flag: FlagEntry; test: FlagTest; link?
 function FlagRow({ flag, focused }: { flag: FlagEntry; focused: boolean }) {
   const { save } = useSave();
   const value = save?.flags.get(flag.id);
-  const changed = perConversation(flag.changedIn);
-  const checked = perConversation(flag.checkedIn);
+  const links = useFlagLinks()[flag.id];
+  const changed = perConversation(links?.changedIn);
+  const checked = perConversation(links?.checkedIn);
   const tests = flag.tests ?? [];
   return (
     <li

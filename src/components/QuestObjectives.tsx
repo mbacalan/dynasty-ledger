@@ -1,13 +1,16 @@
 import { perConversation } from "../data/links.ts";
 import { useFocus } from "../routing.ts";
 import { useSave } from "../save/saveStore.ts";
-import type { ObjectiveChange, ObjectiveEntry } from "../shared/schema.ts";
+import type { ObjectiveChange, ObjectiveEntry, ObjectiveLink } from "../shared/schema.ts";
 import { Spoiler } from "../spoilers/Spoiler.tsx";
 import { StatusMark, Tag } from "./Annotations.tsx";
 import { GameText } from "./GameText.tsx";
 import { ConversationLink, Joined } from "./Links.tsx";
 import page from "./Page.module.css";
 import styles from "./Quest.module.css";
+
+/** An objective with the conversation lines that give, complete or fail it (from its quest's details). */
+export type LinkedObjective = ObjectiveEntry & { links?: ObjectiveLink[] };
 
 const OBJECTIVE_CHANGE: Record<ObjectiveChange, string> = {
   given: "Given in",
@@ -16,7 +19,7 @@ const OBJECTIVE_CHANGE: Record<ObjectiveChange, string> = {
 };
 
 /** Where in the conversations an objective is given, completed or failed. */
-function ObjectiveLinks({ objective }: { objective: ObjectiveEntry }) {
+function ObjectiveLinks({ objective }: { objective: LinkedObjective }) {
   const changes = (["given", "completed", "failed"] as const)
     .map((set) => ({ set, links: perConversation(objective.links?.filter((l) => l.set === set)) }))
     .filter((c) => c.links.length > 0);
@@ -48,7 +51,7 @@ const Crosshair = () => (
 );
 
 interface LineProps {
-  objective: ObjectiveEntry;
+  objective: LinkedObjective;
   seen: boolean;
   /** The quest's only visible step. */
   only?: boolean;
@@ -84,7 +87,7 @@ function ObjectiveLine({ objective: o, seen, only }: LineProps) {
   );
 }
 
-function ObjectiveDetails({ objective: o, seen }: { objective: ObjectiveEntry; seen: boolean }) {
+function ObjectiveDetails({ objective: o, seen }: { objective: LinkedObjective; seen: boolean }) {
   const { save } = useSave();
   const givenAt = formatGameTime(save?.objectives.get(o.id)?.startedAt);
   return (
@@ -108,7 +111,7 @@ function ObjectiveDetails({ objective: o, seen }: { objective: ObjectiveEntry; s
   );
 }
 
-function Note({ objective: o }: { objective: ObjectiveEntry }) {
+function Note({ objective: o }: { objective: LinkedObjective }) {
   const { save } = useSave();
   const progress = save?.objectives.get(o.id);
   const focused = useFocus() === o.id;
@@ -134,7 +137,7 @@ function Note({ objective: o }: { objective: ObjectiveEntry }) {
 interface StepProps extends Omit<LineProps, "seen"> {
   /** Position in the journal, shown as the in-game "//*003--" serial. */
   serial?: number;
-  notes?: ObjectiveEntry[];
+  notes?: LinkedObjective[];
 }
 
 function Step({ objective: o, only, serial, notes }: StepProps) {
@@ -184,11 +187,11 @@ function Step({ objective: o, only, serial, notes }: StepProps) {
  * A quest's objectives as the journal arranges them: steps in order, addenda inside the step that
  * lists them, and objectives the journal never shows tucked away at the end.
  */
-export function QuestObjectives({ objectives }: { objectives: ObjectiveEntry[] }) {
+export function QuestObjectives({ objectives }: { objectives: LinkedObjective[] }) {
   const focus = useFocus();
   const visible = objectives.filter((o) => !o.hidden);
   const visibleIds = new Set(visible.map((o) => o.id));
-  const isNote = (o: ObjectiveEntry) => !!o.parent && visibleIds.has(o.parent);
+  const isNote = (o: LinkedObjective) => !!o.parent && visibleIds.has(o.parent);
   const notes = Map.groupBy(visible.filter(isNote), (o) => o.parent);
   const steps = visible.filter((o) => !isNote(o));
   const hidden = objectives.filter((o) => o.hidden);

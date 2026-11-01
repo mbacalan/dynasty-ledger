@@ -1,5 +1,5 @@
 import { Suspense, useState } from "react";
-import { useAtlas } from "../data/atlas.ts";
+import { useAtlas, useQuestDetails } from "../data/atlas.ts";
 import { href, useFocus } from "../routing.ts";
 import { useScrollIntoView } from "../scroll.ts";
 import { readStored, writeStored } from "../storage.ts";
@@ -64,6 +64,7 @@ const isStory = (raw: string) => raw === "story";
 
 export function QuestView({ quest }: { quest: QuestEntry }) {
   const atlas = useAtlas();
+  const details = useQuestDetails(quest.id);
   const focus = useFocus();
   // The reader's pick is remembered, but a link to one step shows the steps (where that
   // objective can be framed) without changing the pick.
@@ -84,7 +85,7 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
   const group = atlas.groups.find((g) => g.id === quest.group)?.name;
   const title = quest.title || "Untitled quest";
   // A quest with no conversations always explains how it starts instead.
-  const hasContext = !!quest.related || !!quest.achievements || quest.dialogs.length === 0;
+  const hasContext = !!quest.related || !!quest.achievements || details.dialogs.length === 0;
 
   return (
     <Page
@@ -108,16 +109,16 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
               <Spoiler seen={seen}>{quest.place}</Spoiler>
             </p>
           )}
-          {quest.description && (
+          {details.description && (
             <p className={page.lede}>
               <Spoiler seen={seen}>
-                <GameText text={quest.description} />
+                <GameText text={details.description} />
               </Spoiler>
             </p>
           )}
-          {state === "Completed" && quest.completion && (
+          {state === "Completed" && details.completion && (
             <p className={page.lede}>
-              <GameText text={quest.completion} />
+              <GameText text={details.completion} />
             </p>
           )}
         </>
@@ -155,7 +156,7 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
               </section>
             )}
 
-            {quest.dialogs.length === 0 &&
+            {details.dialogs.length === 0 &&
               (quest.drivers ? (
                 <section className={page.section}>
                   <h2 className={page.sectionTitle}>How it starts</h2>
@@ -180,10 +181,10 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
         )
       }
       wide={
-        quest.dialogs.length > 0 && (
+        details.dialogs.length > 0 && (
           <>
             {RELATIONS.map(({ rel, title: sectionTitle, hint }) => {
-              const links = quest.dialogs.filter((d) => d.rel === rel);
+              const links = details.dialogs.filter((d) => d.rel === rel);
               if (!links.length) return null;
               return (
                 <section key={rel} className={page.section}>
@@ -220,10 +221,12 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
           </div>
           {story ? (
             <Suspense fallback={<p className={page.faint}>Opening the conversations…</p>}>
-              <QuestStory quest={quest} />
+              <QuestStory quest={quest} details={details} />
             </Suspense>
           ) : (
-            <QuestObjectives objectives={quest.objectives} />
+            <QuestObjectives
+              objectives={quest.objectives.map((o) => ({ ...o, links: details.links[o.id] }))}
+            />
           )}
         </section>
       )}

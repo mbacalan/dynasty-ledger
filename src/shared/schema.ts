@@ -154,6 +154,8 @@ export interface DialogBacklink extends NodeLink {
 
 export interface DialogData {
   id: Id;
+  /** The blueprint's path in the modding template; only its page shows it. */
+  path: string;
   /** Other conversations that start this one or check something that happened in it. */
   referencedBy?: DialogBacklink[];
   entry: Id[];
@@ -173,7 +175,6 @@ export interface DialogLink {
 export interface DialogEntry {
   id: Id;
   name: string;
-  path: string;
   category: string;
   speakers: string[];
   quests: DialogLink[];
@@ -197,8 +198,6 @@ export interface ObjectiveEntry {
   destination?: string;
   /** Readable file name, only for objectives with neither title nor description. */
   internalName?: string;
-  /** Conversation lines that give, complete or fail this objective. */
-  links?: ObjectiveLink[];
 }
 
 /**
@@ -225,20 +224,29 @@ export interface QuestDriver {
 export interface QuestEntry {
   id: Id;
   title: string;
-  description: string;
-  completion: string;
   /** Where the journal says it was "first documented". */
   place?: string;
   group: string;
   type: string;
   path: string;
   objectives: ObjectiveEntry[];
-  dialogs: DialogLink[];
   /** Achievements its objectives unlock, advance or lead to, or whose triggers check it. */
   achievements?: Array<{ id: Id; link: AchievementLink }>;
   related?: Array<{ id: Id; link: QuestLink }>;
   /** For quests no conversation touches: what in the game data starts or advances them. */
   drivers?: QuestDriver[];
+}
+
+/**
+ * What only a quest's own page needs, shipped per quest (`quests/<id>.json`) rather than in the
+ * index every page loads.
+ */
+export interface QuestDetails {
+  description: string;
+  completion: string;
+  dialogs: DialogLink[];
+  /** Conversation lines that give, complete or fail each objective, by objective id. */
+  links: Record<Id, ObjectiveLink[]>;
 }
 
 export interface QuestGroup {
@@ -280,11 +288,14 @@ export interface FlagEntry {
   companionByUse?: string;
   /** Every test of its value in the game files: the values that matter. */
   tests?: FlagTest[];
-  changedIn?: NodeLink[];
-  checkedIn?: NodeLink[];
   /** Achievements whose trigger checks this counter. */
   achievements?: Id[];
 }
+
+/**
+ * Where each counter is changed or checked, for the counters page only (`flag-links.json`).
+ */
+export type FlagLinks = Record<Id, { changedIn?: NodeLink[]; checkedIn?: NodeLink[] }>;
 
 export interface AchievementEntry {
   id: Id;

@@ -12,6 +12,7 @@ import type {
   Id,
   ObjectiveChange,
   ObjectiveEntry,
+  QuestDetails,
   QuestEntry,
   Requirement,
 } from "../shared/schema.ts";
@@ -264,13 +265,13 @@ const GROUPS: Array<{ set: Change; title: string; hint: string }> = [
  * lines that give, complete, fail or check it, then the conversations that touch the quest as a
  * whole. A conversation's choices are listed where it first appears.
  */
-export function QuestStory({ quest }: { quest: QuestEntry }) {
+export function QuestStory({ quest, details }: { quest: QuestEntry; details: QuestDetails }) {
   const visible = quest.objectives.filter((o) => !o.hidden);
   const hidden = quest.objectives.filter((o) => o.hidden);
   const ids = [
     ...new Set([
-      ...quest.objectives.flatMap((o) => (o.links ?? []).map((l) => l.dialog)),
-      ...quest.dialogs.map((d) => d.id),
+      ...quest.objectives.flatMap((o) => (details.links[o.id] ?? []).map((l) => l.dialog)),
+      ...details.dialogs.map((d) => d.id),
     ]),
   ];
   const dialogs = useDialogs(ids);
@@ -278,8 +279,10 @@ export function QuestStory({ quest }: { quest: QuestEntry }) {
   // Checks of one step go under that step; the rest of the quest's conversations close the story.
   const stepChecks = new Map<Id, Beat[]>();
   const closing: Beat[] = [];
-  const withBeats = new Set(quest.objectives.flatMap((o) => (o.links ?? []).map((l) => l.dialog)));
-  for (const { id, rel } of quest.dialogs) {
+  const withBeats = new Set(
+    quest.objectives.flatMap((o) => (details.links[o.id] ?? []).map((l) => l.dialog)),
+  );
+  for (const { id, rel } of details.dialogs) {
     const data = dialogs.get(id)!;
     if (rel === "mentions") {
       const checks = checksIn(data, quest.id);
@@ -302,7 +305,10 @@ export function QuestStory({ quest }: { quest: QuestEntry }) {
       o.id,
       [
         ...(["given", "completed", "failed"] as const).flatMap((set) =>
-          perConversation(o.links?.filter((l) => l.set === set)).map((l) => ({ ...l, set })),
+          perConversation(details.links[o.id]?.filter((l) => l.set === set)).map((l) => ({
+            ...l,
+            set,
+          })),
         ),
         ...(stepChecks.get(o.id) ?? []),
       ],

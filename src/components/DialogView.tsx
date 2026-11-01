@@ -36,7 +36,7 @@ export function DialogView({ id }: { id: string }) {
   useScrollIntoView(target && `node-${target}`, "smooth");
 
   const category = atlas.categories.find((c) => c.id === entry.category)?.name;
-  const folder = entry.path.split("/").slice(2, -1).join(" / ");
+  const folder = data.path.split("/").slice(2, -1).join(" / ");
   const answers = Object.values(data.nodes).filter((n) => n.kind === "answer");
   const picked = save ? answers.filter((n) => save.answers.has(n.id)).length : 0;
   const achievements = atlas.achievements.flatMap((achievement) => {

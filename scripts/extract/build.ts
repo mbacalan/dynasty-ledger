@@ -14,8 +14,10 @@ import type {
   Effect,
   ExitNode,
   FlagEntry,
+  FlagLinks,
   Glossary,
   PageNode,
+  QuestDetails,
   QuestEntry,
   QuestRelation,
   Ref,
@@ -333,6 +335,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     noteAchievements(id, entry[0] ?? "", [...startFx, ...finishFx]);
     const data = compact<DialogData>({
       id,
+      path: L.bp(id)!.p,
       entry,
       req: describe.conditions(d.Conditions),
       startFx,
@@ -384,7 +387,6 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     entries[id] = {
       id,
       name: dialogName(id),
-      path,
       category: categoryOf(path).id,
       speakers: [...speakers]
         .sort((a, b) => b[1] - a[1])
@@ -408,6 +410,8 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     .sort((a, b) => num(a.Order) - num(b.Order))
     .map((g) => ({ id: str(g.Id), name: L.text(g.Name) || humanize(str(g.Id)) }));
 
+  // Built beside each quest rather than in it: they ship per quest, for its page only.
+  const questDetails = new Map<string, QuestDetails>();
   const quests: QuestEntry[] = [...ofType("BlueprintQuest"), ...ofType("BlueprintQuestContract")]
     .map(([id, bp]) => {
       const d = obj(bp.d);
@@ -420,11 +424,23 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
           if (objectiveIds.includes(a) && !parentOf.has(a)) parentOf.set(a, o);
         }
       }
+      questDetails.set(id, {
+        description: L.richText(d.Description),
+        completion: L.richText(d.CompletionText),
+        dialogs: (questDialogs.get(id) ?? []).sort(
+          (a, b) =>
+            rank[a.rel] - rank[b.rel] || entries[a.id].name.localeCompare(entries[b.id].name),
+        ),
+        links: Object.fromEntries(
+          objectiveIds.flatMap((o) => {
+            const links = reverse.objectives.get(o);
+            return links ? [[o, links]] : [];
+          }),
+        ),
+      });
       return {
         id,
         title: L.text(d.Title),
-        description: L.richText(d.Description),
-        completion: L.richText(d.CompletionText),
         ...(L.text(d.Place) && { place: L.text(d.Place) }),
         group: str(d.m_Group) || "None",
         type: str(d.m_Type),
@@ -446,13 +462,8 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
             ...(parent && { parent }),
             ...(destination && { destination }),
             ...(internalName && { internalName }),
-            ...(reverse.objectives.has(o) && { links: reverse.objectives.get(o) }),
           };
         }),
-        dialogs: (questDialogs.get(id) ?? []).sort(
-          (a, b) =>
-            rank[a.rel] - rank[b.rel] || entries[a.id].name.localeCompare(entries[b.id].name),
-        ),
       };
     })
     // A quest with no objectives can't progress. In 1.6.1 all 28 are empty shells (ContractN_quest)
@@ -460,7 +471,9 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     .filter((q) => q.objectives.length > 0)
     .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
 
-  const withoutConversations = new Set(quests.filter((q) => !q.dialogs.length).map((q) => q.id));
+  const withoutConversations = new Set(
+    quests.filter((q) => !questDetails.get(q.id)!.dialogs.length).map((q) => q.id),
+  );
   const drivers = questDrivers(
     all.filter(([, bp]) => !EXCLUDED.test(bp.p)),
     questOf,
@@ -515,6 +528,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     for (const t of tests.get(id) ?? []) if (t.kind === "versus") flagRefs.add(t.flag);
   }
   const flags: Record<string, FlagEntry> = {};
+  const flagLinks: FlagLinks = {};
   for (const id of flagRefs) {
     const name = L.basename(id);
     const checkedBy = achievements.checking(id);
@@ -531,10 +545,11 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
       companion,
       companionByUse: !companion && users.size === 1 ? onlyUser : undefined,
       tests: tests.get(id),
-      changedIn: reverse.flagChanged.get(id),
-      checkedIn: reverse.flagChecked.get(id),
       achievements: checkedBy.length ? checkedBy : undefined,
     });
+    const changedIn = reverse.flagChanged.get(id);
+    const checkedIn = reverse.flagChecked.get(id);
+    if (changedIn || checkedIn) flagLinks[id] = compact({ changedIn, checkedIn });
   }
 
   const categories: Category[] = CATEGORIES.map(({ id, name }) => ({ id, name }));
@@ -561,5 +576,11 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
       },
     ]),
   );
-  return { index, dialogs, glossary };
+  return {
+    index,
+    dialogs,
+    glossary,
+    questDetails: quests.map((q) => [q.id, questDetails.get(q.id)!] as const),
+    flagLinks,
+  };
 }
