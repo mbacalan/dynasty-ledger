@@ -1,5 +1,5 @@
 import { startTransition, useActionState } from "react";
-import { href, type Route, useRoute } from "../routing.ts";
+import { href, type Route, useNavigationPending, useRoute } from "../routing.ts";
 import { parseSaveFile } from "../save/parseSave.ts";
 import { useSave } from "../save/saveStore.ts";
 import { useSpoilers } from "../spoilers/spoilerStore.ts";
@@ -102,6 +102,7 @@ function Sections() {
 }
 
 export function Header() {
+  const pending = useNavigationPending();
   return (
     <header className={styles.header}>
       <a href={href.home()} className={styles.brand}>
@@ -111,6 +112,9 @@ export function Header() {
       <SaveControls />
       <SpoilerToggle />
       <Legend />
+      {pending && (
+        <span className={styles.progress} role="progressbar" aria-label="Opening the page" />
+      )}
     </header>
   );
 }

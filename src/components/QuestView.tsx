@@ -1,4 +1,4 @@
-import { Suspense, useState } from "react";
+import { useState, useTransition } from "react";
 import { useAtlas, useQuestDetails } from "../data/atlas.ts";
 import { href, useFocus } from "../routing.ts";
 import { useScrollIntoView } from "../scroll.ts";
@@ -69,8 +69,10 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
   // The reader's pick is remembered, but a link to one step shows the steps (where that
   // objective can be framed) without changing the pick.
   const [story, setStoryState] = useState(() => !focus && (readStored(VIEW_KEY, isStory) ?? false));
+  // A transition: Steps stays up until Story has loaded its conversations.
+  const [switching, startSwitch] = useTransition();
   const setStory = (on: boolean) => {
-    setStoryState(on);
+    startSwitch(() => setStoryState(on));
     writeStored(VIEW_KEY, on ? "story" : "steps");
   };
   const [shownFocus, setShownFocus] = useState(focus);
@@ -201,7 +203,12 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
       {quest.objectives.length > 0 && (
         <section className={page.section}>
           <h2 className={page.sectionTitle}>Objectives</h2>
-          <div className={styles.views} role="group" aria-label="Show the objectives as">
+          <div
+            className={styles.views}
+            role="group"
+            aria-label="Show the objectives as"
+            aria-busy={switching || undefined}
+          >
             <button
               type="button"
               className={page.button}
@@ -220,9 +227,7 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
             </button>
           </div>
           {story ? (
-            <Suspense fallback={<p className={page.faint}>Opening the conversations…</p>}>
-              <QuestStory quest={quest} details={details} />
-            </Suspense>
+            <QuestStory quest={quest} details={details} />
           ) : (
             <QuestObjectives
               objectives={quest.objectives.map((o) => ({ ...o, links: details.links[o.id] }))}

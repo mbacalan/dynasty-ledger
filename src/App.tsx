@@ -12,6 +12,7 @@ import { QuestView } from "./components/QuestView.tsx";
 import { Sidebar } from "./components/Sidebar.tsx";
 import { useAtlas } from "./data/atlas.ts";
 import type { InitialState } from "./dev/urlState.ts";
+import { RouterProvider } from "./RouterProvider.tsx";
 import { focusOf, href, useRoute } from "./routing.ts";
 import { SaveProvider } from "./save/SaveProvider.tsx";
 import { SpoilerProvider } from "./spoilers/SpoilerProvider.tsx";
@@ -72,33 +73,40 @@ function Main() {
     }
   })();
 
+  // The boundary that waits stays the same across pages, so a navigation (a transition) keeps
+  // the current page up until the next is ready; a new boundary would show its fallback at once.
+  // Only the error boundary is per page, so one page's failure doesn't follow you to the next.
   return (
-    <ErrorBoundary
-      key={pageKey}
-      fallback={(e) => <p className={styles.message}>This page failed to load: {e.message}</p>}
-    >
-      <Suspense fallback={<p className={styles.message}>Opening…</p>}>{view}</Suspense>
-    </ErrorBoundary>
+    <Suspense fallback={<p className={styles.message}>Opening…</p>}>
+      <ErrorBoundary
+        key={pageKey}
+        fallback={(e) => <p className={styles.message}>This page failed to load: {e.message}</p>}
+      >
+        {view}
+      </ErrorBoundary>
+    </Suspense>
   );
 }
 
 export default function App({ initial }: { initial?: InitialState }) {
   return (
-    <SpoilerProvider initial={initial?.spoilers}>
-      <SaveProvider initial={initial?.save}>
-        <div className={styles.shell}>
-          <Header />
-          <ErrorBoundary fallback={(e) => <DataError error={e} />}>
-            <Suspense fallback={<p className={styles.message}>Opening the ledger…</p>}>
-              <Sidebar />
-              <main className={styles.main}>
-                <Main />
-              </main>
-            </Suspense>
-          </ErrorBoundary>
-          <BackToTop />
-        </div>
-      </SaveProvider>
-    </SpoilerProvider>
+    <RouterProvider>
+      <SpoilerProvider initial={initial?.spoilers}>
+        <SaveProvider initial={initial?.save}>
+          <div className={styles.shell}>
+            <Header />
+            <ErrorBoundary fallback={(e) => <DataError error={e} />}>
+              <Suspense fallback={<p className={styles.message}>Opening the ledger…</p>}>
+                <Sidebar />
+                <main className={styles.main}>
+                  <Main />
+                </main>
+              </Suspense>
+            </ErrorBoundary>
+            <BackToTop />
+          </div>
+        </SaveProvider>
+      </SpoilerProvider>
+    </RouterProvider>
   );
 }

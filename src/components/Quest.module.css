@@ -164,3 +164,9 @@
   margin-bottom: 1rem;
   font-size: var(--step--1);
 }
+
+/* Story is loading its conversations; Steps stays up meanwhile. */
+.views[aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.7;
+}

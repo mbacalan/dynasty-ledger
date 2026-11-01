@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { createContext, use } from "react";
 
 export type Route =
   | { view: "home" }
@@ -8,12 +8,7 @@ export type Route =
   | { view: "achievements"; id?: string }
   | { view: "journal"; id?: string };
 
-function subscribe(onChange: () => void) {
-  window.addEventListener("hashchange", onChange);
-  return () => window.removeEventListener("hashchange", onChange);
-}
-
-function parse(hash: string): Route {
+export function parseRoute(hash: string): Route {
   const [view, id, node] = hash.replace(/^#\/?/, "").split("/");
   switch (view) {
     case "quest":
@@ -29,8 +24,18 @@ function parse(hash: string): Route {
   }
 }
 
+export const RouteContext = createContext<Route | null>(null);
+/** True while a navigation waits for the next page's data (the current page stays meanwhile). */
+export const NavigationPendingContext = createContext(false);
+
 export function useRoute(): Route {
-  return parse(useSyncExternalStore(subscribe, () => window.location.hash));
+  const route = use(RouteContext);
+  if (!route) throw new Error("useRoute must be used inside <RouterProvider>");
+  return route;
+}
+
+export function useNavigationPending(): boolean {
+  return use(NavigationPendingContext);
 }
 
 /** What a deep link points at within its page: an objective, line, counter or achievement. */
