@@ -1,0 +1,132 @@
+.story {
+  list-style: none;
+  display: grid;
+  gap: 1.5rem;
+  max-width: 72ch;
+  padding: 0;
+}
+
+.step[data-addendum] {
+  margin-left: 1.25rem;
+}
+
+.objective {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-weight: 500;
+  color: var(--bone);
+}
+
+.addendum {
+  font-size: var(--step--1);
+  font-weight: 400;
+  color: var(--bone-faint);
+}
+
+/* Each beat hangs off the step on the brass rail, as the journal's entries do. */
+.beat {
+  margin: 0.55rem 0 0 0.3rem;
+  padding-left: 1rem;
+  border-left: 1px solid var(--brass-dim);
+}
+
+.where {
+  font-size: var(--step--1);
+  color: var(--bone-dim);
+}
+
+.line {
+  margin: 0.3rem 0 0;
+  font-family: var(--font-text);
+  line-height: 1.5;
+  color: var(--bone);
+}
+
+.speaker {
+  margin-right: 0.5em;
+  font: 700 var(--step--1) var(--font-ui);
+  color: var(--brass);
+}
+
+.seeWhere {
+  font: 400 var(--step--1) var(--font-ui);
+  color: var(--bone-faint);
+}
+
+.choices {
+  margin-top: 0.45rem;
+  font-size: var(--step--1);
+  color: var(--bone-faint);
+}
+
+.choices ul {
+  list-style: none;
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0.45rem;
+  padding: 0 0 0 1rem;
+}
+
+.choices li {
+  font-family: var(--font-text);
+  font-size: var(--step-0);
+}
+
+.choices li a {
+  color: var(--bone-dim);
+}
+
+.choices li[data-picked] a {
+  color: var(--bone);
+}
+
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem;
+  margin-top: 0.2rem;
+  font-family: var(--font-ui);
+}
+
+.none {
+  margin-top: 0.3rem;
+  font-size: var(--step--1);
+  color: var(--bone-faint);
+}
+
+.note {
+  margin-top: 0.25rem;
+  font-size: var(--step--1);
+  font-style: italic;
+  color: var(--bone-faint);
+}
+
+/* Checks hang off a dimmer rail: they read the quest rather than move it. */
+.beat[data-set="checks"] {
+  border-left-style: dashed;
+}
+
+.hidden {
+  max-width: 72ch;
+  margin-top: 1.5rem;
+}
+
+.hidden > summary {
+  margin-bottom: 1rem;
+  font-size: var(--step--1);
+  color: var(--bone-faint);
+}
+
+.closing {
+  max-width: 72ch;
+  margin-top: 2rem;
+}
+
+.closingTitle {
+  font-size: var(--step-0);
+  font-weight: 500;
+  color: var(--brass);
+}

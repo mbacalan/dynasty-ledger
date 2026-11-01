@@ -156,3 +156,11 @@
 .hiddenSteps > summary:hover {
   color: var(--bone-dim);
 }
+
+/* Steps or Story: how the objectives read. */
+.views {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  font-size: var(--step--1);
+}

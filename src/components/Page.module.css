@@ -230,6 +230,13 @@
   color: var(--bone);
 }
 
+/* A toggle that's on, marked like the other "current" states. */
+.button[aria-pressed="true"] {
+  border-color: var(--brass-dim);
+  box-shadow: 0 0 10px -3px var(--brass-glow);
+  color: var(--bone);
+}
+
 .filter {
   display: inline-flex;
   align-items: center;

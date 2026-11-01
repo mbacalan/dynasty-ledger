@@ -1,6 +1,8 @@
+import { Suspense, useState } from "react";
 import { useAtlas } from "../data/atlas.ts";
 import { href, useFocus } from "../routing.ts";
 import { useScrollIntoView } from "../scroll.ts";
+import { readStored, writeStored } from "../storage.ts";
 import { useSave } from "../save/saveStore.ts";
 import type {
   AchievementLink,
@@ -16,6 +18,7 @@ import { GameText } from "./GameText.tsx";
 import { QuestLink } from "./Links.tsx";
 import { Page } from "./Page.tsx";
 import { QuestObjectives } from "./QuestObjectives.tsx";
+import { QuestStory } from "./QuestStory.tsx";
 import page from "./Page.module.css";
 import styles from "./Quest.module.css";
 
@@ -56,9 +59,24 @@ const QUEST_LINK: Record<QuestLinkKind, { text: string; hint: string }> = {
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+const VIEW_KEY = "rt-atlas:quest-view";
+const isStory = (raw: string) => raw === "story";
+
 export function QuestView({ quest }: { quest: QuestEntry }) {
   const atlas = useAtlas();
   const focus = useFocus();
+  // The reader's pick is remembered, but a link to one step shows the steps (where that
+  // objective can be framed) without changing the pick.
+  const [story, setStoryState] = useState(() => !focus && (readStored(VIEW_KEY, isStory) ?? false));
+  const setStory = (on: boolean) => {
+    setStoryState(on);
+    writeStored(VIEW_KEY, on ? "story" : "steps");
+  };
+  const [shownFocus, setShownFocus] = useState(focus);
+  if (shownFocus !== focus) {
+    setShownFocus(focus);
+    if (focus) setStoryState(false);
+  }
   useScrollIntoView(focus && `objective-${focus}`);
   const { save } = useSave();
   const state = save?.quests.get(quest.id);
@@ -182,7 +200,31 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
       {quest.objectives.length > 0 && (
         <section className={page.section}>
           <h2 className={page.sectionTitle}>Objectives</h2>
-          <QuestObjectives objectives={quest.objectives} />
+          <div className={styles.views} role="group" aria-label="Show the objectives as">
+            <button
+              type="button"
+              className={page.button}
+              aria-pressed={!story}
+              onClick={() => setStory(false)}
+            >
+              Steps
+            </button>
+            <button
+              type="button"
+              className={page.button}
+              aria-pressed={story}
+              onClick={() => setStory(true)}
+            >
+              Story
+            </button>
+          </div>
+          {story ? (
+            <Suspense fallback={<p className={page.faint}>Opening the conversations…</p>}>
+              <QuestStory quest={quest} />
+            </Suspense>
+          ) : (
+            <QuestObjectives objectives={quest.objectives} />
+          )}
         </section>
       )}
     </Page>
