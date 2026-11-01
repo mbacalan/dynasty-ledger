@@ -145,9 +145,11 @@
   color: var(--bone);
 }
 
+/* Baseline, not the default stretch: a stretched chip grows to the dialogue's tall line height. */
 .badges {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 0.3rem;
   margin-top: 0.2rem;
   font-family: var(--font-ui);

@@ -16,14 +16,15 @@ import { characterIntro, TAGLINE } from "../journal/intro.ts";
 import { journalMarkdown } from "../journal/markdown.ts";
 import { gameDays, gameTime } from "../journal/time.ts";
 import { href } from "../routing.ts";
-import { glideTo } from "../scroll.ts";
 import { readStored, writeStored } from "../storage.ts";
 import type { FactState, SaveState } from "../save/parseSave.ts";
 import { useSave } from "../save/saveStore.ts";
 import type { AnswerNode, SoulDirection } from "../shared/schema.ts";
 import { isSignificantEffect, isSignificantNode } from "../shared/significance.ts";
+import { slug } from "../shared/text.ts";
 import { EffectList, SoulSeal, StatusMark, Tag } from "./Annotations.tsx";
 import { GameText } from "./GameText.tsx";
+import { JumpNav } from "./JumpNav.tsx";
 import { Page } from "./Page.tsx";
 import page from "./Page.module.css";
 import styles from "./JournalView.module.css";
@@ -160,29 +161,7 @@ function TimelineItem({ entry }: { entry: TimelineEntry }) {
   }
 }
 
-const chapterId = (name: string) => `chapter-${name.toLowerCase().replace(/\s+/g, "-")}`;
-
-/** Jump links to the chapters on show. Routes live in the hash, so they scroll rather than use #anchors. */
-function ChapterNav({ chapters }: { chapters: Journal["chapters"] }) {
-  const jump = (name: string) => {
-    const section = document.getElementById(chapterId(name));
-    if (section) glideTo(section);
-  };
-  return (
-    <nav aria-labelledby="chapter-nav-title">
-      <h2 id="chapter-nav-title" className={page.sectionTitle}>
-        Chapters
-      </h2>
-      <div className={styles.chapterNav}>
-        {chapters.map((c) => (
-          <button key={c.name} type="button" className={page.button} onClick={() => jump(c.name)}>
-            {c.name}
-          </button>
-        ))}
-      </div>
-    </nav>
-  );
-}
+const chapterId = (name: string) => slug("chapter", name);
 
 /** Splits items into the main-story chapters; anything before the prologue leads. */
 function Chapters<T>({
@@ -417,16 +396,8 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
     <JournalContext value={journal}>
       <Page
         title={`${save.character}'s journal`}
-        aside={chapters.length > 1 && <ChapterNav chapters={chapters} />}
-        intro={
+        aside={
           <>
-            <p className={styles.intro}>{intro.join(" ")}</p>
-            <p className={styles.tagline}>{TAGLINE}</p>
-            <p className={page.faint}>
-              The playthrough in the order it happened, across{" "}
-              {gameDays(journal.start, journal.end)} days of game time, taken from the save's own
-              event log.
-            </p>
             <dl className={page.facts}>
               <div>
                 <dt>Conversations</dt>
@@ -453,31 +424,47 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
                 ))}
               </p>
             )}
+            <div className={page.toolbar}>
+              <nav className={styles.modes} aria-label="Journal views">
+                <a href={href.journal()} aria-current={byQuest ? undefined : "page"}>
+                  Timeline
+                </a>
+                <a href={href.journal("quests")} aria-current={byQuest ? "page" : undefined}>
+                  By quest
+                </a>
+              </nav>
+              {!byQuest && (
+                <label className={styles.filter}>
+                  <input
+                    type="checkbox"
+                    checked={significant}
+                    onChange={(e) => setSignificant(e.target.checked)}
+                  />
+                  Significant choices only
+                </label>
+              )}
+              <ExportButton journal={timeline} character={save.character} intro={intro} />
+            </div>
+            {chapters.length > 1 && (
+              <JumpNav
+                title="Chapters"
+                targets={chapters.map((c) => ({ id: chapterId(c.name), label: c.name }))}
+              />
+            )}
+          </>
+        }
+        intro={
+          <>
+            <p className={styles.intro}>{intro.join(" ")}</p>
+            <p className={styles.tagline}>{TAGLINE}</p>
+            <p className={page.faint}>
+              The playthrough in the order it happened, across{" "}
+              {gameDays(journal.start, journal.end)} days of game time, taken from the save's own
+              event log.
+            </p>
           </>
         }
       >
-        <div className={page.toolbar}>
-          <nav className={styles.modes} aria-label="Journal views">
-            <a href={href.journal()} aria-current={byQuest ? undefined : "page"}>
-              Timeline
-            </a>
-            <a href={href.journal("quests")} aria-current={byQuest ? "page" : undefined}>
-              By quest
-            </a>
-          </nav>
-          {!byQuest && (
-            <label className={styles.filter}>
-              <input
-                type="checkbox"
-                checked={significant}
-                onChange={(e) => setSignificant(e.target.checked)}
-              />
-              Significant choices only
-            </label>
-          )}
-          <ExportButton journal={timeline} character={save.character} intro={intro} />
-        </div>
-
         {byQuest ? (
           <Chapters items={journal.quests} chapterOf={(s) => s.chapter}>
             {(stories) =>

@@ -5,13 +5,17 @@ import { href, useFocus } from "../routing.ts";
 import { useSave } from "../save/saveStore.ts";
 import { useScrollIntoView } from "../scroll.ts";
 import type { FlagEntry, FlagTest } from "../shared/schema.ts";
+import { slug } from "../shared/text.ts";
 import { Spoiler } from "../spoilers/Spoiler.tsx";
 import { AchievementName } from "./AchievementName.tsx";
 import { Tag } from "./Annotations.tsx";
+import { JumpNav } from "./JumpNav.tsx";
 import { ConversationLink, Joined } from "./Links.tsx";
 import { Page } from "./Page.tsx";
 import page from "./Page.module.css";
 import styles from "./FlagsView.module.css";
+
+const OTHERS_ID = "counters-other";
 
 /** Tests shown in a collapsed row; the rest are one click away. */
 const SUMMARY_TESTS = 3;
@@ -129,7 +133,7 @@ function CompanionSection({ name, flags }: { name: string; flags: FlagEntry[] })
   const named = flags.filter((f) => f.companion === name);
   const used = flags.filter((f) => f.companionByUse === name);
   return (
-    <section className={page.section}>
+    <section id={slug("companion", name)} className={page.section}>
       <h2 className={page.sectionTitle}>{name}</h2>
       {named.length > 0 && <FlagList flags={named} />}
       {used.length > 0 && (
@@ -163,6 +167,15 @@ export function FlagsView() {
   return (
     <Page
       title="Companions & counters"
+      aside={
+        <JumpNav
+          title="Jump to"
+          targets={[
+            ...companions.map((name) => ({ id: slug("companion", name), label: name })),
+            { id: OTHERS_ID, label: "Other story counters" },
+          ]}
+        />
+      }
       intro={
         <>
           <p className={page.lede}>
@@ -183,7 +196,7 @@ export function FlagsView() {
         <CompanionSection key={name} name={name} flags={flags} />
       ))}
 
-      <section className={page.section}>
+      <section id={OTHERS_ID} className={page.section}>
         <details open={focusIsOther || undefined}>
           <summary className={page.sectionTitle}>Other story counters ({others.length})</summary>
           <FlagList flags={others} />

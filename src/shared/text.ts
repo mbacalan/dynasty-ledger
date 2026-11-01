@@ -6,3 +6,11 @@ export function humanize(name: string): string {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/** An element id from a display name: "Chapter 2" → "chapter-2". */
+export function slug(prefix: string, name: string): string {
+  return `${prefix}-${name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")}`;
+}

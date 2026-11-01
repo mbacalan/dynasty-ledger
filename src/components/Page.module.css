@@ -1,6 +1,8 @@
 /* The Page frame, plus the layout and text classes every page shares. */
+/* Centred in the room beside the sidebar once that's wider than the page. */
 .article {
   max-width: 64rem;
+  margin-inline: auto;
   padding: 2rem clamp(1rem, 4vw, 3rem) 6rem;
 }
 
@@ -27,11 +29,8 @@
 /* Wide screens: text keeps its readable measure, and the room beside it takes the page's
    context in a sticky column. Tables in the wide area span both columns. */
 @container (min-width: 72rem) {
-  .article {
-    max-width: 82rem;
-  }
-
   .article[data-aside] {
+    max-width: 82rem;
     display: grid;
     grid-template-columns: minmax(0, 1fr) 19rem;
     grid-template-areas:
@@ -160,6 +159,7 @@
 
 .section {
   margin-top: 2rem;
+  scroll-margin-top: calc(var(--header-height) + 1rem);
 }
 
 .sectionTitle {

@@ -5,8 +5,10 @@ import type { FactState } from "../save/parseSave.ts";
 import { useSave } from "../save/saveStore.ts";
 import { useScrollIntoView } from "../scroll.ts";
 import type { AchievementEntry, AchievementLink } from "../shared/schema.ts";
+import { slug } from "../shared/text.ts";
 import { Spoiler } from "../spoilers/Spoiler.tsx";
 import { StatusMark, Tag } from "./Annotations.tsx";
+import { JumpNav } from "./JumpNav.tsx";
 import { QuestLink } from "./Links.tsx";
 import { Page } from "./Page.tsx";
 import page from "./Page.module.css";
@@ -123,6 +125,15 @@ export function AchievementsView() {
   return (
     <Page
       title="Achievements"
+      aside={
+        <JumpNav
+          title="Jump to"
+          targets={[...groups.keys()].map((group) => ({
+            id: slug("achievements", group),
+            label: group,
+          }))}
+        />
+      }
       intro={
         <>
           <p className={page.lede}>
@@ -164,7 +175,7 @@ export function AchievementsView() {
       </label>
 
       {[...groups].map(([group, achievements]) => (
-        <section key={group} className={page.section}>
+        <section key={group} id={slug("achievements", group)} className={page.section}>
           <h2 className={page.sectionTitle}>{group}</h2>
           <ol className={styles.achievements}>
             {achievements.map((a) => (

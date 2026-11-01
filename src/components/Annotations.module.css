@@ -82,11 +82,11 @@
   color: var(--bone-faint);
 }
 
+/* Outlined like the other chips; the faint wash marks it as the player's own. */
 .tag[data-tone="picked"] {
   border-color: var(--picked);
-  background: var(--picked);
-  color: var(--void);
-  font-weight: 700;
+  background: var(--brass-wash);
+  color: var(--picked);
 }
 
 .effects {
