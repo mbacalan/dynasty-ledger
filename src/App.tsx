@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from "react";
 import styles from "./App.module.css";
 import { AchievementsView } from "./components/AchievementsView.tsx";
+import { BackToTop } from "./components/BackToTop.tsx";
 import { DialogView } from "./components/DialogView.tsx";
 import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
 import { FlagsView } from "./components/FlagsView.tsx";
@@ -95,6 +96,7 @@ export default function App({ initial }: { initial?: InitialState }) {
               </main>
             </Suspense>
           </ErrorBoundary>
+          <BackToTop />
         </div>
       </SaveProvider>
     </SpoilerProvider>

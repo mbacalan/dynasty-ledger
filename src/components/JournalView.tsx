@@ -23,7 +23,6 @@ import { useSave } from "../save/saveStore.ts";
 import type { AnswerNode, SoulDirection } from "../shared/schema.ts";
 import { isSignificantEffect, isSignificantNode } from "../shared/significance.ts";
 import { EffectList, SoulSeal, StatusMark, Tag } from "./Annotations.tsx";
-import { BackToTop } from "./BackToTop.tsx";
 import { GameText } from "./GameText.tsx";
 import { Page } from "./Page.tsx";
 import page from "./Page.module.css";
@@ -475,7 +474,6 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
             {(visits) => <Visits visits={visits} />}
           </Chapters>
         )}
-        <BackToTop />
       </Page>
     </JournalContext>
   );
