@@ -4,7 +4,6 @@ import type { DialogEntry } from "../shared/schema.ts";
 import { Spoiler } from "../spoilers/Spoiler.tsx";
 import { Tag } from "./Annotations.tsx";
 import styles from "./DialogList.module.css";
-import page from "./Page.module.css";
 
 function DialogRow({ entry }: { entry: DialogEntry }) {
   const { save } = useSave();
@@ -14,15 +13,21 @@ function DialogRow({ entry }: { entry: DialogEntry }) {
       <a href={href.dialog(entry.id)} className={styles.name}>
         <Spoiler seen={had}>{entry.name}</Spoiler>
       </a>
-      {entry.speakers.length > 0 && <span className={page.muted}>{entry.speakers.join(", ")}</span>}
-      <span className={styles.tags}>
-        {entry.significant > 0 && (
+      {entry.speakers.length > 0 && (
+        <span className={styles.speakers}>{entry.speakers.join(", ")}</span>
+      )}
+      {entry.significant > 0 && (
+        <span className={styles.significant}>
           <Tag title="Options with consequences: conviction, checks, counters, quests">
             {entry.significant} significant
           </Tag>
-        )}
-        {had && <Tag tone="picked">Had this conversation</Tag>}
-      </span>
+        </span>
+      )}
+      {had && (
+        <span className={styles.had}>
+          <Tag tone="picked">Had this conversation</Tag>
+        </span>
+      )}
     </li>
   );
 }

@@ -1,4 +1,9 @@
+/* One grid for the whole list; rows take its columns (subgrid), so names, speakers and each
+   badge line up down the list whatever a row holds. */
 .list {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) minmax(8rem, 1fr) auto auto;
+  column-gap: 0.4rem;
   list-style: none;
   padding: 0;
   border-top: 1px solid var(--rule);
@@ -6,29 +11,48 @@
 
 .row {
   display: grid;
-  grid-template-columns: minmax(12rem, 1fr) minmax(8rem, 1fr) auto;
-  gap: 0.25rem 1rem;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  row-gap: 0.25rem;
   align-items: baseline;
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--rule);
 }
 
 .name {
+  padding-right: 0.6rem;
   font-weight: 500;
 }
 
-.tags {
-  display: flex;
-  gap: 0.35rem;
-  justify-content: flex-end;
+.speakers {
+  grid-column: 2;
+  padding-right: 0.6rem;
+  color: var(--bone-dim);
+}
+
+.significant {
+  grid-column: 3;
+}
+
+.had {
+  grid-column: 4;
 }
 
 @media (max-width: 720px) {
-  .row {
-    grid-template-columns: 1fr;
+  .list {
+    grid-template-columns: auto auto 1fr;
   }
 
-  .tags {
-    justify-content: flex-start;
+  .name,
+  .speakers {
+    grid-column: 1 / -1;
+  }
+
+  .significant {
+    grid-column: 1;
+  }
+
+  .had {
+    grid-column: 2;
   }
 }
