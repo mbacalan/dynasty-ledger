@@ -13,7 +13,7 @@ import {
   type TimelineEntry,
 } from "../journal/buildJournal.ts";
 import { characterIntro, TAGLINE } from "../journal/intro.ts";
-import { journalMarkdown } from "../journal/markdown.ts";
+import { journalMarkdown, type Who } from "../journal/markdown.ts";
 import { gameDays, gameTime } from "../journal/time.ts";
 import { href } from "../routing.ts";
 import { readStored, writeStored } from "../storage.ts";
@@ -78,7 +78,7 @@ function ExchangeItem({ exchange }: { exchange: Exchange }) {
       )}
       <p className={styles.choice}>
         <a href={href.dialog(exchange.dialogId, answer.id)}>
-          <GameText text={answer.text} />
+          <GameText text={answer.text} links={false} />
         </a>
       </p>
       <ChoiceMarks answer={answer} />
@@ -321,23 +321,15 @@ function QuestStoryItem({ story }: { story: QuestStory }) {
   );
 }
 
-function ExportButton({
-  journal,
-  character,
-  intro,
-}: {
-  journal: Journal;
-  character: string;
-  intro: string[];
-}) {
+function ExportButton({ journal, who, intro }: { journal: Journal; who: Who; intro: string[] }) {
   const atlas = useAtlas();
   const download = () => {
-    const markdown = journalMarkdown(journal, atlas, character, intro);
+    const markdown = journalMarkdown(journal, atlas, who, intro);
     const blob = new Blob([markdown], { type: "text/markdown" });
     const url = URL.createObjectURL(blob);
     const link = Object.assign(document.createElement("a"), {
       href: url,
-      download: `${character} journal.md`,
+      download: `${who.name} journal.md`,
     });
     link.click();
     // Revoking synchronously can cancel the download in some browsers.
@@ -443,7 +435,11 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
                   Significant choices only
                 </label>
               )}
-              <ExportButton journal={timeline} character={save.character} intro={intro} />
+              <ExportButton
+                journal={timeline}
+                who={{ name: save.character, gender: save.gender }}
+                intro={intro}
+              />
             </div>
             {chapters.length > 1 && (
               <JumpNav

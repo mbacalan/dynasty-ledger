@@ -265,6 +265,12 @@ export type FlagTest = FlagCondition & { count: number };
 
 export type CompareOp = "=" | "≠" | ">" | "≥" | "<" | "≤";
 
+/**
+ * The in-game encyclopedia's explanations of terms linked from dialogue and quest text, by entry
+ * id. Text marks a link as `{g|<id>}label{/g}` (`{d|…}` for decision consequences).
+ */
+export type Glossary = Record<Id, { title: string; text: string }>;
+
 export interface FlagEntry {
   id: Id;
   name: string;

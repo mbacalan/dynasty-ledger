@@ -14,6 +14,7 @@ import type {
   Effect,
   ExitNode,
   FlagEntry,
+  Glossary,
   PageNode,
   QuestEntry,
   QuestRelation,
@@ -193,7 +194,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
           kind: "cue",
           id,
           showOnce,
-          text: L.text(d.Text),
+          text: L.richText(d.Text),
           speaker:
             d.IsNarratorText || speaker.NoSpeaker
               ? "Narrator"
@@ -215,7 +216,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
           kind: "answer",
           id,
           showOnce,
-          text: L.text(d.Text),
+          text: L.richText(d.Text),
           next: refIds(obj(d.NextCue).Cues),
           req: describe.conditions(d.ShowConditions),
           selectReq: describe.conditions(d.SelectConditions),
@@ -422,16 +423,16 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
       return {
         id,
         title: L.text(d.Title),
-        description: L.text(d.Description),
-        completion: L.text(d.CompletionText),
+        description: L.richText(d.Description),
+        completion: L.richText(d.CompletionText),
         ...(L.text(d.Place) && { place: L.text(d.Place) }),
         group: str(d.m_Group) || "None",
         type: str(d.m_Type),
         path: bp.p,
         objectives: objectiveIds.map((o) => {
           const od = L.data(o);
-          const title = L.text(od.Title);
-          const description = L.text(od.Description);
+          const title = L.richText(od.Title);
+          const description = L.richText(od.Description);
           const internalName = !title && !description ? objectiveInternalName(L.basename(o)) : "";
           const addendum = str(od.m_Type) === "Addendum";
           const destination = L.text(od.Destination);
@@ -550,5 +551,15 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     backgrounds,
     achievements: achievements.entries(achievementLinks, questAchievements),
   };
-  return { index, dialogs };
+  // Read after everything above, so it holds every entry the shipped text links to.
+  const glossary: Glossary = Object.fromEntries(
+    [...L.linkedGlossary].map((id) => [
+      id,
+      {
+        title: L.text(L.data(id).Title) || L.label(id),
+        text: L.richText(L.data(id).Description, false),
+      },
+    ]),
+  );
+  return { index, dialogs, glossary };
 }

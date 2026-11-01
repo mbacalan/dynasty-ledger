@@ -8,11 +8,12 @@ import { loadOrScan } from "./scan.ts";
 const started = performance.now();
 const cache = loadOrScan(process.argv.includes("--rescan"));
 const lookup = new Lookup(cache, config.localizationFile);
-const { index, dialogs } = build(cache, lookup, config.locale);
+const { index, dialogs, glossary } = build(cache, lookup, config.locale);
 
 rmSync(config.outDir, { recursive: true, force: true });
 mkdirSync(join(config.outDir, "dialogs"), { recursive: true });
 writeFileSync(join(config.outDir, "index.json"), JSON.stringify(index));
+writeFileSync(join(config.outDir, "glossary.json"), JSON.stringify(glossary));
 let bytes = 0;
 for (const dialog of dialogs) {
   const json = JSON.stringify(dialog);
@@ -26,6 +27,7 @@ console.log(
     `Game ${index.gameVersion}, locale ${index.locale}`,
     `${index.quests.length} quests, ${dialogs.length} dialogs (${linked} linked to quests)`,
     `${Object.keys(index.flags).length} flags referenced`,
+    `${Object.keys(glossary).length} glossary entries linked (${(JSON.stringify(glossary).length / 1024).toFixed(0)} kB)`,
     `dialogs: ${(bytes / 1048576).toFixed(1)} MB, index: ${(JSON.stringify(index).length / 1048576).toFixed(1)} MB`,
     `done in ${((performance.now() - started) / 1000).toFixed(1)}s`,
   ].join("\n"),

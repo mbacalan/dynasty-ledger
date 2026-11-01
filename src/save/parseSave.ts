@@ -1,4 +1,5 @@
 import { type JournalEvent, parseHistory } from "./history.ts";
+import type { Gender } from "../shared/text.ts";
 import { readZipEntries } from "./zip.ts";
 
 export type FactState = "Started" | "Completed" | "Failed" | "None";
@@ -32,6 +33,8 @@ export interface SaveState {
   /** Chronological events from the save's history log; empty if the save has none. */
   journal: JournalEvent[];
   rank?: number;
+  /** The Rogue Trader's pronoun gender, for "{mf|his|her}" in text. Older stored saves lack it. */
+  gender?: Gender;
   /** Blueprint ids of the Rogue Trader's features: homeworld, origin, careers, talents… */
   facts: string[];
 }
@@ -60,8 +63,15 @@ interface RawPlayer {
 }
 
 interface RawParty {
-  m_EntityData?: Array<{ UniqueId?: string; Facts?: { m_Facts?: Array<{ Blueprint?: string }> } }>;
+  m_EntityData?: Array<{
+    UniqueId?: string;
+    Facts?: { m_Facts?: Array<{ Blueprint?: string }> };
+    Parts?: { Container?: Array<{ CustomGender?: string; Doll?: { Gender?: string } }> };
+  }>;
 }
+
+const asGender = (g: string | undefined): Gender | undefined =>
+  g === "Male" || g === "Female" ? g : undefined;
 
 interface RawHeader {
   Name?: string;
@@ -85,6 +95,11 @@ export async function parseSaveFile(file: File): Promise<SaveState> {
   const header = JSON.parse(entries.get("header.json") ?? "{}") as RawHeader;
   const party = JSON.parse(entries.get("party.json") ?? "{}") as RawParty;
   const mainCharacter = party.m_EntityData?.find((u) => u.UniqueId === player.MainCharacter);
+  // Pronouns come from the character's description; the body type (Doll) is the fallback.
+  const parts = mainCharacter?.Parts?.Container ?? [];
+  const gender =
+    asGender(parts.find((p) => p.CustomGender)?.CustomGender) ??
+    asGender(parts.find((p) => p.Doll?.Gender)?.Doll?.Gender);
 
   const quests = new Map<string, FactState>();
   const objectives = new Map<string, ObjectiveProgress>();
@@ -121,6 +136,7 @@ export async function parseSaveFile(file: File): Promise<SaveState> {
     ),
     journal: parseHistory(entries.get("history") ?? ""),
     rank: header.PlayerCharacterRank,
+    gender,
     facts: [...new Set((mainCharacter?.Facts?.m_Facts ?? []).flatMap((f) => f.Blueprint ?? []))],
   };
 }

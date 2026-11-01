@@ -2,8 +2,9 @@ import { createContext, use, useState } from "react";
 import type { Block, Branch, Outline, Step } from "../data/outline.ts";
 import { href } from "../routing.ts";
 import type { SaveState } from "../save/parseSave.ts";
-import { useSave } from "../save/saveStore.ts";
+import { useFillText, useSave } from "../save/saveStore.ts";
 import { childIds } from "../shared/graph.ts";
+import { stripLinks } from "../shared/text.ts";
 import type {
   AnswerNode,
   CheckNode,
@@ -69,8 +70,7 @@ function firstText(data: DialogData, id: string): { id: string; text: string } |
   return undefined;
 }
 
-function excerpt(text: string, max = 80): string {
-  const plain = text.replace(/\{\/?n\}/g, "");
+function excerpt(plain: string, max = 80): string {
   return plain.length > max ? `${plain.slice(0, max - 1)}…` : plain;
 }
 
@@ -365,6 +365,7 @@ function PageStep({ node }: { node: PageNode }) {
 function JumpStep({ step }: { step: Extract<Step, { type: "jump" | "missing" }> }) {
   const { data } = useTree();
   const { save } = useSave();
+  const fill = useFillText();
   if (step.type === "missing")
     return <p className={styles.jump}>Continues outside this conversation</p>;
   const target = firstText(data, step.id);
@@ -373,7 +374,11 @@ function JumpStep({ step }: { step: Extract<Step, { type: "jump" | "missing" }> 
     <p className={styles.jump}>
       <a href={href.dialog(data.id, step.id)}>
         {step.back ? "Loops back to " : "Continues as above at "}
-        {target ? <Spoiler seen={seen}>“{excerpt(target.text)}”</Spoiler> : "an earlier point"}
+        {target ? (
+          <Spoiler seen={seen}>“{excerpt(fill(stripLinks(target.text)))}”</Spoiler>
+        ) : (
+          "an earlier point"
+        )}
       </a>
     </p>
   );

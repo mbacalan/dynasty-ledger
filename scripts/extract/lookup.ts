@@ -30,23 +30,70 @@ export function clip(s: string, max = 90): string {
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 }
 
+/** Encyclopedia links: `{g|Encyclopedia:Key}label{/g}`, or `{d|…}` for decision consequences. */
+const LINK = /\{([gd])\|([^}]*)\}([\s\S]*?)\{\/\1\}/g;
+/** The Rogue Trader's pronouns: `{mf|his|her}` (`rt_mf` reads the same). */
+const MF = /\{(?:rt_)?mf\|([^|}]*)\|([^}]*)\}/g;
+const TAGS = /<\/?(?:b|i|u|br|uppercase|indent[^>]*|size[^>]*|color[^>]*)>/g;
+
+/** Plain text, for labels: links become their label, and "{mf|his|her}" becomes "his/her". */
 export function cleanText(s: string): string {
   return s
-    .replace(/\{([gd])\|[^}]*\}([\s\S]*?)\{\/\1\}/g, "$2")
-    .replace(/\{(?:rt_)?mf\|([^|}]*)\|([^}]*)\}/g, "$1/$2")
+    .replace(LINK, "$3")
+    .replace(MF, "$1/$2")
     .replace(/\{br\}/g, "\n")
-    .replace(/<\/?(?:b|i|u|br|uppercase|indent[^>]*|size[^>]*|color[^>]*)>/g, "")
+    .replace(TAGS, "")
     .trim();
+}
+
+/**
+ * Text keys the game links to the encyclopedia ("Encyclopedia:ShockDamage") → the glossary entry
+ * that explains them. Only entries with a description count; an encyclopedia page counts through
+ * the glossary entry it points at. Names are matched among these types alone: other blueprints
+ * share names ("Warp" is also a story flag).
+ */
+function glossaryIndex(
+  blueprints: Record<string, RawBlueprint>,
+  hasText: (key: Json | undefined) => boolean,
+): Map<string, string> {
+  const name = (bp: RawBlueprint) => bp.p.slice(bp.p.lastIndexOf("/") + 1).replace(/\.jbp$/, "");
+  const entries = new Map<string, string>();
+  const ambiguous = new Set<string>();
+  const add = (key: string, id: string) => {
+    if (entries.has(key) && entries.get(key) !== id) ambiguous.add(key);
+    else entries.set(key, id);
+  };
+  const described = (id: string | undefined) =>
+    !!id &&
+    blueprints[id]?.t === "BlueprintEncyclopediaGlossaryEntry" &&
+    hasText(obj(blueprints[id].d).Description);
+  for (const [id, bp] of Object.entries(blueprints)) {
+    if (described(id)) add(name(bp), id);
+  }
+  // A glossary entry's own name wins over a page of the same name; pages that share a name but
+  // point at different entries are ambiguous, like entries.
+  const entryNames = new Set(entries.keys());
+  for (const bp of Object.values(blueprints)) {
+    if (bp.t !== "BlueprintEncyclopediaPage" || entryNames.has(name(bp))) continue;
+    const entry = refId(obj(bp.d).m_GlossaryEntry);
+    if (entry && described(entry)) add(name(bp), entry);
+  }
+  for (const key of ambiguous) entries.delete(key);
+  return entries;
 }
 
 export class Lookup {
   readonly blueprints: Record<string, RawBlueprint>;
   private strings: Record<string, { Text: string }>;
+  private glossary: Map<string, string>;
+  /** Glossary entries that rich text links to; only these are shipped. */
+  readonly linkedGlossary = new Set<string>();
 
   constructor(cache: ScanCache, localizationFile: string) {
     this.blueprints = cache.blueprints;
     const raw = readFileSync(localizationFile, "utf8").replace(/^﻿/, "");
     this.strings = (JSON.parse(raw) as { strings: Record<string, { Text: string }> }).strings;
+    this.glossary = glossaryIndex(this.blueprints, (key) => !!this.strings[str(key)]?.Text);
   }
 
   bp(id: string | undefined): RawBlueprint | undefined {
@@ -60,6 +107,27 @@ export class Lookup {
   text(key: Json | undefined): string {
     const k = str(key);
     return k ? cleanText(this.strings[k]?.Text ?? "") : "";
+  }
+
+  /**
+   * Text the app renders with GameText: like `text()`, but "{mf|his|her}" is kept for the
+   * save's gender, and links to a described glossary entry become `{g|<entry id>}label{/g}`
+   * (`{d|…}` for decision consequences). With `links` off they become their label.
+   */
+  richText(key: Json | undefined, links = true): string {
+    const k = str(key);
+    return (k ? (this.strings[k]?.Text ?? "") : "")
+      .replace(LINK, (_, kind: string, target: string, label: string) => {
+        const [prefix, name] = target.split(":");
+        const entry = links && prefix === "Encyclopedia" ? this.glossary.get(name) : undefined;
+        if (!entry) return label;
+        this.linkedGlossary.add(entry);
+        return `{${kind}|${entry}}${label}{/${kind}}`;
+      })
+      .replace(MF, "{mf|$1|$2}")
+      .replace(/\{br\}/g, "\n")
+      .replace(TAGS, "")
+      .trim();
   }
 
   basename(id: string | undefined): string {

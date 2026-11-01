@@ -1,6 +1,14 @@
 import { use } from "react";
+import glossaryUrl from "../generated/glossary.json?url";
 import indexUrl from "../generated/index.json?url";
-import type { AchievementEntry, AtlasIndex, DialogData, Id, QuestEntry } from "../shared/schema.ts";
+import type {
+  AchievementEntry,
+  AtlasIndex,
+  DialogData,
+  Glossary,
+  Id,
+  QuestEntry,
+} from "../shared/schema.ts";
 import { buildOutline, type Outline } from "./outline.ts";
 
 // `?url` keeps the 20+ MB of dialog JSON out of the JS bundle: each file is
@@ -30,6 +38,19 @@ const atlasPromise = fetchJson<AtlasIndex>(indexUrl).then((index): Atlas => ({
 
 export function useAtlas(): Atlas {
   return use(atlasPromise);
+}
+
+let glossary: Promise<Glossary | null> | undefined;
+
+/**
+ * An encyclopedia entry for a linked term; the glossary is fetched the first time one renders.
+ * Null when that fetch failed: every term renders its entry up front, so a thrown error would
+ * take the whole page down for a tooltip.
+ */
+export function useGlossaryEntry(id: Id): Glossary[Id] | null | undefined {
+  glossary ??= fetchJson<Glossary>(glossaryUrl).catch(() => null);
+  const loaded = use(glossary);
+  return loaded && loaded[id];
 }
 
 export interface LoadedDialog {

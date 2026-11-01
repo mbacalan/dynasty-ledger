@@ -14,3 +14,28 @@ export function slug(prefix: string, name: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")}`;
 }
+
+/** The Rogue Trader's pronoun gender, from the save. */
+export type Gender = "Male" | "Female";
+
+const MF = /\{mf\|([^|}]*)\|([^}]*)\}/g;
+const LINK = /\{([gd])\|[^}]*\}([\s\S]*?)\{\/\1\}/g;
+
+/**
+ * Fills in the save's details: `{name}`, and `{mf|his|her}` by gender ("his/her" when unknown).
+ * Stray narration marks go; whole `{n}…{/n}` spans are the caller's to style.
+ */
+export function fillText(s: string, name: string, gender?: Gender): string {
+  return s
+    .replace(/\{name\}/g, name)
+    .replace(/\{petname\}/g, "your pet")
+    .replace(MF, (_, his: string, her: string) =>
+      gender === "Male" ? his : gender === "Female" ? her : `${his}/${her}`,
+    )
+    .replace(/\{\/?n\}/g, "");
+}
+
+/** Encyclopedia links become their label, `{g|…}label{/g}` → "label". */
+export function stripLinks(s: string): string {
+  return s.replace(LINK, "$2");
+}

@@ -1,0 +1,68 @@
+.term {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline dotted var(--brass-dim);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: help;
+}
+
+.term:hover,
+.term:focus-visible {
+  text-decoration-color: var(--brass);
+}
+
+/* Links that recall an earlier decision, in brass from the start. */
+.term[data-decision] {
+  text-decoration-color: var(--brass);
+}
+
+.popover {
+  width: max-content;
+  max-width: min(26rem, calc(100vw - 2rem));
+  padding: 0.6rem 0.8rem 0.7rem;
+  border: 1px solid var(--brass-dim);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 0.4rem 1.2rem color-mix(in srgb, var(--void) 70%, transparent);
+  font: 400 var(--step--1) / 1.45 var(--font-ui);
+  font-style: normal;
+  color: var(--bone);
+  text-align: left;
+}
+
+/* Beside its term where the browser can anchor it; centred on screen otherwise. Each term
+   scopes the anchor name, so every popover finds its own term. */
+@supports (anchor-name: --term) {
+  .anchor {
+    anchor-scope: --term;
+  }
+
+  .term {
+    anchor-name: --term;
+  }
+
+  .popover {
+    position-anchor: --term;
+    position-area: bottom span-right;
+    position-try-fallbacks: flip-block, flip-inline;
+    inset: auto;
+    margin: 0.35rem 0;
+  }
+}
+
+.title {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-weight: 500;
+  color: var(--brass);
+}
+
+.text {
+  display: block;
+  white-space: pre-line;
+  color: var(--bone-dim);
+}

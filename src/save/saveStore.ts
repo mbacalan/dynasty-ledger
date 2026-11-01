@@ -1,4 +1,5 @@
 import { createContext, use } from "react";
+import { fillText } from "../shared/text.ts";
 import type { SaveState } from "./parseSave.ts";
 
 export interface SaveStore {
@@ -14,6 +15,8 @@ export function useSave(): SaveStore {
   return store;
 }
 
-export function useCharacterName(): string {
-  return useSave().save?.character ?? "Lord Captain";
+/** Fills the save's name and pronouns into game text ("Lord Captain" and "his/her" without one). */
+export function useFillText(): (text: string) => string {
+  const { save } = useSave();
+  return (text) => fillText(text, save?.character ?? "Lord Captain", save?.gender);
 }
