@@ -1,5 +1,5 @@
 import { startTransition, useActionState } from "react";
-import { href } from "../routing.ts";
+import { href, type Route, useRoute } from "../routing.ts";
 import { parseSaveFile } from "../save/parseSave.ts";
 import { useSave } from "../save/saveStore.ts";
 import { useSpoilers } from "../spoilers/spoilerStore.ts";
@@ -81,18 +81,33 @@ function SpoilerToggle() {
   );
 }
 
+const SECTIONS: Array<{ view: Route["view"]; href: string; label: string }> = [
+  { view: "home", href: href.home(), label: "Overview" },
+  { view: "journal", href: href.journal(), label: "Journal" },
+  { view: "flags", href: href.flags(), label: "Companions & counters" },
+  { view: "achievements", href: href.achievements(), label: "Achievements" },
+];
+
+function Sections() {
+  const { view } = useRoute();
+  return (
+    <nav className={styles.nav} aria-label="Sections">
+      {SECTIONS.map((s) => (
+        <a key={s.view} href={s.href} aria-current={s.view === view ? "page" : undefined}>
+          {s.label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
 export function Header() {
   return (
     <header className={styles.header}>
       <a href={href.home()} className={styles.brand}>
         Rogue Trader Atlas
       </a>
-      <nav className={styles.nav} aria-label="Sections">
-        <a href={href.home()}>Overview</a>
-        <a href={href.journal()}>Journal</a>
-        <a href={href.flags()}>Companions &amp; counters</a>
-        <a href={href.achievements()}>Achievements</a>
-      </nav>
+      <Sections />
       <SaveControls />
       <SpoilerToggle />
       <Legend />

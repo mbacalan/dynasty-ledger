@@ -31,10 +31,20 @@
 }
 
 .nav a {
+  padding-block: 0.15rem;
+  border-bottom: 2px solid transparent;
   color: var(--bone-dim);
 }
 
 .nav a:hover {
+  color: var(--bone);
+  text-decoration: none;
+}
+
+/* The current section, marked like the sidebar's active tab. Weight stays the same so the
+   links beside it don't shift. */
+.nav a[aria-current="page"] {
+  border-bottom-color: var(--brass);
   color: var(--bone);
 }
 
