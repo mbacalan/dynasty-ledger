@@ -45,6 +45,8 @@ export function DialogView({ id }: { id: string }) {
   });
   const startedFrom = (data.referencedBy ?? []).filter((r) => r.how === "starts");
   const checkedIn = (data.referencedBy ?? []).filter((r) => r.how === "checks");
+  const hasContext =
+    entry.quests.length > 0 || achievements.length > 0 || startedFrom.length + checkedIn.length > 0;
 
   return (
     <Page
@@ -80,58 +82,63 @@ export function DialogView({ id }: { id: string }) {
           )}
         </dl>
       }
+      aside={
+        hasContext && (
+          <>
+            {entry.quests.length > 0 && (
+              <section className={page.section}>
+                <h2 className={page.sectionTitle}>Quests</h2>
+                <ul className={page.plainList}>
+                  {entry.quests.map((link) => (
+                    <li key={link.id}>
+                      <span className={page.muted}>This conversation {REL_TEXT[link.rel]} </span>
+                      <QuestLink id={link.id} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {achievements.length > 0 && (
+              <section className={page.section}>
+                <h2 className={page.sectionTitle}>Achievements</h2>
+                <ul className={page.plainList}>
+                  {achievements.map(({ achievement, link }) => (
+                    <li key={achievement.id}>
+                      <span className={page.muted}>{ACHIEVEMENT_TEXT[link.link]} </span>
+                      <a href={href.achievements(achievement.id)}>
+                        <AchievementName id={achievement.id} />
+                      </a>{" "}
+                      <a href={href.dialog(id, link.node)} className={page.faint}>
+                        see where
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {(startedFrom.length > 0 || checkedIn.length > 0) && (
+              <section className={page.section}>
+                <h2 className={page.sectionTitle}>Elsewhere in the story</h2>
+                {startedFrom.length > 0 && (
+                  <p className={page.muted}>
+                    Started from{" "}
+                    <Joined items={startedFrom} render={(l) => <ConversationLink link={l} />} />.
+                  </p>
+                )}
+                {checkedIn.length > 0 && (
+                  <p className={page.muted}>
+                    What happens here is checked in{" "}
+                    <Joined items={checkedIn} render={(l) => <ConversationLink link={l} />} />.
+                  </p>
+                )}
+              </section>
+            )}
+          </>
+        )
+      }
     >
-      {entry.quests.length > 0 && (
-        <section className={page.section}>
-          <h2 className={page.sectionTitle}>Quests</h2>
-          <ul className={page.plainList}>
-            {entry.quests.map((link) => (
-              <li key={link.id}>
-                <span className={page.muted}>This conversation {REL_TEXT[link.rel]} </span>
-                <QuestLink id={link.id} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {achievements.length > 0 && (
-        <section className={page.section}>
-          <h2 className={page.sectionTitle}>Achievements</h2>
-          <ul className={page.plainList}>
-            {achievements.map(({ achievement, link }) => (
-              <li key={achievement.id}>
-                <span className={page.muted}>{ACHIEVEMENT_TEXT[link.link]} </span>
-                <a href={href.achievements(achievement.id)}>
-                  <AchievementName id={achievement.id} />
-                </a>{" "}
-                <a href={href.dialog(id, link.node)} className={page.faint}>
-                  see where
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {(startedFrom.length > 0 || checkedIn.length > 0) && (
-        <section className={page.section}>
-          <h2 className={page.sectionTitle}>Elsewhere in the story</h2>
-          {startedFrom.length > 0 && (
-            <p className={page.muted}>
-              Started from{" "}
-              <Joined items={startedFrom} render={(l) => <ConversationLink link={l} />} />.
-            </p>
-          )}
-          {checkedIn.length > 0 && (
-            <p className={page.muted}>
-              What happens here is checked in{" "}
-              <Joined items={checkedIn} render={(l) => <ConversationLink link={l} />} />.
-            </p>
-          )}
-        </section>
-      )}
-
       <Requirements cond={data.req} label="Starts only if" />
       <EffectList effects={data.startFx} label="When it starts:" />
 

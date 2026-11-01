@@ -65,6 +65,8 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
   const seen = !!state;
   const group = atlas.groups.find((g) => g.id === quest.group)?.name;
   const title = quest.title || "Untitled quest";
+  // A quest with no conversations always explains how it starts instead.
+  const hasContext = !!quest.related || !!quest.achievements || quest.dialogs.length === 0;
 
   return (
     <Page
@@ -102,6 +104,80 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
           )}
         </>
       }
+      aside={
+        hasContext && (
+          <>
+            {quest.related && (
+              <section className={page.section}>
+                <h2 className={page.sectionTitle}>Related quests</h2>
+                <ul className={page.plainList}>
+                  {quest.related.map((r) => (
+                    <li key={r.id} title={QUEST_LINK[r.link].hint}>
+                      <span className={page.muted}>{QUEST_LINK[r.link].text} </span>
+                      <QuestLink id={r.id} />
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {quest.achievements && (
+              <section className={page.section}>
+                <h2 className={page.sectionTitle}>Achievements</h2>
+                <ul className={page.plainList}>
+                  {quest.achievements.map((a) => (
+                    <li key={a.id}>
+                      <span className={page.muted}>{ACHIEVEMENT_LINK[a.link]} </span>
+                      <a href={href.achievements(a.id)}>
+                        <AchievementName id={a.id} />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {quest.dialogs.length === 0 &&
+              (quest.drivers ? (
+                <section className={page.section}>
+                  <h2 className={page.sectionTitle}>How it starts</h2>
+                  <p className={page.faint}>
+                    No conversation starts or advances this quest. These do:
+                  </p>
+                  <ul className={page.plainList}>
+                    {quest.drivers.map((d) => (
+                      <li key={`${d.kind}:${d.name}`}>
+                        <span className={page.muted}>{capitalize(d.kind)} </span>“{d.name}”
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ) : (
+                <p className={page.muted}>
+                  No conversation or story event in the game files starts or advances this quest.
+                  It's driven by game systems or map objects that the files don't include.
+                </p>
+              ))}
+          </>
+        )
+      }
+      wide={
+        quest.dialogs.length > 0 && (
+          <>
+            {RELATIONS.map(({ rel, title: sectionTitle, hint }) => {
+              const links = quest.dialogs.filter((d) => d.rel === rel);
+              if (!links.length) return null;
+              return (
+                <section key={rel} className={page.section}>
+                  <h2 className={page.sectionTitle}>{sectionTitle}</h2>
+                  <p className={page.faint}>{hint}</p>
+                  <DialogList entries={links.map((l) => atlas.dialogs[l.id])} />
+                </section>
+              );
+            })}
+          </>
+        )
+      }
     >
       {quest.objectives.length > 0 && (
         <section className={page.section}>
@@ -109,68 +185,6 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
           <QuestObjectives objectives={quest.objectives} />
         </section>
       )}
-
-      {RELATIONS.map(({ rel, title: sectionTitle, hint }) => {
-        const links = quest.dialogs.filter((d) => d.rel === rel);
-        if (!links.length) return null;
-        return (
-          <section key={rel} className={page.section}>
-            <h2 className={page.sectionTitle}>{sectionTitle}</h2>
-            <p className={page.faint}>{hint}</p>
-            <DialogList entries={links.map((l) => atlas.dialogs[l.id])} />
-          </section>
-        );
-      })}
-
-      {quest.related && (
-        <section className={page.section}>
-          <h2 className={page.sectionTitle}>Related quests</h2>
-          <ul className={page.plainList}>
-            {quest.related.map((r) => (
-              <li key={r.id} title={QUEST_LINK[r.link].hint}>
-                <span className={page.muted}>{QUEST_LINK[r.link].text} </span>
-                <QuestLink id={r.id} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {quest.achievements && (
-        <section className={page.section}>
-          <h2 className={page.sectionTitle}>Achievements</h2>
-          <ul className={page.plainList}>
-            {quest.achievements.map((a) => (
-              <li key={a.id}>
-                <span className={page.muted}>{ACHIEVEMENT_LINK[a.link]} </span>
-                <a href={href.achievements(a.id)}>
-                  <AchievementName id={a.id} />
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {quest.dialogs.length === 0 &&
-        (quest.drivers ? (
-          <section className={page.section}>
-            <h2 className={page.sectionTitle}>How it starts</h2>
-            <p className={page.faint}>No conversation starts or advances this quest. These do:</p>
-            <ul className={page.plainList}>
-              {quest.drivers.map((d) => (
-                <li key={`${d.kind}:${d.name}`}>
-                  <span className={page.muted}>{capitalize(d.kind)} </span>“{d.name}”
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : (
-          <p className={page.muted}>
-            No conversation or story event in the game files starts or advances this quest. It's
-            driven by game systems or map objects that the files don't include.
-          </p>
-        ))}
     </Page>
   );
 }

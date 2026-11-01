@@ -12,20 +12,29 @@ interface PageProps {
   context?: ReactNode;
   /** Header content under the heading: lede, facts, notes. */
   intro?: ReactNode;
+  /**
+   * Supporting context (related links, a table of contents). On wide screens it becomes a
+   * sticky column beside the content; otherwise it follows the header.
+   */
+  aside?: ReactNode;
+  /** Data that may use the page's full width (tables), after the main content. */
+  wide?: ReactNode;
   children?: ReactNode;
 }
 
-/** A page's frame: document title, header and content. */
-export function Page({ title, heading = title, context, intro, children }: PageProps) {
+/** A page's frame: document title, header, content, and optional side and wide areas. */
+export function Page({ title, heading = title, context, intro, aside, wide, children }: PageProps) {
   return (
-    <article className={page.article}>
+    <article className={page.article} data-aside={aside ? "" : undefined}>
       <title>{title ? `${title} – ${SITE}` : SITE}</title>
       <header className={page.header}>
         {context && <p className={page.context}>{context}</p>}
         <h1 className={page.title}>{heading}</h1>
         {intro}
       </header>
-      {children}
+      {aside && <aside className={page.aside}>{aside}</aside>}
+      <div className={page.body}>{children}</div>
+      {wide && <div className={page.wide}>{wide}</div>}
     </article>
   );
 }

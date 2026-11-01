@@ -10,8 +10,10 @@
   grid-column: 1 / -1;
 }
 
+/* Pages lay themselves out by the width they get, not the window's (see Page.module.css). */
 .main {
   min-width: 0;
+  container-type: inline-size;
 }
 
 .message {

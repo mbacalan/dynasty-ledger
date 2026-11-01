@@ -162,7 +162,29 @@ function TimelineItem({ entry }: { entry: TimelineEntry }) {
 
 const chapterId = (name: string) => `chapter-${name.toLowerCase().replace(/\s+/g, "-")}`;
 
-/** Splits items into the main-story chapters, with jump links; anything before the prologue leads. */
+/** Jump links to the chapters on show. Routes live in the hash, so they scroll rather than use #anchors. */
+function ChapterNav({ chapters }: { chapters: Journal["chapters"] }) {
+  const jump = (name: string) => {
+    const section = document.getElementById(chapterId(name));
+    if (section) glideTo(section);
+  };
+  return (
+    <nav aria-labelledby="chapter-nav-title">
+      <h2 id="chapter-nav-title" className={page.sectionTitle}>
+        Chapters
+      </h2>
+      <div className={styles.chapterNav}>
+        {chapters.map((c) => (
+          <button key={c.name} type="button" className={page.button} onClick={() => jump(c.name)}>
+            {c.name}
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+/** Splits items into the main-story chapters; anything before the prologue leads. */
 function Chapters<T>({
   items,
   chapterOf,
@@ -176,22 +198,8 @@ function Chapters<T>({
   const at = useGameTime();
   const groups = Map.groupBy(items, chapterOf);
   const shown = chapters.filter((c) => groups.has(c.name));
-  // Routes live in the hash, so jump links scroll instead of using #anchors.
-  const jump = (name: string) => {
-    const section = document.getElementById(chapterId(name));
-    if (section) glideTo(section);
-  };
   return (
     <>
-      {shown.length > 1 && (
-        <nav className={styles.chapterNav} aria-label="Chapters">
-          {shown.map((c) => (
-            <button key={c.name} type="button" className={page.button} onClick={() => jump(c.name)}>
-              {c.name}
-            </button>
-          ))}
-        </nav>
-      )}
       {groups.has(undefined) && children(groups.get(undefined)!)}
       {shown.map((c) => (
         <section key={c.name} id={chapterId(c.name)} className={styles.chapter}>
@@ -399,10 +407,17 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
     (d) => journal.conviction[d] > 0,
   );
 
+  // The chapters the current view has entries in; the jump links list only those.
+  const inView = new Set(
+    byQuest ? journal.quests.map((q) => q.chapter) : timeline.visits.map((v) => v.chapter),
+  );
+  const chapters = journal.chapters.filter((c) => inView.has(c.name));
+
   return (
     <JournalContext value={journal}>
       <Page
         title={`${save.character}'s journal`}
+        aside={chapters.length > 1 && <ChapterNav chapters={chapters} />}
         intro={
           <>
             <p className={styles.intro}>{intro.join(" ")}</p>

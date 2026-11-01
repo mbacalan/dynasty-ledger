@@ -76,24 +76,35 @@
   color: var(--brass);
 }
 
-/* The chapter rule ends in a diamond, like section titles. */
+/* The chapter rule ends in a diamond, like section titles (centred on the 2px rule). */
 .chapterTitle::after {
   content: "";
   position: absolute;
   right: 0;
-  bottom: -4.5px;
-  width: 7px;
-  height: 7px;
+  bottom: -5.5px;
+  width: 9px;
+  height: 9px;
   background: var(--brass-dim);
-  rotate: 45deg;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 
 .chapterNav {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
-  margin-bottom: 0.5rem;
   font-size: var(--step--1);
+}
+
+/* In the side column the jump links stack into a table of contents. */
+@container (min-width: 72rem) {
+  .chapterNav {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .chapterNav > button {
+    text-align: left;
+  }
 }
 
 .visit {

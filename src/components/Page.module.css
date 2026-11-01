@@ -24,6 +24,51 @@
   margin-bottom: 1.75rem;
 }
 
+/* Wide screens: text keeps its readable measure, and the room beside it takes the page's
+   context in a sticky column. Tables in the wide area span both columns. */
+@container (min-width: 72rem) {
+  .article {
+    max-width: 82rem;
+  }
+
+  .article[data-aside] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 19rem;
+    grid-template-areas:
+      "header aside"
+      "body aside"
+      "wide wide";
+    column-gap: 3rem;
+    align-items: start;
+  }
+
+  .article[data-aside] > .header {
+    grid-area: header;
+  }
+
+  .aside {
+    grid-area: aside;
+    position: sticky;
+    top: calc(var(--header-height) + 1.5rem);
+    max-height: calc(100dvh - var(--header-height) - 3rem);
+    overflow: hidden auto;
+    padding-left: 1.5rem;
+    border-left: 1px solid var(--rule);
+  }
+
+  .aside > :first-child {
+    margin-top: 0;
+  }
+
+  .body {
+    grid-area: body;
+  }
+
+  .wide {
+    grid-area: wide;
+  }
+}
+
 .context {
   display: flex;
   flex-wrap: wrap;
@@ -129,16 +174,18 @@
   color: var(--brass);
 }
 
-/* The rule under a section title ends in a small diamond. */
+/* The rule under a section title ends in a small diamond, centred on the 1px rule. Clipped
+   rather than rotated, so its box stays inside the title instead of poking past the edge
+   (which made scrolling containers scroll sideways). */
 .sectionTitle::after {
   content: "";
   position: absolute;
   right: 0;
-  bottom: -4px;
-  width: 7px;
-  height: 7px;
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
   background: var(--brass-dim);
-  rotate: 45deg;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 
 .muted {
