@@ -1,4 +1,4 @@
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
 import { useAtlas } from "../data/atlas.ts";
 import { href, useRoute } from "../routing.ts";
 import { useSave } from "../save/saveStore.ts";
@@ -11,10 +11,33 @@ type Tab = "quests" | "conversations";
 
 export function Sidebar() {
   const route = useRoute();
-  const [tab, setTab] = useState<Tab>(route.view === "dialog" ? "conversations" : "quests");
+  const routeTab: Tab | undefined =
+    route.view === "dialog" ? "conversations" : route.view === "quest" ? "quests" : undefined;
+  const activeId = route.view === "quest" || route.view === "dialog" ? route.id : undefined;
+  const [tab, setTab] = useState<Tab>(routeTab ?? "quests");
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query.trim().toLowerCase());
-  const activeId = route.view === "quest" || route.view === "dialog" ? route.id : undefined;
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Landing on another quest or conversation (e.g. through a link) shows it in the list; a tab
+  // picked by hand stays put until then.
+  const [shownFor, setShownFor] = useState(activeId);
+  if (shownFor !== activeId) {
+    setShownFor(activeId);
+    if (routeTab) setTab(routeTab);
+  }
+
+  useEffect(() => {
+    const list = listRef.current;
+    const item = list?.querySelector("[aria-current=page]");
+    if (!list || !item) return;
+    // Scroll the list only: scrollIntoView would also move the page on narrow screens.
+    const box = list.getBoundingClientRect();
+    const at = item.getBoundingClientRect();
+    if (at.top < box.top || at.bottom > box.bottom) {
+      list.scrollTop += at.top - box.top - box.height / 3;
+    }
+  }, [activeId, tab]);
 
   return (
     <nav className={styles.sidebar} aria-label="Quests and conversations">
@@ -39,6 +62,7 @@ export function Sidebar() {
         aria-label={tab === "quests" ? "Filter quests" : "Filter conversations"}
       />
       <div
+        ref={listRef}
         className={styles.list}
         data-stale={query.trim().toLowerCase() !== deferredQuery || undefined}
       >
