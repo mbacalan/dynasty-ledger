@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useAtlas, useDialogs } from "../data/atlas.ts";
 import {
   buildJournal,
@@ -8,6 +8,7 @@ import {
   type Journal,
   type Milestone,
   type QuestStory,
+  significantOnly,
   type TimelineEntry,
 } from "../journal/buildJournal.ts";
 import { characterIntro, TAGLINE } from "../journal/intro.ts";
@@ -83,6 +84,11 @@ function ConversationItem({ conversation }: { conversation: Conversation }) {
             <ExchangeItem key={i} exchange={x} />
           ))}
         </ol>
+      )}
+      {!!conversation.omitted && (
+        <p className={views.faint}>
+          And {conversation.omitted} other {conversation.omitted === 1 ? "choice" : "choices"}.
+        </p>
       )}
     </div>
   );
@@ -290,6 +296,16 @@ function ExportButton({
   );
 }
 
+const FILTER_KEY = "rt-atlas:journal-significant";
+
+function readFilter(): boolean {
+  try {
+    return localStorage.getItem(FILTER_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
 function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }) {
   const atlas = useAtlas();
   const dialogIds = [
@@ -300,6 +316,20 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
   const dialogs = useDialogs(dialogIds);
   // Walks every event of the playthrough; only redo it when the save or data changes.
   const journal = useMemo(() => buildJournal(save.journal, atlas, dialogs), [save, atlas, dialogs]);
+  const [significant, setSignificantState] = useState(readFilter);
+  const setSignificant = (on: boolean) => {
+    setSignificantState(on);
+    try {
+      localStorage.setItem(FILTER_KEY, on ? "on" : "off");
+    } catch {
+      // Not persisted; fine for this session.
+    }
+  };
+  // By quest already shows only the key choices; the filter is for the timeline.
+  const timeline = useMemo(
+    () => (significant && !byQuest ? significantOnly(journal) : journal),
+    [significant, byQuest, journal],
+  );
   const completed = journal.quests.filter((q) => q.outcome === "completed").length;
   const failed = journal.quests.filter((q) => q.outcome === "failed").length;
   const intro = characterIntro({
@@ -360,7 +390,17 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
             By quest
           </a>
         </nav>
-        <ExportButton journal={journal} character={save.character} intro={intro} />
+        {!byQuest && (
+          <label className={styles.filter}>
+            <input
+              type="checkbox"
+              checked={significant}
+              onChange={(e) => setSignificant(e.target.checked)}
+            />
+            Significant choices only
+          </label>
+        )}
+        <ExportButton journal={timeline} character={save.character} intro={intro} />
       </div>
 
       {byQuest ? (
@@ -368,7 +408,7 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
           <QuestStoryItem key={story.quest.id} story={story} start={journal.start} />
         ))
       ) : (
-        <Timeline journal={journal} />
+        <Timeline journal={timeline} />
       )}
     </article>
   );

@@ -37,6 +37,9 @@ function entry(e: TimelineEntry, journal: Journal, atlas: AtlasIndex, character:
         `### ${atlas.dialogs[e.dialogId]?.name ?? "Conversation"} (${at})`,
         "",
         ...e.exchanges.flatMap((x) => exchange(x, character)),
+        ...(e.omitted
+          ? [`_And ${e.omitted} other ${e.omitted === 1 ? "choice" : "choices"}._`, ""]
+          : []),
       ];
     case "milestone": {
       if (e.objective?.parent) {

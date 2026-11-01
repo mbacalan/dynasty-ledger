@@ -35,6 +35,19 @@
   color: var(--bone);
 }
 
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.4rem;
+  color: var(--bone-dim);
+  cursor: pointer;
+}
+
+.filter input {
+  accent-color: var(--brass);
+}
+
 .conviction {
   display: flex;
   flex-wrap: wrap;

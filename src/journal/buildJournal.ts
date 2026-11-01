@@ -9,6 +9,7 @@ import type {
   QuestEntry,
   SoulDirection,
 } from "../shared/schema.ts";
+import { isSignificantNode } from "../shared/significance.ts";
 
 export interface Exchange {
   t: number;
@@ -22,6 +23,8 @@ export interface Conversation {
   t: number;
   dialogId: string;
   exchanges: Exchange[];
+  /** Choices left out by `significantOnly`. */
+  omitted?: number;
 }
 
 export interface Milestone {
@@ -225,4 +228,25 @@ export function buildJournal(
     choices,
     conversations: conversationCount,
   };
+}
+
+/**
+ * The timeline with only significant choices: those with conviction, checks, effects that matter
+ * or that the game remembers. Conversations left without any drop out; quest steps, party changes
+ * and companion counters all stay.
+ */
+export function significantOnly(journal: Journal): Journal {
+  const visits = journal.visits
+    .map((visit) => ({
+      ...visit,
+      entries: visit.entries.flatMap((entry): TimelineEntry[] => {
+        if (entry.kind !== "conversation") return [entry];
+        const exchanges = entry.exchanges.filter((x) => isSignificantNode(x.answer));
+        if (!exchanges.length) return [];
+        const omitted = entry.exchanges.length - exchanges.length;
+        return [{ ...entry, exchanges, ...(omitted && { omitted }) }];
+      }),
+    }))
+    .filter((visit) => visit.entries.length > 0);
+  return { ...journal, visits };
 }
