@@ -1,6 +1,7 @@
 import type { DialogNode, Effect, EffectKind } from "./schema.ts";
 
-/** Effects with consequences; "story" and "other" are scripted plumbing. */
+/** Effects with consequences; "story" and "other" are scripted plumbing. "How to read this"
+ * (components/Legend.tsx) describes this rule in words: keep the two in step. */
 const SIGNIFICANT_KINDS = new Set<EffectKind>([
   "achievement",
   "soul",

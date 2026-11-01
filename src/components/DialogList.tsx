@@ -18,7 +18,7 @@ function DialogRow({ entry }: { entry: DialogEntry }) {
       )}
       {entry.significant > 0 && (
         <span className={styles.significant}>
-          <Tag title="Options with consequences: conviction, checks, counters, quests">
+          <Tag title="Lines and options with consequences. “How to read this” at the top explains which.">
             {entry.significant} significant
           </Tag>
         </span>

@@ -1,7 +1,6 @@
 import { useAtlas } from "../data/atlas.ts";
 import { href } from "../routing.ts";
 import { useSave } from "../save/saveStore.ts";
-import { Legend } from "./Legend.tsx";
 import { Page } from "./Page.tsx";
 import page from "./Page.module.css";
 import styles from "./HomeView.module.css";
@@ -75,10 +74,6 @@ export function HomeView() {
           </p>
         </section>
       )}
-
-      <section className={page.section}>
-        <Legend />
-      </section>
 
       <p className={page.faint}>
         {atlas.quests.length} quests, {Object.keys(atlas.dialogs).length} conversations. Data built{" "}

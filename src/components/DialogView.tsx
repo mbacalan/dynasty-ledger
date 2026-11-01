@@ -7,7 +7,6 @@ import { Spoiler } from "../spoilers/Spoiler.tsx";
 import { AchievementName } from "./AchievementName.tsx";
 import { EffectList, Requirements } from "./Annotations.tsx";
 import { DialogTree } from "./DialogTree.tsx";
-import { Legend } from "./Legend.tsx";
 import { ConversationLink, Joined, QuestLink } from "./Links.tsx";
 import { Page } from "./Page.tsx";
 import page from "./Page.module.css";
@@ -151,7 +150,6 @@ export function DialogView({ id }: { id: string }) {
         >
           Collapse all
         </button>
-        <Legend />
       </div>
 
       <DialogTree

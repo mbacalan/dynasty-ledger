@@ -1,36 +1,89 @@
-.legend {
-  margin-left: auto;
+.trigger {
+  padding: 0.3rem 0.4rem;
+  border: 0;
+  background: none;
+  color: var(--bone-dim);
+  cursor: pointer;
+}
+
+.trigger:hover {
+  color: var(--bone);
+}
+
+/* A native popover: the browser centres it in the top layer, so only size and look are set. */
+.panel {
+  width: min(46rem, calc(100vw - 2rem));
+  max-height: min(85dvh, 50rem);
+  padding: 1rem 1.25rem 1.25rem;
+  border: 1px solid var(--brass-dim);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--bone);
+}
+
+.panel::backdrop {
+  background: color-mix(in srgb, var(--void) 65%, transparent);
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.title {
+  font-size: var(--step-2);
+  font-weight: 500;
+  color: var(--brass);
+}
+
+.groupTitle {
+  margin: 1.1rem 0 0.6rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--step-0);
+  font-weight: 500;
   color: var(--bone-dim);
 }
 
-.legend summary {
-  padding: 0.2rem 0;
+.entries {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
 }
 
-.legend dl {
+.entries > div {
   display: grid;
-  gap: 0.6rem;
-  max-width: 44rem;
-  margin: 0.75rem 0 0;
-  padding: 0.85rem 1rem;
-  border: 1px solid var(--rule);
-  background: var(--panel);
-}
-
-.legend dl > div {
-  display: grid;
-  grid-template-columns: minmax(10rem, 16rem) 1fr;
+  grid-template-columns: minmax(9rem, 15rem) 1fr;
   gap: 1rem;
   align-items: baseline;
 }
 
-.legend dt {
+.entries dt {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 0.3rem;
 }
 
-.legend dd {
+.entries dd {
   margin: 0;
   font-size: var(--step--1);
+  color: var(--bone-dim);
+}
+
+/* A sample of the spoiler blur, kept readable. */
+.blurred {
+  padding: 0 0.2rem;
+  border-radius: var(--radius);
+  background: var(--spoiler-bg);
+  filter: blur(1.5px);
+}
+
+@media (max-width: 560px) {
+  .entries > div {
+    grid-template-columns: 1fr;
+    gap: 0.3rem;
+  }
 }

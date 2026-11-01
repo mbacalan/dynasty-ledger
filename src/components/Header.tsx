@@ -4,6 +4,7 @@ import { parseSaveFile } from "../save/parseSave.ts";
 import { useSave } from "../save/saveStore.ts";
 import { useSpoilers } from "../spoilers/spoilerStore.ts";
 import styles from "./Header.module.css";
+import { Legend } from "./Legend.tsx";
 
 function formatPlaytime(t: string): string {
   const m = /^(?:(\d+)\.)?(\d+):(\d+)/.exec(t);
@@ -94,6 +95,7 @@ export function Header() {
       </nav>
       <SaveControls />
       <SpoilerToggle />
+      <Legend />
     </header>
   );
 }
