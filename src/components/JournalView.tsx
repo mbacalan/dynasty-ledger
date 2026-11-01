@@ -16,11 +16,13 @@ import { characterIntro, TAGLINE } from "../journal/intro.ts";
 import { journalMarkdown } from "../journal/markdown.ts";
 import { gameDays, gameTime } from "../journal/time.ts";
 import { href } from "../routing.ts";
+import { glideTo } from "../scroll.ts";
 import type { FactState, SaveState } from "../save/parseSave.ts";
 import { useSave } from "../save/saveStore.ts";
 import type { AnswerNode, SoulDirection } from "../shared/schema.ts";
 import { isSignificantEffect, isSignificantNode } from "../shared/significance.ts";
 import { EffectList, SoulSeal, StatusMark, Tag } from "./Annotations.tsx";
+import { BackToTop } from "./BackToTop.tsx";
 import { GameText } from "./GameText.tsx";
 import styles from "./Journal.module.css";
 import views from "./Views.module.css";
@@ -160,8 +162,10 @@ function Chapters<T>({
   const groups = Map.groupBy(items, chapterOf);
   const shown = journal.chapters.filter((c) => groups.has(c.name));
   // Routes live in the hash, so jump links scroll instead of using #anchors.
-  const jump = (name: string) =>
-    document.getElementById(chapterId(name))?.scrollIntoView({ block: "start" });
+  const jump = (name: string) => {
+    const section = document.getElementById(chapterId(name));
+    if (section) glideTo(section);
+  };
   return (
     <>
       {shown.length > 1 && (
@@ -467,6 +471,7 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
       ) : (
         <Timeline journal={timeline} />
       )}
+      <BackToTop />
     </article>
   );
 }
