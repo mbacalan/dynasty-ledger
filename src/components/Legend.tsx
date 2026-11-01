@@ -1,5 +1,5 @@
 import { SoulSeal, Tag } from "./Annotations.tsx";
-import styles from "./Views.module.css";
+import styles from "./Legend.module.css";
 
 export function Legend() {
   return (

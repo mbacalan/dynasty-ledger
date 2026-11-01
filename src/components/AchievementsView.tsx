@@ -8,7 +8,8 @@ import type { AchievementEntry, AchievementLink } from "../shared/schema.ts";
 import { Spoiler } from "../spoilers/Spoiler.tsx";
 import { StatusMark, Tag } from "./Annotations.tsx";
 import { QuestLink } from "./Links.tsx";
-import styles from "./Views.module.css";
+import page from "./Page.module.css";
+import styles from "./AchievementsView.module.css";
 
 const LINK_TEXT: Record<AchievementLink, string> = {
   unlocks: "Unlocked in",
@@ -60,11 +61,11 @@ function AchievementRow({
           <Spoiler seen={seen}>{achievement.name}</Spoiler>
           {achievement.hidden && <Tag title="Steam hides this one until it's earned">hidden</Tag>}
         </p>
-        <p className={styles.muted}>
+        <p className={page.muted}>
           <Spoiler seen={seen}>{achievement.description}</Spoiler>
         </p>
         {achievement.target > 0 && save && (
-          <p className={styles.faint}>
+          <p className={page.faint}>
             {progress?.counter ?? 0} of {achievement.target}
           </p>
         )}
@@ -72,7 +73,7 @@ function AchievementRow({
           <ul className={styles.achievementLinks}>
             {achievement.quests.map((q) => (
               <li key={q.id}>
-                <span className={styles.muted} title={QUEST_LINK_HINT[q.link]}>
+                <span className={page.muted} title={QUEST_LINK_HINT[q.link]}>
                   {QUEST_LINK_TEXT[q.link]}
                 </span>{" "}
                 <QuestLink id={q.id} />
@@ -80,7 +81,7 @@ function AchievementRow({
             ))}
             {achievement.dialogs.map((d) => (
               <li key={d.id}>
-                <span className={styles.muted} title={LINK_HINT[d.link]}>
+                <span className={page.muted} title={LINK_HINT[d.link]}>
                   {LINK_TEXT[d.link]}
                 </span>{" "}
                 <a href={href.dialog(d.id, d.node)}>
@@ -90,7 +91,7 @@ function AchievementRow({
             ))}
           </ul>
         ) : (
-          <p className={styles.faint}>Not tied to any conversation or quest.</p>
+          <p className={page.faint}>Not tied to any conversation or quest.</p>
         )}
       </div>
     </li>
@@ -113,17 +114,17 @@ export function AchievementsView() {
   const inProgress = progress.filter((p) => !p?.unlocked && p?.counter).length;
 
   return (
-    <article className={styles.article}>
+    <article className={page.article}>
       <title>Achievements – Rogue Trader Atlas</title>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Achievements</h1>
-        <p className={styles.lede}>
+      <header className={page.header}>
+        <h1 className={page.title}>Achievements</h1>
+        <p className={page.lede}>
           All {atlas.achievements.length} Steam achievements, with the conversations that lead to
           them. Hidden ones stay blurred until you earn them, as on Steam.
         </p>
         {save ? (
           <>
-            <dl className={styles.facts}>
+            <dl className={page.facts}>
               <div>
                 <dt>Earned</dt>
                 <dd>
@@ -135,17 +136,17 @@ export function AchievementsView() {
                 <dd>{inProgress}</dd>
               </div>
             </dl>
-            <p className={styles.faint}>
+            <p className={page.faint}>
               From the loaded save. Your Steam account may also count unlocks from other
               playthroughs.
             </p>
           </>
         ) : (
-          <p className={styles.muted}>Load a save to see which ones you've earned.</p>
+          <p className={page.muted}>Load a save to see which ones you've earned.</p>
         )}
       </header>
 
-      <label className={styles.filter}>
+      <label className={page.filter}>
         <input
           type="checkbox"
           checked={onlyConversations}
@@ -155,8 +156,8 @@ export function AchievementsView() {
       </label>
 
       {[...groups].map(([group, achievements]) => (
-        <section key={group} className={styles.section}>
-          <h2 className={styles.sectionTitle}>{group}</h2>
+        <section key={group} className={page.section}>
+          <h2 className={page.sectionTitle}>{group}</h2>
           <ol className={styles.achievements}>
             {achievements.map((a) => (
               <AchievementRow key={a.id} achievement={a} focused={a.id === focus} />

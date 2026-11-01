@@ -2,7 +2,8 @@ import { useAtlas } from "../data/atlas.ts";
 import { href } from "../routing.ts";
 import { useSave } from "../save/saveStore.ts";
 import { Legend } from "./Legend.tsx";
-import styles from "./Views.module.css";
+import page from "./Page.module.css";
+import styles from "./HomeView.module.css";
 
 const SAVE_FOLDER = String.raw`%USERPROFILE%\AppData\LocalLow\Owlcat Games\Warhammer 40000 Rogue Trader\Saved Games`;
 
@@ -13,11 +14,11 @@ export function HomeView() {
   const count = (s: string) => questStates.filter((q) => q === s).length;
 
   return (
-    <article className={styles.article}>
+    <article className={page.article}>
       <title>Rogue Trader Atlas</title>
-      <header className={styles.header}>
-        <h1 className={styles.title}>The Dynasty's Ledger</h1>
-        <p className={styles.lede}>
+      <header className={page.header}>
+        <h1 className={page.title}>The Dynasty's Ledger</h1>
+        <p className={page.lede}>
           Every quest and conversation in Rogue Trader {atlas.gameVersion}, with the choices that
           shift your conviction, sway companions or change how a quest ends. Pick a quest or
           conversation on the left.
@@ -25,9 +26,9 @@ export function HomeView() {
       </header>
 
       {save ? (
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>{save.character}'s progress</h2>
-          <dl className={styles.facts}>
+        <section className={page.section}>
+          <h2 className={page.sectionTitle}>{save.character}'s progress</h2>
+          <dl className={page.facts}>
             <div>
               <dt>Quests completed</dt>
               <dd>{count("Completed")}</dd>
@@ -55,31 +56,31 @@ export function HomeView() {
               </dd>
             </div>
           </dl>
-          <p className={styles.muted}>
+          <p className={page.muted}>
             Read the <a href={href.journal()}>journal</a> to see every conversation, choice and
             quest step in the order it happened. Companion and story counters are listed under{" "}
             <a href={href.flags()}>Companions &amp; counters</a>.
           </p>
         </section>
       ) : (
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Load a save to see your path</h2>
-          <p className={styles.muted}>
+        <section className={page.section}>
+          <h2 className={page.sectionTitle}>Load a save to see your path</h2>
+          <p className={page.muted}>
             Use “Load save” at the top and pick a <code>.zks</code> file. It's read in your browser
             and never uploaded. Saves live in:
           </p>
           <p className={styles.folder}>{SAVE_FOLDER}</p>
-          <p className={styles.muted}>
+          <p className={page.muted}>
             Until a save is loaded, every quest and line counts as unseen and stays blurred.
           </p>
         </section>
       )}
 
-      <section className={styles.section}>
+      <section className={page.section}>
         <Legend />
       </section>
 
-      <p className={styles.faint}>
+      <p className={page.faint}>
         {atlas.quests.length} quests, {Object.keys(atlas.dialogs).length} conversations. Data built{" "}
         {new Date(atlas.builtAt).toLocaleString()} from your game files.
       </p>

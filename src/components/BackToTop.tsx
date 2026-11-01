@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { glideTo } from "../scroll.ts";
-import styles from "./Views.module.css";
+import styles from "./BackToTop.module.css";
 
 function subscribe(onChange: () => void) {
   addEventListener("scroll", onChange, { passive: true });

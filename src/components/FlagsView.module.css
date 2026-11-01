@@ -1,0 +1,96 @@
+.flagList {
+  list-style: none;
+  max-width: 48rem;
+  padding: 0;
+}
+
+.flagList > li {
+  border-bottom: 1px solid var(--rule);
+  scroll-margin-top: 30vh;
+}
+
+.flagList > li[data-focus] {
+  background: rgb(200 162 90 / 0.12);
+}
+
+.flagSummary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  list-style: none;
+  cursor: pointer;
+}
+
+.flagSummary::-webkit-details-marker {
+  display: none;
+}
+
+.flagSummary::before {
+  content: "▸";
+  margin-right: -0.5rem;
+  color: var(--brass-dim);
+}
+
+details[open] > .flagSummary::before {
+  content: "▾";
+}
+
+/* The name is plain text once unblurred, so it needs its own box to push the rest right. */
+.flagName {
+  margin-right: auto;
+}
+
+.flagTests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: baseline;
+}
+
+.flagSummary > .flagTests {
+  justify-content: flex-end;
+}
+
+.flagTest {
+  padding: 0 0.4rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  font-size: var(--step--1);
+  font-variant-numeric: tabular-nums;
+  color: var(--bone-dim);
+}
+
+.flagTest[data-met="true"] {
+  border-color: var(--brass);
+  color: var(--brass);
+}
+
+.flagTest[data-met="false"] {
+  border-style: dashed;
+  color: var(--bone-faint);
+}
+
+.flagGroup > summary {
+  margin: 0.75rem 0 0.25rem;
+  font-size: var(--step--1);
+  color: var(--bone-faint);
+  cursor: pointer;
+}
+
+.flagGroup > summary:hover {
+  color: var(--bone-dim);
+}
+
+.flagValue {
+  color: var(--brass);
+  font-variant-numeric: tabular-nums;
+}
+
+.flagLinks {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0 0 0.65rem 1.1rem;
+  font-size: var(--step--1);
+  color: var(--bone-dim);
+}

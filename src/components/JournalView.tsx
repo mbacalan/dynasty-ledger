@@ -24,8 +24,8 @@ import { isSignificantEffect, isSignificantNode } from "../shared/significance.t
 import { EffectList, SoulSeal, StatusMark, Tag } from "./Annotations.tsx";
 import { BackToTop } from "./BackToTop.tsx";
 import { GameText } from "./GameText.tsx";
-import styles from "./Journal.module.css";
-import views from "./Views.module.css";
+import page from "./Page.module.css";
+import styles from "./JournalView.module.css";
 
 const JournalContext = createContext<Journal | null>(null);
 
@@ -103,7 +103,7 @@ function ConversationItem({ conversation }: { conversation: Conversation }) {
         </ol>
       )}
       {!!conversation.omitted && (
-        <p className={views.faint}>
+        <p className={page.faint}>
           And {conversation.omitted} other {conversation.omitted === 1 ? "choice" : "choices"}.
         </p>
       )}
@@ -271,7 +271,7 @@ function QuestStoryItem({ story }: { story: QuestStory }) {
         <StatusMark state={state} />
         <a href={href.quest(story.quest.id)}>{story.quest.title}</a>
       </h3>
-      <p className={views.faint}>
+      <p className={page.faint}>
         {story.started !== undefined && `Started ${at(story.started)}`}
         {story.ended !== undefined && story.outcome
           ? `, ${story.outcome} ${at(story.ended)}`
@@ -323,7 +323,7 @@ function QuestStoryItem({ story }: { story: QuestStory }) {
             ))}
           </ol>
           {choices.length > key.length && (
-            <p className={views.faint}>
+            <p className={page.faint}>
               And {choices.length - key.length} other choices in these conversations.
             </p>
           )}
@@ -410,17 +410,17 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
 
   return (
     <JournalContext value={journal}>
-      <article className={views.article}>
+      <article className={page.article}>
         <title>{`${save.character}'s journal – Rogue Trader Atlas`}</title>
-        <header className={views.header}>
-          <h1 className={views.title}>{save.character}'s journal</h1>
+        <header className={page.header}>
+          <h1 className={page.title}>{save.character}'s journal</h1>
           <p className={styles.intro}>{intro.join(" ")}</p>
           <p className={styles.tagline}>{TAGLINE}</p>
-          <p className={views.faint}>
+          <p className={page.faint}>
             The playthrough in the order it happened, across {gameDays(journal.start, journal.end)}{" "}
             days of game time, taken from the save's own event log.
           </p>
-          <dl className={views.facts}>
+          <dl className={page.facts}>
             <div>
               <dt>Conversations</dt>
               <dd>{journal.conversations}</dd>
@@ -440,7 +440,7 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
           </dl>
           {convictions.length > 0 && (
             <p className={styles.conviction}>
-              <span className={views.faint}>Conviction from your choices</span>
+              <span className={page.faint}>Conviction from your choices</span>
               {convictions.map((d) => (
                 <SoulSeal key={d} shift={{ dir: d, value: journal.conviction[d] }} />
               ))}
@@ -448,7 +448,7 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
           )}
         </header>
 
-        <div className={views.toolbar}>
+        <div className={page.toolbar}>
           <nav className={styles.modes} aria-label="Journal views">
             <a href={href.journal()} aria-current={byQuest ? undefined : "page"}>
               Timeline
@@ -491,11 +491,11 @@ export function JournalView({ mode }: { mode?: string }) {
   const { save } = useSave();
   if (!save?.journal.length) {
     return (
-      <article className={views.article}>
+      <article className={page.article}>
         <title>Journal – Rogue Trader Atlas</title>
-        <header className={views.header}>
-          <h1 className={views.title}>Journal</h1>
-          <p className={views.lede}>
+        <header className={page.header}>
+          <h1 className={page.title}>Journal</h1>
+          <p className={page.lede}>
             {save
               ? "This save was loaded before the journal existed, or carries no event history. Load it again to build the journal."
               : "Load a save to read the journal of that playthrough: every conversation, choice and quest step, in the order it happened."}

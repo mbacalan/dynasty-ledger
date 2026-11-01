@@ -9,7 +9,8 @@ import { EffectList, Requirements } from "./Annotations.tsx";
 import { DialogTree } from "./DialogTree.tsx";
 import { Legend } from "./Legend.tsx";
 import { ConversationLink, Joined, QuestLink } from "./Links.tsx";
-import styles from "./Views.module.css";
+import page from "./Page.module.css";
+import styles from "./DialogView.module.css";
 
 const ACHIEVEMENT_TEXT = {
   unlocks: "Unlocks",
@@ -46,17 +47,17 @@ export function DialogView({ id }: { id: string }) {
   const checkedIn = (data.referencedBy ?? []).filter((r) => r.how === "checks");
 
   return (
-    <article className={styles.article}>
+    <article className={page.article}>
       <title>{`${entry.name} – Rogue Trader Atlas`}</title>
-      <header className={styles.header}>
-        <p className={styles.context}>
+      <header className={page.header}>
+        <p className={page.context}>
           {category}
           {folder && <span className={styles.path}>{folder}</span>}
         </p>
-        <h1 className={styles.title}>
+        <h1 className={page.title}>
           <Spoiler seen={!!save?.dialogs.has(id)}>{entry.name}</Spoiler>
         </h1>
-        <dl className={styles.facts}>
+        <dl className={page.facts}>
           {entry.speakers.length > 0 && (
             <div>
               <dt>Speakers</dt>
@@ -81,12 +82,12 @@ export function DialogView({ id }: { id: string }) {
       </header>
 
       {entry.quests.length > 0 && (
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Quests</h2>
-          <ul className={styles.plainList}>
+        <section className={page.section}>
+          <h2 className={page.sectionTitle}>Quests</h2>
+          <ul className={page.plainList}>
             {entry.quests.map((link) => (
               <li key={link.id}>
-                <span className={styles.muted}>This conversation {REL_TEXT[link.rel]} </span>
+                <span className={page.muted}>This conversation {REL_TEXT[link.rel]} </span>
                 <QuestLink id={link.id} />
               </li>
             ))}
@@ -95,16 +96,16 @@ export function DialogView({ id }: { id: string }) {
       )}
 
       {achievements.length > 0 && (
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Achievements</h2>
-          <ul className={styles.plainList}>
+        <section className={page.section}>
+          <h2 className={page.sectionTitle}>Achievements</h2>
+          <ul className={page.plainList}>
             {achievements.map(({ achievement, link }) => (
               <li key={achievement.id}>
-                <span className={styles.muted}>{ACHIEVEMENT_TEXT[link.link]} </span>
+                <span className={page.muted}>{ACHIEVEMENT_TEXT[link.link]} </span>
                 <a href={href.achievements(achievement.id)}>
                   <AchievementName id={achievement.id} />
                 </a>{" "}
-                <a href={href.dialog(id, link.node)} className={styles.faint}>
+                <a href={href.dialog(id, link.node)} className={page.faint}>
                   see where
                 </a>
               </li>
@@ -114,16 +115,16 @@ export function DialogView({ id }: { id: string }) {
       )}
 
       {(startedFrom.length > 0 || checkedIn.length > 0) && (
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Elsewhere in the story</h2>
+        <section className={page.section}>
+          <h2 className={page.sectionTitle}>Elsewhere in the story</h2>
           {startedFrom.length > 0 && (
-            <p className={styles.muted}>
+            <p className={page.muted}>
               Started from{" "}
               <Joined items={startedFrom} render={(l) => <ConversationLink link={l} />} />.
             </p>
           )}
           {checkedIn.length > 0 && (
-            <p className={styles.muted}>
+            <p className={page.muted}>
               What happens here is checked in{" "}
               <Joined items={checkedIn} render={(l) => <ConversationLink link={l} />} />.
             </p>
@@ -134,7 +135,7 @@ export function DialogView({ id }: { id: string }) {
       <Requirements cond={data.req} label="Starts only if" />
       <EffectList effects={data.startFx} label="When it starts:" />
 
-      <div className={styles.toolbar}>
+      <div className={page.toolbar}>
         <button
           type="button"
           onClick={() => setExpansion((e) => ({ open: true, version: e.version + 1 }))}

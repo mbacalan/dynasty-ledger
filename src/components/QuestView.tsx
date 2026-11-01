@@ -11,11 +11,12 @@ import type {
 import { Spoiler } from "../spoilers/Spoiler.tsx";
 import { AchievementName } from "./AchievementName.tsx";
 import { StatusMark, Tag } from "./Annotations.tsx";
-import { DialogRow } from "./DialogRow.tsx";
+import { DialogList } from "./DialogList.tsx";
 import { GameText } from "./GameText.tsx";
 import { QuestLink } from "./Links.tsx";
 import { QuestObjectives } from "./QuestObjectives.tsx";
-import styles from "./Views.module.css";
+import page from "./Page.module.css";
+import styles from "./Quest.module.css";
 
 const RELATIONS: Array<{ rel: QuestRelation; title: string; hint: string }> = [
   {
@@ -65,14 +66,14 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
   const title = quest.title || "Untitled quest";
 
   return (
-    <article className={styles.article}>
+    <article className={page.article}>
       <title>{`${title} – Rogue Trader Atlas`}</title>
-      <header className={styles.header}>
-        <p className={styles.context}>
+      <header className={page.header}>
+        <p className={page.context}>
           {group}
           <Tag>{quest.type === "Normal" ? "Quest" : quest.type}</Tag>
         </p>
-        <h1 className={styles.title}>
+        <h1 className={page.title}>
           <StatusMark state={state} /> <Spoiler seen={seen}>{title}</Spoiler>
         </h1>
         {quest.place && (
@@ -82,22 +83,22 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
           </p>
         )}
         {quest.description && (
-          <p className={styles.lede}>
+          <p className={page.lede}>
             <Spoiler seen={seen}>
               <GameText text={quest.description} />
             </Spoiler>
           </p>
         )}
         {state === "Completed" && quest.completion && (
-          <p className={styles.lede}>
+          <p className={page.lede}>
             <GameText text={quest.completion} />
           </p>
         )}
       </header>
 
       {quest.objectives.length > 0 && (
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Objectives</h2>
+        <section className={page.section}>
+          <h2 className={page.sectionTitle}>Objectives</h2>
           <QuestObjectives objectives={quest.objectives} />
         </section>
       )}
@@ -106,25 +107,21 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
         const links = quest.dialogs.filter((d) => d.rel === rel);
         if (!links.length) return null;
         return (
-          <section key={rel} className={styles.section}>
-            <h2 className={styles.sectionTitle}>{sectionTitle}</h2>
-            <p className={styles.faint}>{hint}</p>
-            <ul className={styles.dialogList}>
-              {links.map((l) => (
-                <DialogRow key={l.id} entry={atlas.dialogs[l.id]} />
-              ))}
-            </ul>
+          <section key={rel} className={page.section}>
+            <h2 className={page.sectionTitle}>{sectionTitle}</h2>
+            <p className={page.faint}>{hint}</p>
+            <DialogList entries={links.map((l) => atlas.dialogs[l.id])} />
           </section>
         );
       })}
 
       {quest.related && (
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Related quests</h2>
-          <ul className={styles.plainList}>
+        <section className={page.section}>
+          <h2 className={page.sectionTitle}>Related quests</h2>
+          <ul className={page.plainList}>
             {quest.related.map((r) => (
               <li key={r.id} title={QUEST_LINK[r.link].hint}>
-                <span className={styles.muted}>{QUEST_LINK[r.link].text} </span>
+                <span className={page.muted}>{QUEST_LINK[r.link].text} </span>
                 <QuestLink id={r.id} />
               </li>
             ))}
@@ -133,12 +130,12 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
       )}
 
       {quest.achievements && (
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Achievements</h2>
-          <ul className={styles.plainList}>
+        <section className={page.section}>
+          <h2 className={page.sectionTitle}>Achievements</h2>
+          <ul className={page.plainList}>
             {quest.achievements.map((a) => (
               <li key={a.id}>
-                <span className={styles.muted}>{ACHIEVEMENT_LINK[a.link]} </span>
+                <span className={page.muted}>{ACHIEVEMENT_LINK[a.link]} </span>
                 <a href={href.achievements(a.id)}>
                   <AchievementName id={a.id} />
                 </a>
@@ -150,19 +147,19 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
 
       {quest.dialogs.length === 0 &&
         (quest.drivers ? (
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>How it starts</h2>
-            <p className={styles.faint}>No conversation starts or advances this quest. These do:</p>
-            <ul className={styles.plainList}>
+          <section className={page.section}>
+            <h2 className={page.sectionTitle}>How it starts</h2>
+            <p className={page.faint}>No conversation starts or advances this quest. These do:</p>
+            <ul className={page.plainList}>
               {quest.drivers.map((d) => (
                 <li key={`${d.kind}:${d.name}`}>
-                  <span className={styles.muted}>{capitalize(d.kind)} </span>“{d.name}”
+                  <span className={page.muted}>{capitalize(d.kind)} </span>“{d.name}”
                 </li>
               ))}
             </ul>
           </section>
         ) : (
-          <p className={styles.muted}>
+          <p className={page.muted}>
             No conversation or story event in the game files starts or advances this quest. It's
             driven by game systems or map objects that the files don't include.
           </p>

@@ -1,0 +1,136 @@
+/* Layout and text classes shared by every page. */
+.article {
+  max-width: 64rem;
+  padding: 2rem clamp(1rem, 4vw, 3rem) 6rem;
+}
+
+.header {
+  max-width: 70ch;
+  margin-bottom: 1.75rem;
+}
+
+.context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  color: var(--bone-dim);
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0.25rem 0 0.75rem;
+  font-family: var(--font-display);
+  font-size: var(--step-4);
+  font-weight: 500;
+  line-height: 1.05;
+  color: var(--bone);
+}
+
+.title > [role="img"] {
+  width: 1rem;
+  height: 1rem;
+  translate: 0 -0.2rem;
+}
+
+.lede {
+  font-family: var(--font-text);
+  font-size: var(--step-1);
+  line-height: 1.6;
+  color: var(--bone-dim);
+}
+
+.lede + .lede {
+  margin-top: 0.6rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+  margin: 1rem 0 0;
+}
+
+.facts dt {
+  font-size: var(--step--1);
+  color: var(--bone-faint);
+}
+
+.facts dd {
+  margin: 0;
+  font-size: var(--step-1);
+  color: var(--bone);
+}
+
+.section {
+  margin-top: 2rem;
+}
+
+.sectionTitle {
+  margin-bottom: 0.5rem;
+  font-size: var(--step-2);
+  font-weight: 500;
+  color: var(--brass);
+}
+
+summary.sectionTitle {
+  cursor: pointer;
+}
+
+.muted {
+  color: var(--bone-dim);
+}
+
+.faint {
+  font-size: var(--step--1);
+  color: var(--bone-faint);
+}
+
+.muted + .muted {
+  margin-top: 0.5rem;
+}
+
+.plainList {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 1.5rem 0 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.toolbar > button {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: var(--panel);
+  color: var(--bone-dim);
+  cursor: pointer;
+}
+
+.toolbar > button:hover {
+  border-color: var(--brass-dim);
+  color: var(--bone);
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--bone-dim);
+  cursor: pointer;
+}
+
+.filter input {
+  accent-color: var(--brass);
+}

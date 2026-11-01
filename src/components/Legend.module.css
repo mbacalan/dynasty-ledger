@@ -1,0 +1,37 @@
+.legend {
+  margin-left: auto;
+  color: var(--bone-dim);
+}
+
+.legend summary {
+  cursor: pointer;
+  padding: 0.2rem 0;
+}
+
+.legend dl {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 44rem;
+  margin: 0.75rem 0 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--rule);
+  background: var(--panel);
+}
+
+.legend dl > div {
+  display: grid;
+  grid-template-columns: minmax(10rem, 16rem) 1fr;
+  gap: 1rem;
+  align-items: baseline;
+}
+
+.legend dt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.legend dd {
+  margin: 0;
+  font-size: var(--step--1);
+}

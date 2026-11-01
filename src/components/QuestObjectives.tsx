@@ -6,7 +6,8 @@ import { Spoiler } from "../spoilers/Spoiler.tsx";
 import { StatusMark, Tag } from "./Annotations.tsx";
 import { GameText } from "./GameText.tsx";
 import { ConversationLink, Joined } from "./Links.tsx";
-import styles from "./Views.module.css";
+import page from "./Page.module.css";
+import styles from "./Quest.module.css";
 
 const OBJECTIVE_CHANGE: Record<ObjectiveChange, string> = {
   given: "Given in",
@@ -21,7 +22,7 @@ function ObjectiveLinks({ objective }: { objective: ObjectiveEntry }) {
     .filter((c) => c.links.length > 0);
   if (!changes.length) return null;
   return changes.map(({ set, links }) => (
-    <p key={set} className={styles.faint}>
+    <p key={set} className={styles.meta}>
       {OBJECTIVE_CHANGE[set]} <Joined items={links} render={(l) => <ConversationLink link={l} />} />
     </p>
   ));
@@ -89,7 +90,7 @@ function ObjectiveDetails({ objective: o, seen }: { objective: ObjectiveEntry; s
   return (
     <>
       {o.title && o.description && (
-        <p className={styles.muted}>
+        <p className={page.muted}>
           <Spoiler seen={seen}>
             <GameText text={o.description} />
           </Spoiler>
@@ -102,7 +103,7 @@ function ObjectiveDetails({ objective: o, seen }: { objective: ObjectiveEntry; s
         </p>
       )}
       <ObjectiveLinks objective={o} />
-      {givenAt && <p className={styles.faint}>Given at {givenAt} game time</p>}
+      {givenAt && <p className={styles.meta}>Given at {givenAt} game time</p>}
     </>
   );
 }

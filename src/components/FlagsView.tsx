@@ -8,7 +8,8 @@ import type { FlagEntry, FlagTest } from "../shared/schema.ts";
 import { Spoiler } from "../spoilers/Spoiler.tsx";
 import { AchievementName } from "./AchievementName.tsx";
 import { ConversationLink, Joined } from "./Links.tsx";
-import styles from "./Views.module.css";
+import page from "./Page.module.css";
+import styles from "./FlagsView.module.css";
 
 /** Tests shown in a collapsed row; the rest are one click away. */
 const SUMMARY_TESTS = 3;
@@ -57,7 +58,7 @@ function FlagRow({ flag, focused }: { flag: FlagEntry; focused: boolean }) {
                 <TestChip key={i} flag={flag} test={t} />
               ))}
               {tests.length > SUMMARY_TESTS && (
-                <span className={styles.faint}>+{tests.length - SUMMARY_TESTS}</span>
+                <span className={page.faint}>+{tests.length - SUMMARY_TESTS}</span>
               )}
             </span>
           )}
@@ -120,8 +121,8 @@ function CompanionSection({ name, flags }: { name: string; flags: FlagEntry[] })
   const named = flags.filter((f) => f.companion === name);
   const used = flags.filter((f) => f.companionByUse === name);
   return (
-    <section className={styles.section}>
-      <h2 className={styles.sectionTitle}>{name}</h2>
+    <section className={page.section}>
+      <h2 className={page.sectionTitle}>{name}</h2>
       {named.length > 0 && <FlagList flags={named} />}
       {used.length > 0 && (
         <details
@@ -152,17 +153,17 @@ export function FlagsView() {
   const focusIsOther = others.some((f) => f.id === focus);
 
   return (
-    <article className={styles.article}>
+    <article className={page.article}>
       <title>Companions &amp; counters – Rogue Trader Atlas</title>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Companions &amp; counters</h1>
-        <p className={styles.lede}>
+      <header className={page.header}>
+        <h1 className={page.title}>Companions &amp; counters</h1>
+        <p className={page.lede}>
           Rogue Trader has no approval meter. Companion relationships, romances and many story
           outcomes are tracked by hidden counters that conversations raise, lower or set. Each
           counter lists the values the game tests it for. A counter sits under a companion when its
           name says so, or when only that companion's conversations use it.
         </p>
-        <p className={styles.muted}>
+        <p className={page.muted}>
           {save
             ? "Tests your save meets are in brass; dashed ones it doesn't meet yet."
             : "Load a save to see current values and which tests they meet."}
@@ -173,9 +174,9 @@ export function FlagsView() {
         <CompanionSection key={name} name={name} flags={flags} />
       ))}
 
-      <section className={styles.section}>
+      <section className={page.section}>
         <details open={focusIsOther || undefined}>
-          <summary className={styles.sectionTitle}>Other story counters ({others.length})</summary>
+          <summary className={page.sectionTitle}>Other story counters ({others.length})</summary>
           <FlagList flags={others} />
         </details>
       </section>
