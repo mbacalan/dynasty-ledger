@@ -11,8 +11,15 @@ function readStored(): SpoilerMode {
   }
 }
 
-export function SpoilerProvider({ children }: { children: ReactNode }) {
-  const [mode, setModeState] = useState(readStored);
+/** `initial` replaces the stored mode for this session without being persisted. */
+export function SpoilerProvider({
+  initial,
+  children,
+}: {
+  initial?: SpoilerMode;
+  children: ReactNode;
+}) {
+  const [mode, setModeState] = useState(() => initial ?? readStored());
   const setMode = (next: SpoilerMode) => {
     setModeState(next);
     try {

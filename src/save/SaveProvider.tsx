@@ -13,8 +13,9 @@ function readStored(): SaveState | null {
   }
 }
 
-export function SaveProvider({ children }: { children: ReactNode }) {
-  const [save, setSaveState] = useState(readStored);
+/** `initial` replaces the stored save for this session without being persisted. */
+export function SaveProvider({ initial, children }: { initial?: SaveState; children: ReactNode }) {
+  const [save, setSaveState] = useState(() => initial ?? readStored());
 
   const setSave = (next: SaveState | null) => {
     setSaveState(next);

@@ -10,6 +10,7 @@ import { JournalView } from "./components/JournalView.tsx";
 import { QuestView } from "./components/QuestView.tsx";
 import { Sidebar } from "./components/Sidebar.tsx";
 import { useAtlas } from "./data/atlas.ts";
+import type { InitialState } from "./dev/urlState.ts";
 import { href, useRoute } from "./routing.ts";
 import { SaveProvider } from "./save/SaveProvider.tsx";
 import { SpoilerProvider } from "./spoilers/SpoilerProvider.tsx";
@@ -82,10 +83,10 @@ function Main() {
   );
 }
 
-export default function App() {
+export default function App({ initial }: { initial?: InitialState }) {
   return (
-    <SpoilerProvider>
-      <SaveProvider>
+    <SpoilerProvider initial={initial?.spoilers}>
+      <SaveProvider initial={initial?.save}>
         <div className={styles.shell}>
           <Header />
           <ErrorBoundary fallback={(e) => <DataError error={e} />}>
