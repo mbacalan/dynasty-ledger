@@ -16,12 +16,21 @@
   --combat: #c46b4e;
   --honour: #b8a6e0;
   --picked: #c8a25a;
-  --spoiler-bg: rgb(200 162 90 / 0.08);
+
+  /* Brass washes over the dark surfaces: resting, highlighted, emphasised. */
+  --brass-wash: color-mix(in srgb, var(--brass) 8%, transparent);
+  --brass-tint: color-mix(in srgb, var(--brass) 14%, transparent);
+  --brass-glow: color-mix(in srgb, var(--brass) 30%, transparent);
+  --spoiler-bg: var(--brass-wash);
+
+  --radius: 3px;
 
   --font-display: "Grenze Gotisch", "Iowan Old Style", Georgia, serif;
   --font-text: "Alegreya", "Iowan Old Style", Georgia, serif;
   --font-ui: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
 
+  /* Micro labels only: the journal-style serials and uppercase labels on quest pages. */
+  --step--2: 0.75rem;
   --step--1: 0.875rem;
   --step-0: 1rem;
   --step-1: 1.125rem;
@@ -53,12 +62,8 @@ body {
   background: var(--void);
 }
 
-h1,
-h2,
-h3,
-p,
-ul,
-ol {
+/* Zero specificity, so layout rules such as a page's block spacing can set these margins. */
+:where(h1, h2, h3, p, ul, ol) {
   margin: 0;
 }
 
@@ -83,7 +88,28 @@ button {
 }
 
 ::selection {
-  background: rgb(200 162 90 / 0.35);
+  background: var(--brass-glow);
+}
+
+/* One disclosure marker everywhere: a brass chevron that turns down when open. */
+summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::before {
+  content: "▸";
+  display: inline-block;
+  width: 1em;
+  color: var(--brass-dim);
+}
+
+details[open] > summary::before {
+  content: "▾";
 }
 
 @media (prefers-reduced-motion: reduce) {

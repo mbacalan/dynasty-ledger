@@ -35,13 +35,15 @@
   display: inline-block;
   padding: 0 0.4em;
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--radius);
   font-size: var(--step--1);
   color: var(--bone-dim);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.tag[data-tone="check"] {
+.tag[data-tone="check"],
+.tag[data-tone="met"] {
   border-color: var(--brass-dim);
   color: var(--brass);
 }
@@ -54,6 +56,15 @@
 .tag[data-tone="achievement"] {
   border-color: color-mix(in srgb, var(--honour) 50%, transparent);
   color: var(--honour);
+}
+
+.tag[data-tone="met"] {
+  border-color: var(--brass);
+}
+
+.tag[data-tone="unmet"] {
+  border-style: dashed;
+  color: var(--bone-faint);
 }
 
 .tag[data-tone="picked"] {
@@ -139,10 +150,6 @@
 
 .minor {
   color: var(--bone-faint);
-}
-
-.minor summary {
-  cursor: pointer;
 }
 
 .minor[open] {

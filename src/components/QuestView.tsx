@@ -14,6 +14,7 @@ import { StatusMark, Tag } from "./Annotations.tsx";
 import { DialogList } from "./DialogList.tsx";
 import { GameText } from "./GameText.tsx";
 import { QuestLink } from "./Links.tsx";
+import { Page } from "./Page.tsx";
 import { QuestObjectives } from "./QuestObjectives.tsx";
 import page from "./Page.module.css";
 import styles from "./Quest.module.css";
@@ -66,36 +67,42 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
   const title = quest.title || "Untitled quest";
 
   return (
-    <article className={page.article}>
-      <title>{`${title} – Rogue Trader Atlas`}</title>
-      <header className={page.header}>
-        <p className={page.context}>
+    <Page
+      title={title}
+      context={
+        <>
           {group}
           <Tag>{quest.type === "Normal" ? "Quest" : quest.type}</Tag>
-        </p>
-        <h1 className={page.title}>
+        </>
+      }
+      heading={
+        <>
           <StatusMark state={state} /> <Spoiler seen={seen}>{title}</Spoiler>
-        </h1>
-        {quest.place && (
-          <p className={styles.documented}>
-            <span className={styles.label}>First documented at</span>
-            <Spoiler seen={seen}>{quest.place}</Spoiler>
-          </p>
-        )}
-        {quest.description && (
-          <p className={page.lede}>
-            <Spoiler seen={seen}>
-              <GameText text={quest.description} />
-            </Spoiler>
-          </p>
-        )}
-        {state === "Completed" && quest.completion && (
-          <p className={page.lede}>
-            <GameText text={quest.completion} />
-          </p>
-        )}
-      </header>
-
+        </>
+      }
+      intro={
+        <>
+          {quest.place && (
+            <p className={styles.documented}>
+              <span className={styles.label}>First documented at</span>
+              <Spoiler seen={seen}>{quest.place}</Spoiler>
+            </p>
+          )}
+          {quest.description && (
+            <p className={page.lede}>
+              <Spoiler seen={seen}>
+                <GameText text={quest.description} />
+              </Spoiler>
+            </p>
+          )}
+          {state === "Completed" && quest.completion && (
+            <p className={page.lede}>
+              <GameText text={quest.completion} />
+            </p>
+          )}
+        </>
+      }
+    >
       {quest.objectives.length > 0 && (
         <section className={page.section}>
           <h2 className={page.sectionTitle}>Objectives</h2>
@@ -164,6 +171,6 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
             driven by game systems or map objects that the files don't include.
           </p>
         ))}
-    </article>
+    </Page>
   );
 }

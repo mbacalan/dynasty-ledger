@@ -7,7 +7,9 @@ import { useScrollIntoView } from "../scroll.ts";
 import type { FlagEntry, FlagTest } from "../shared/schema.ts";
 import { Spoiler } from "../spoilers/Spoiler.tsx";
 import { AchievementName } from "./AchievementName.tsx";
+import { Tag } from "./Annotations.tsx";
 import { ConversationLink, Joined } from "./Links.tsx";
+import { Page } from "./Page.tsx";
 import page from "./Page.module.css";
 import styles from "./FlagsView.module.css";
 
@@ -22,7 +24,7 @@ function TestChip({ flag, test, link }: { flag: FlagEntry; test: FlagTest; link?
   const verdict =
     met === undefined ? "" : met ? ". Your save meets it." : ". Your save doesn't meet it.";
   return (
-    <span className={styles.flagTest} data-met={met} title={times + verdict}>
+    <Tag tone={met === undefined ? undefined : met ? "met" : "unmet"} title={times + verdict}>
       {test.kind !== "versus" ? (
         flagTestText(test)
       ) : (
@@ -35,7 +37,7 @@ function TestChip({ flag, test, link }: { flag: FlagEntry; test: FlagTest; link?
           )}
         </>
       )}
-    </span>
+    </Tag>
   );
 }
 
@@ -46,7 +48,13 @@ function FlagRow({ flag, focused }: { flag: FlagEntry; focused: boolean }) {
   const checked = perConversation(flag.checkedIn);
   const tests = flag.tests ?? [];
   return (
-    <li id={`flag-${flag.id}`} data-focus={focused || undefined}>
+    <li
+      id={`flag-${flag.id}`}
+      className={page.linked}
+      data-focus={focused || undefined}
+      aria-current={focused ? "location" : undefined}
+    >
+      {focused && <span className={page.linkedTag}>Linked counter</span>}
       <details open={focused || undefined}>
         <summary className={styles.flagSummary}>
           <span className={styles.flagName}>
@@ -153,23 +161,24 @@ export function FlagsView() {
   const focusIsOther = others.some((f) => f.id === focus);
 
   return (
-    <article className={page.article}>
-      <title>Companions &amp; counters – Rogue Trader Atlas</title>
-      <header className={page.header}>
-        <h1 className={page.title}>Companions &amp; counters</h1>
-        <p className={page.lede}>
-          Rogue Trader has no approval meter. Companion relationships, romances and many story
-          outcomes are tracked by hidden counters that conversations raise, lower or set. Each
-          counter lists the values the game tests it for. A counter sits under a companion when its
-          name says so, or when only that companion's conversations use it.
-        </p>
-        <p className={page.muted}>
-          {save
-            ? "Tests your save meets are in brass; dashed ones it doesn't meet yet."
-            : "Load a save to see current values and which tests they meet."}
-        </p>
-      </header>
-
+    <Page
+      title="Companions & counters"
+      intro={
+        <>
+          <p className={page.lede}>
+            Rogue Trader has no approval meter. Companion relationships, romances and many story
+            outcomes are tracked by hidden counters that conversations raise, lower or set. Each
+            counter lists the values the game tests it for. A counter sits under a companion when
+            its name says so, or when only that companion's conversations use it.
+          </p>
+          <p className={page.muted}>
+            {save
+              ? "Tests your save meets are in brass; dashed ones it doesn't meet yet."
+              : "Load a save to see current values and which tests they meet."}
+          </p>
+        </>
+      }
+    >
       {companions.map((name) => (
         <CompanionSection key={name} name={name} flags={flags} />
       ))}
@@ -180,6 +189,6 @@ export function FlagsView() {
           <FlagList flags={others} />
         </details>
       </section>
-    </article>
+    </Page>
   );
 }

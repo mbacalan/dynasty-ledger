@@ -2,6 +2,7 @@ import { useAtlas } from "../data/atlas.ts";
 import { href } from "../routing.ts";
 import { useSave } from "../save/saveStore.ts";
 import { Legend } from "./Legend.tsx";
+import { Page } from "./Page.tsx";
 import page from "./Page.module.css";
 import styles from "./HomeView.module.css";
 
@@ -14,17 +15,16 @@ export function HomeView() {
   const count = (s: string) => questStates.filter((q) => q === s).length;
 
   return (
-    <article className={page.article}>
-      <title>Rogue Trader Atlas</title>
-      <header className={page.header}>
-        <h1 className={page.title}>The Dynasty's Ledger</h1>
+    <Page
+      heading="The Dynasty's Ledger"
+      intro={
         <p className={page.lede}>
           Every quest and conversation in Rogue Trader {atlas.gameVersion}, with the choices that
           shift your conviction, sway companions or change how a quest ends. Pick a quest or
           conversation on the left.
         </p>
-      </header>
-
+      }
+    >
       {save ? (
         <section className={page.section}>
           <h2 className={page.sectionTitle}>{save.character}'s progress</h2>
@@ -84,6 +84,6 @@ export function HomeView() {
         {atlas.quests.length} quests, {Object.keys(atlas.dialogs).length} conversations. Data built{" "}
         {new Date(atlas.builtAt).toLocaleString()} from your game files.
       </p>
-    </article>
+    </Page>
   );
 }

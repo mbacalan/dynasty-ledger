@@ -9,8 +9,8 @@
   height: 2.75rem;
   padding: 0;
   border: 1px solid var(--brass-dim);
-  border-radius: 3px;
-  background: rgb(31 48 45 / 0.92);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
   color: var(--brass);
   cursor: pointer;
   animation: appear 0.15s ease-out;

@@ -2,7 +2,7 @@
   --rail: var(--brass-dim);
   --indent: 1.15rem;
   font-family: var(--font-text);
-  font-size: 1.075rem;
+  font-size: var(--step-1);
   line-height: 1.55;
 }
 
@@ -33,36 +33,6 @@
 
 .anchor {
   scroll-margin-top: 30vh;
-}
-
-/* The node a link points at: framed and tagged so it can't be mistaken for "Your choice". */
-.step[data-focus] {
-  position: relative;
-  margin: 1rem 0 0.5rem;
-  outline: 1px solid var(--brass);
-  outline-offset: 0.35rem;
-  background: rgb(200 162 90 / 0.09);
-  animation: arrive 1.2s ease-out 2;
-}
-
-@keyframes arrive {
-  from {
-    box-shadow: 0 0 0 0.35rem rgb(200 162 90 / 0.5);
-  }
-  to {
-    box-shadow: 0 0 0 1.4rem rgb(200 162 90 / 0);
-  }
-}
-
-.focusLabel {
-  position: absolute;
-  top: -1.15rem;
-  left: 0.4rem;
-  padding: 0 0.4rem;
-  border-radius: 2px;
-  background: var(--brass);
-  font: 600 var(--step--1) / 1.4 var(--font-ui);
-  color: var(--void);
 }
 
 .line {
@@ -116,7 +86,7 @@
   height: 0.9rem;
   padding: 0;
   border: 1px solid var(--rail);
-  border-radius: 2px;
+  border-radius: var(--radius);
   background: var(--void);
   cursor: pointer;
 }
@@ -126,7 +96,7 @@
   display: grid;
   place-items: center;
   height: 100%;
-  font: 600 0.75rem/1 var(--font-ui);
+  font: 600 var(--step--2) / 1 var(--font-ui);
   color: var(--brass);
 }
 
@@ -153,7 +123,7 @@
 }
 
 .answer[data-picked] {
-  background: linear-gradient(90deg, rgb(200 162 90 / 0.14), transparent 75%);
+  background: linear-gradient(90deg, var(--brass-tint), transparent 75%);
   box-shadow: inset 2px 0 0 var(--picked);
 }
 
@@ -202,13 +172,9 @@
   color: var(--brass-dim);
 }
 
-.remembered > summary {
-  list-style: none;
-  cursor: pointer;
-}
-
-.remembered > summary::-webkit-details-marker {
-  display: none;
+/* The "Remembered later" tag is the toggle; it needs no marker. */
+.remembered > summary::before {
+  content: none;
 }
 
 .remembered[open] {

@@ -8,6 +8,7 @@ import type { AchievementEntry, AchievementLink } from "../shared/schema.ts";
 import { Spoiler } from "../spoilers/Spoiler.tsx";
 import { StatusMark, Tag } from "./Annotations.tsx";
 import { QuestLink } from "./Links.tsx";
+import { Page } from "./Page.tsx";
 import page from "./Page.module.css";
 import styles from "./AchievementsView.module.css";
 
@@ -54,7 +55,13 @@ function AchievementRow({
   const seen = !achievement.hidden || earned;
 
   return (
-    <li id={`achievement-${achievement.id}`} data-focus={focused || undefined}>
+    <li
+      id={`achievement-${achievement.id}`}
+      className={page.linked}
+      data-focus={focused || undefined}
+      aria-current={focused ? "location" : undefined}
+    >
+      {focused && <span className={page.linkedTag}>Linked achievement</span>}
       <StatusMark state={save ? state : undefined} />
       <div>
         <p className={styles.achievementName}>
@@ -114,38 +121,39 @@ export function AchievementsView() {
   const inProgress = progress.filter((p) => !p?.unlocked && p?.counter).length;
 
   return (
-    <article className={page.article}>
-      <title>Achievements – Rogue Trader Atlas</title>
-      <header className={page.header}>
-        <h1 className={page.title}>Achievements</h1>
-        <p className={page.lede}>
-          All {atlas.achievements.length} Steam achievements, with the conversations that lead to
-          them. Hidden ones stay blurred until you earn them, as on Steam.
-        </p>
-        {save ? (
-          <>
-            <dl className={page.facts}>
-              <div>
-                <dt>Earned</dt>
-                <dd>
-                  {earned} of {atlas.achievements.length}
-                </dd>
-              </div>
-              <div>
-                <dt>In progress</dt>
-                <dd>{inProgress}</dd>
-              </div>
-            </dl>
-            <p className={page.faint}>
-              From the loaded save. Your Steam account may also count unlocks from other
-              playthroughs.
-            </p>
-          </>
-        ) : (
-          <p className={page.muted}>Load a save to see which ones you've earned.</p>
-        )}
-      </header>
-
+    <Page
+      title="Achievements"
+      intro={
+        <>
+          <p className={page.lede}>
+            All {atlas.achievements.length} Steam achievements, with the conversations that lead to
+            them. Hidden ones stay blurred until you earn them, as on Steam.
+          </p>
+          {save ? (
+            <>
+              <dl className={page.facts}>
+                <div>
+                  <dt>Earned</dt>
+                  <dd>
+                    {earned} of {atlas.achievements.length}
+                  </dd>
+                </div>
+                <div>
+                  <dt>In progress</dt>
+                  <dd>{inProgress}</dd>
+                </div>
+              </dl>
+              <p className={page.faint}>
+                From the loaded save. Your Steam account may also count unlocks from other
+                playthroughs.
+              </p>
+            </>
+          ) : (
+            <p className={page.muted}>Load a save to see which ones you've earned.</p>
+          )}
+        </>
+      }
+    >
       <label className={page.filter}>
         <input
           type="checkbox"
@@ -165,6 +173,6 @@ export function AchievementsView() {
           </ol>
         </section>
       ))}
-    </article>
+    </Page>
   );
 }

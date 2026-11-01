@@ -33,7 +33,7 @@
   margin: 0.75rem;
   padding: 0.4rem 0.6rem;
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--radius);
   background: var(--void);
   color: var(--bone);
   font: inherit;
@@ -62,7 +62,6 @@
 
 .groupTitle {
   display: flex;
-  justify-content: space-between;
   gap: 0.5rem;
   padding: 0.75rem 0.85rem 0.3rem;
   font-size: var(--step--1);
@@ -70,11 +69,12 @@
   color: var(--brass);
 }
 
-summary.groupTitle {
-  cursor: pointer;
+summary.groupTitle::before {
+  margin-right: -0.25rem;
 }
 
 .count {
+  margin-left: auto;
   color: var(--bone-faint);
   font-weight: 400;
   font-variant-numeric: tabular-nums;

@@ -49,13 +49,15 @@ export function SoulSeal({ shift, required }: { shift: SoulShift; required?: boo
   );
 }
 
+type TagTone = "picked" | "check" | "remembered" | "achievement" | "met" | "unmet";
+
 export function Tag({
   children,
   tone,
   title,
 }: {
   children: ReactNode;
-  tone?: string;
+  tone?: TagTone;
   title?: string;
 }) {
   return (

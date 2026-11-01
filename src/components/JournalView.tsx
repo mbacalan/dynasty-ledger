@@ -25,6 +25,7 @@ import { isSignificantEffect, isSignificantNode } from "../shared/significance.t
 import { EffectList, SoulSeal, StatusMark, Tag } from "./Annotations.tsx";
 import { BackToTop } from "./BackToTop.tsx";
 import { GameText } from "./GameText.tsx";
+import { Page } from "./Page.tsx";
 import page from "./Page.module.css";
 import styles from "./JournalView.module.css";
 
@@ -186,7 +187,7 @@ function Chapters<T>({
       {shown.length > 1 && (
         <nav className={styles.chapterNav} aria-label="Chapters">
           {shown.map((c) => (
-            <button key={c.name} type="button" onClick={() => jump(c.name)}>
+            <button key={c.name} type="button" className={page.button} onClick={() => jump(c.name)}>
               {c.name}
             </button>
           ))}
@@ -357,7 +358,7 @@ function ExportButton({
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   return (
-    <button type="button" onClick={download}>
+    <button type="button" className={page.button} onClick={download}>
       Download as Markdown
     </button>
   );
@@ -401,44 +402,46 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
 
   return (
     <JournalContext value={journal}>
-      <article className={page.article}>
-        <title>{`${save.character}'s journal – Rogue Trader Atlas`}</title>
-        <header className={page.header}>
-          <h1 className={page.title}>{save.character}'s journal</h1>
-          <p className={styles.intro}>{intro.join(" ")}</p>
-          <p className={styles.tagline}>{TAGLINE}</p>
-          <p className={page.faint}>
-            The playthrough in the order it happened, across {gameDays(journal.start, journal.end)}{" "}
-            days of game time, taken from the save's own event log.
-          </p>
-          <dl className={page.facts}>
-            <div>
-              <dt>Conversations</dt>
-              <dd>{journal.conversations}</dd>
-            </div>
-            <div>
-              <dt>Choices</dt>
-              <dd>{journal.choices}</dd>
-            </div>
-            <div>
-              <dt>Quests completed</dt>
-              <dd>{completed}</dd>
-            </div>
-            <div>
-              <dt>Failed</dt>
-              <dd>{failed}</dd>
-            </div>
-          </dl>
-          {convictions.length > 0 && (
-            <p className={styles.conviction}>
-              <span className={page.faint}>Conviction from your choices</span>
-              {convictions.map((d) => (
-                <SoulSeal key={d} shift={{ dir: d, value: journal.conviction[d] }} />
-              ))}
+      <Page
+        title={`${save.character}'s journal`}
+        intro={
+          <>
+            <p className={styles.intro}>{intro.join(" ")}</p>
+            <p className={styles.tagline}>{TAGLINE}</p>
+            <p className={page.faint}>
+              The playthrough in the order it happened, across{" "}
+              {gameDays(journal.start, journal.end)} days of game time, taken from the save's own
+              event log.
             </p>
-          )}
-        </header>
-
+            <dl className={page.facts}>
+              <div>
+                <dt>Conversations</dt>
+                <dd>{journal.conversations}</dd>
+              </div>
+              <div>
+                <dt>Choices</dt>
+                <dd>{journal.choices}</dd>
+              </div>
+              <div>
+                <dt>Quests completed</dt>
+                <dd>{completed}</dd>
+              </div>
+              <div>
+                <dt>Failed</dt>
+                <dd>{failed}</dd>
+              </div>
+            </dl>
+            {convictions.length > 0 && (
+              <p className={styles.conviction}>
+                <span className={page.faint}>Conviction from your choices</span>
+                {convictions.map((d) => (
+                  <SoulSeal key={d} shift={{ dir: d, value: journal.conviction[d] }} />
+                ))}
+              </p>
+            )}
+          </>
+        }
+      >
         <div className={page.toolbar}>
           <nav className={styles.modes} aria-label="Journal views">
             <a href={href.journal()} aria-current={byQuest ? undefined : "page"}>
@@ -473,7 +476,7 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
           </Chapters>
         )}
         <BackToTop />
-      </article>
+      </Page>
     </JournalContext>
   );
 }
@@ -482,17 +485,16 @@ export function JournalView({ mode }: { mode?: string }) {
   const { save } = useSave();
   if (!save?.journal.length) {
     return (
-      <article className={page.article}>
-        <title>Journal – Rogue Trader Atlas</title>
-        <header className={page.header}>
-          <h1 className={page.title}>Journal</h1>
+      <Page
+        title="Journal"
+        intro={
           <p className={page.lede}>
             {save
               ? "This save was loaded before the journal existed, or carries no event history. Load it again to build the journal."
               : "Load a save to read the journal of that playthrough: every conversation, choice and quest step, in the order it happened."}
           </p>
-        </header>
-      </article>
+        }
+      />
     );
   }
   return <JournalContent save={save} byQuest={mode === "quests"} />;

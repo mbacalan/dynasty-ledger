@@ -1,6 +1,6 @@
 .hidden {
   cursor: pointer;
-  border-radius: 2px;
+  border-radius: var(--radius);
   background: var(--spoiler-bg);
 }
 

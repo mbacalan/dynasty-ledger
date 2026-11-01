@@ -1,7 +1,22 @@
-/* Layout and text classes shared by every page. */
+/* The Page frame, plus the layout and text classes every page shares. */
 .article {
   max-width: 64rem;
   padding: 2rem clamp(1rem, 4vw, 3rem) 6rem;
+}
+
+/* Even spacing between the blocks of a header or section, and a readable line length for a
+   section's prose (the header caps its own width). Zero specificity, so a block's own margins
+   win. */
+:where(.header) > * + * {
+  margin-top: 0.75rem;
+}
+
+:where(.section) > * + * {
+  margin-top: 0.5rem;
+}
+
+:where(.section) > p {
+  max-width: 70ch;
 }
 
 .header {
@@ -75,10 +90,6 @@
   color: var(--brass);
 }
 
-summary.sectionTitle {
-  cursor: pointer;
-}
-
 .muted {
   color: var(--bone-dim);
 }
@@ -86,10 +97,6 @@ summary.sectionTitle {
 .faint {
   font-size: var(--step--1);
   color: var(--bone-faint);
-}
-
-.muted + .muted {
-  margin-top: 0.5rem;
 }
 
 .plainList {
@@ -109,16 +116,17 @@ summary.sectionTitle {
   border-bottom: 1px solid var(--rule);
 }
 
-.toolbar > button {
-  padding: 0.2rem 0.65rem;
+/* Secondary actions: toolbars, chapter jumps, export. "Load save" in the header is the primary. */
+.button {
+  padding: 0.2em 0.65em;
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: var(--radius);
   background: var(--panel);
   color: var(--bone-dim);
   cursor: pointer;
 }
 
-.toolbar > button:hover {
+.button:hover {
   border-color: var(--brass-dim);
   color: var(--bone);
 }
@@ -133,4 +141,36 @@ summary.sectionTitle {
 
 .filter input {
   accent-color: var(--brass);
+}
+
+/* The target of a deep link: framed, tinted and tagged ("Linked line"), with a pulse on
+   arrival, so it's found at once and can't be mistaken for "Your choice". */
+.linked[data-focus] {
+  position: relative;
+  margin-block: 1rem 0.5rem;
+  outline: 1px solid var(--brass);
+  outline-offset: 0.35rem;
+  background: var(--brass-wash);
+  animation: arrive 1.2s ease-out 2;
+}
+
+.linkedTag {
+  position: absolute;
+  top: -1.15rem;
+  left: 0.4rem;
+  padding: 0 0.4rem;
+  border-radius: var(--radius);
+  background: var(--brass);
+  font: 600 var(--step--1) / 1.4 var(--font-ui);
+  color: var(--void);
+  white-space: nowrap;
+}
+
+@keyframes arrive {
+  from {
+    box-shadow: 0 0 0 0.35rem var(--brass-glow);
+  }
+  to {
+    box-shadow: 0 0 0 1.4rem transparent;
+  }
 }

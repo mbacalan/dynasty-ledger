@@ -13,11 +13,6 @@
   scroll-margin-top: 30vh;
 }
 
-.achievements > li[data-focus] {
-  background: linear-gradient(90deg, rgb(200 162 90 / 0.15), transparent 80%);
-  box-shadow: -0.6rem 0 0 rgb(200 162 90 / 0.15);
-}
-
 .achievementName {
   display: flex;
   flex-wrap: wrap;

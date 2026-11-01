@@ -33,7 +33,7 @@
   position: absolute;
   top: -0.4rem;
   left: calc(var(--corner) + 0.3rem);
-  font-size: 0.68rem;
+  font-size: var(--step--2);
   line-height: 1;
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
@@ -45,24 +45,14 @@
   gap: 0.6rem;
   align-items: baseline;
   padding: 0.4rem 0.65rem;
-  border-top: 1px solid rgb(200 162 90 / 0.2);
-  background: linear-gradient(
-    90deg,
-    rgb(200 162 90 / 0.11),
-    rgb(200 162 90 / 0.03) 70%,
-    transparent
-  );
+  border-top: 1px solid var(--brass-tint);
+  background: linear-gradient(90deg, var(--brass-tint), transparent);
   font-weight: 500;
   color: var(--bone);
 }
 
 .objective[data-focus] > .objectiveHead {
-  background: linear-gradient(
-    90deg,
-    rgb(200 162 90 / 0.26),
-    rgb(200 162 90 / 0.06) 70%,
-    transparent
-  );
+  background: linear-gradient(90deg, var(--brass-glow), transparent);
 }
 
 .objectiveText {
@@ -109,7 +99,7 @@
 }
 
 .label {
-  font-size: 0.72rem;
+  font-size: var(--step--2);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--bone-faint);
@@ -148,8 +138,12 @@
   height: 0.55rem;
 }
 
-.notes > li[data-focus] {
-  background: linear-gradient(90deg, rgb(200 162 90 / 0.15), transparent 80%);
+/* The objective's own brackets are its frame; the linked tag sits on the top edge, clear of the
+   serial. */
+.objective > .objectiveTag {
+  top: -0.65rem;
+  right: calc(var(--corner) + 0.3rem);
+  left: auto;
 }
 
 .documented {
@@ -167,7 +161,6 @@
   margin-bottom: 0.75rem;
   font-size: var(--step--1);
   color: var(--bone-faint);
-  cursor: pointer;
 }
 
 .hiddenSteps > summary:hover {

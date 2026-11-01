@@ -15,6 +15,7 @@ import type {
 import { Spoiler } from "../spoilers/Spoiler.tsx";
 import { EffectList, Requirements, SoulSeal, Tag } from "./Annotations.tsx";
 import styles from "./DialogTree.module.css";
+import page from "./Page.module.css";
 import { GameText } from "./GameText.tsx";
 import { ConversationLink, Joined } from "./Links.tsx";
 import { perConversation } from "../data/links.ts";
@@ -222,12 +223,12 @@ function NodeStep({ node, seen }: { node: DialogNode; seen: boolean }) {
   return (
     <div
       id={`node-${node.id}`}
-      className={styles.step}
+      className={`${styles.step} ${page.linked}`}
       data-kind={node.kind}
       data-focus={focused || undefined}
       aria-current={focused ? "location" : undefined}
     >
-      {focused && <span className={styles.focusLabel}>{FOCUS_LABEL[node.kind]}</span>}
+      {focused && <span className={page.linkedTag}>{FOCUS_LABEL[node.kind]}</span>}
       {content}
     </div>
   );

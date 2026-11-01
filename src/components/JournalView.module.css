@@ -25,7 +25,7 @@
 .modes a {
   padding: 0.2rem 0.65rem;
   border: 1px solid transparent;
-  border-radius: 3px;
+  border-radius: var(--radius);
   color: var(--bone-dim);
 }
 
@@ -78,22 +78,7 @@
   flex-wrap: wrap;
   gap: 0.35rem;
   margin-bottom: 0.5rem;
-}
-
-.chapterNav button {
-  padding: 0.1rem 0.6rem;
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  background: none;
-  font: inherit;
   font-size: var(--step--1);
-  color: var(--bone-dim);
-  cursor: pointer;
-}
-
-.chapterNav button:hover {
-  border-color: var(--brass-dim);
-  color: var(--bone);
 }
 
 .visit {

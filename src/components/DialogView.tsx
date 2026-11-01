@@ -9,6 +9,7 @@ import { EffectList, Requirements } from "./Annotations.tsx";
 import { DialogTree } from "./DialogTree.tsx";
 import { Legend } from "./Legend.tsx";
 import { ConversationLink, Joined, QuestLink } from "./Links.tsx";
+import { Page } from "./Page.tsx";
 import page from "./Page.module.css";
 import styles from "./DialogView.module.css";
 
@@ -47,16 +48,16 @@ export function DialogView({ id }: { id: string }) {
   const checkedIn = (data.referencedBy ?? []).filter((r) => r.how === "checks");
 
   return (
-    <article className={page.article}>
-      <title>{`${entry.name} – Rogue Trader Atlas`}</title>
-      <header className={page.header}>
-        <p className={page.context}>
+    <Page
+      title={entry.name}
+      context={
+        <>
           {category}
           {folder && <span className={styles.path}>{folder}</span>}
-        </p>
-        <h1 className={page.title}>
-          <Spoiler seen={!!save?.dialogs.has(id)}>{entry.name}</Spoiler>
-        </h1>
+        </>
+      }
+      heading={<Spoiler seen={!!save?.dialogs.has(id)}>{entry.name}</Spoiler>}
+      intro={
         <dl className={page.facts}>
           {entry.speakers.length > 0 && (
             <div>
@@ -79,8 +80,8 @@ export function DialogView({ id }: { id: string }) {
             </div>
           )}
         </dl>
-      </header>
-
+      }
+    >
       {entry.quests.length > 0 && (
         <section className={page.section}>
           <h2 className={page.sectionTitle}>Quests</h2>
@@ -138,12 +139,14 @@ export function DialogView({ id }: { id: string }) {
       <div className={page.toolbar}>
         <button
           type="button"
+          className={page.button}
           onClick={() => setExpansion((e) => ({ open: true, version: e.version + 1 }))}
         >
           Expand all
         </button>
         <button
           type="button"
+          className={page.button}
           onClick={() => setExpansion((e) => ({ open: false, version: e.version + 1 }))}
         >
           Collapse all
@@ -160,6 +163,6 @@ export function DialogView({ id }: { id: string }) {
       />
 
       <EffectList effects={data.finishFx} label="When it ends:" />
-    </article>
+    </Page>
   );
 }

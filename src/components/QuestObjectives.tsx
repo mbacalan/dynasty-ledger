@@ -113,7 +113,13 @@ function Note({ objective: o }: { objective: ObjectiveEntry }) {
   const progress = save?.objectives.get(o.id);
   const focused = useFocus() === o.id;
   return (
-    <li id={`objective-${o.id}`} data-focus={focused || undefined}>
+    <li
+      id={`objective-${o.id}`}
+      className={page.linked}
+      data-focus={focused || undefined}
+      aria-current={focused ? "location" : undefined}
+    >
+      {focused && <span className={page.linkedTag}>Linked addendum</span>}
       <StatusMark state={progress?.state} />
       <div className={styles.objectiveBody}>
         <p className={styles.objectiveText}>
@@ -137,7 +143,15 @@ function Step({ objective: o, only, serial, notes }: StepProps) {
   const progress = save?.objectives.get(o.id);
   const seen = !!progress;
   return (
-    <li id={`objective-${o.id}`} className={styles.objective} data-focus={focused || undefined}>
+    <li
+      id={`objective-${o.id}`}
+      className={styles.objective}
+      data-focus={focused || undefined}
+      aria-current={focused ? "location" : undefined}
+    >
+      {focused && (
+        <span className={`${page.linkedTag} ${styles.objectiveTag}`}>Linked objective</span>
+      )}
       {serial && (
         <span className={styles.serial} aria-hidden="true">
           {`//*${String(serial).padStart(3, "0")}--`}
