@@ -1,8 +1,12 @@
 /* One grid for the whole list; rows take its columns (subgrid), so names, speakers and each
-   badge line up down the list whatever a row holds. */
+   badge line up down the list whatever a row holds. Columns fit their longest entry and the
+   table only as wide as that, so on wide pages it stays together on the left instead of
+   spreading names, speakers and badges across the page. */
 .list {
   display: grid;
-  grid-template-columns: minmax(12rem, 1fr) minmax(8rem, 1fr) auto auto;
+  grid-template-columns: minmax(12rem, max-content) minmax(8rem, max-content) auto auto;
+  width: fit-content;
+  max-width: 100%;
   column-gap: 0.4rem;
   list-style: none;
   padding: 0;
