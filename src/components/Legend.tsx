@@ -36,7 +36,7 @@ export function Legend() {
         popover="auto"
         role="dialog"
         aria-labelledby={`${id}-title`}
-        className={styles.panel}
+        className={`${styles.panel} ${page.bracketed}`}
       >
         <div className={styles.head}>
           <h2 id={`${id}-title`} className={styles.title}>

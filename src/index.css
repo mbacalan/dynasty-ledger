@@ -24,6 +24,10 @@
   --spoiler-bg: var(--brass-wash);
 
   --radius: 3px;
+  /* Cut corners (45°) on buttons, chips and panels, as on the game's UI. Browsers without
+     corner-shape fall back to the small rounding. */
+  --cut: var(--radius);
+  --cut-small: var(--radius);
 
   --font-display: "Grenze Gotisch", "Iowan Old Style", Georgia, serif;
   --font-text: "Alegreya", "Iowan Old Style", Georgia, serif;
@@ -44,7 +48,18 @@
   font-size: 112.5%;
   line-height: 1.45;
   color: var(--bone);
-  background: var(--void);
+  /* A worn screen: faint grain, and edges that darken. Fixed, so it stays put like glass. */
+  background-color: var(--void);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.91 0 0 0 0 0.88 0 0 0 0 0.8 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E"),
+    radial-gradient(
+      ellipse 140% 110% at 50% 20%,
+      transparent 55%,
+      color-mix(in srgb, var(--void) 45%, black)
+    );
+  background-attachment: fixed;
+  scrollbar-color: var(--brass-dim) var(--void);
+  scrollbar-width: thin;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -56,10 +71,17 @@
   box-sizing: border-box;
 }
 
+@supports (corner-shape: bevel) {
+  :root {
+    --cut: 6px;
+    --cut-small: 4px;
+  }
+}
+
+/* No background of its own, so the page's grain and vignette show through. */
 body {
   margin: 0;
   min-height: 100dvh;
-  background: var(--void);
 }
 
 /* Zero specificity, so layout rules such as a page's block spacing can set these margins. */

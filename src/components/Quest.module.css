@@ -13,16 +13,6 @@
   --corner: 0.7rem;
   position: relative;
   padding: 0.45rem 0.45rem 0.75rem;
-  background:
-    linear-gradient(var(--bracket) 0 0) top left / var(--corner) 1px,
-    linear-gradient(var(--bracket) 0 0) top left / 1px var(--corner),
-    linear-gradient(var(--bracket) 0 0) top right / var(--corner) 1px,
-    linear-gradient(var(--bracket) 0 0) top right / 1px var(--corner),
-    linear-gradient(var(--bracket) 0 0) bottom left / var(--corner) 1px,
-    linear-gradient(var(--bracket) 0 0) bottom left / 1px var(--corner),
-    linear-gradient(var(--bracket) 0 0) bottom right / var(--corner) 1px,
-    linear-gradient(var(--bracket) 0 0) bottom right / 1px var(--corner);
-  background-repeat: no-repeat;
 }
 
 .objective[data-focus] {

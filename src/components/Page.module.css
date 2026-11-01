@@ -61,11 +61,45 @@
   margin-top: 0.6rem;
 }
 
+/* Corner brackets, as on the in-game journal's entries. Elements vary them with --bracket
+   (colour) and --corner (arm length). Longhands, so a background colour set elsewhere stays. */
+.bracketed,
+.facts {
+  --b: var(--bracket, var(--brass-dim));
+  --c: var(--corner, 0.7rem);
+  background-image:
+    linear-gradient(var(--b) 0 0), linear-gradient(var(--b) 0 0), linear-gradient(var(--b) 0 0),
+    linear-gradient(var(--b) 0 0), linear-gradient(var(--b) 0 0), linear-gradient(var(--b) 0 0),
+    linear-gradient(var(--b) 0 0), linear-gradient(var(--b) 0 0);
+  background-position:
+    top left,
+    top left,
+    top right,
+    top right,
+    bottom left,
+    bottom left,
+    bottom right,
+    bottom right;
+  background-size:
+    var(--c) 1px,
+    1px var(--c),
+    var(--c) 1px,
+    1px var(--c),
+    var(--c) 1px,
+    1px var(--c),
+    var(--c) 1px,
+    1px var(--c);
+  background-repeat: no-repeat;
+}
+
+/* Facts read as a cogitator readout: bracketed, and only as wide as their contents. */
 .facts {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem 2rem;
+  width: fit-content;
   margin: 1rem 0 0;
+  padding: 0.6rem 0.9rem;
 }
 
 .facts dt {
@@ -84,10 +118,27 @@
 }
 
 .sectionTitle {
-  margin-bottom: 0.5rem;
-  font-size: var(--step-2);
+  position: relative;
+  margin-bottom: 0.6rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--brass-dim);
+  font-size: var(--step-1);
   font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--brass);
+}
+
+/* The rule under a section title ends in a small diamond. */
+.sectionTitle::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -4px;
+  width: 7px;
+  height: 7px;
+  background: var(--brass-dim);
+  rotate: 45deg;
 }
 
 .muted {
@@ -120,7 +171,8 @@
 .button {
   padding: 0.2em 0.65em;
   border: 1px solid var(--rule);
-  border-radius: var(--radius);
+  border-radius: var(--cut);
+  corner-shape: bevel;
   background: var(--panel);
   color: var(--bone-dim);
   cursor: pointer;
@@ -151,6 +203,7 @@
   outline: 1px solid var(--brass);
   outline-offset: 0.35rem;
   background: var(--brass-wash);
+  box-shadow: 0 0 18px -4px var(--brass-glow);
   animation: arrive 1.2s ease-out 2;
 }
 
@@ -159,7 +212,8 @@
   top: -1.15rem;
   left: 0.4rem;
   padding: 0 0.4rem;
-  border-radius: var(--radius);
+  border-radius: var(--cut-small);
+  corner-shape: bevel;
   background: var(--brass);
   font: 600 var(--step--1) / 1.4 var(--font-ui);
   color: var(--void);

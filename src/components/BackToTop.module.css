@@ -9,7 +9,8 @@
   height: 2.75rem;
   padding: 0;
   border: 1px solid var(--brass-dim);
-  border-radius: var(--radius);
+  border-radius: var(--cut);
+  corner-shape: bevel;
   background: color-mix(in srgb, var(--panel) 92%, transparent);
   color: var(--brass);
   cursor: pointer;

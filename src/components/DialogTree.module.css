@@ -53,6 +53,7 @@
 }
 
 .branches {
+  counter-reset: option;
   list-style: none;
   margin: 0.15rem 0 0.35rem calc(var(--indent) * 0.35);
   padding: 0 0 0 var(--indent);
@@ -120,6 +121,19 @@
 
 .option {
   color: var(--bone-dim);
+}
+
+/* Options at a fork are numbered, as in the game's dialogue window. Only an answer that heads
+   its branch counts, so cues and checks at the same fork don't. */
+.branch > .step[data-kind="answer"]:first-of-type {
+  counter-increment: option;
+}
+
+.branch > .step[data-kind="answer"]:first-of-type .option::before {
+  content: counter(option) ". ";
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  color: var(--brass-dim);
 }
 
 .answer[data-picked] {

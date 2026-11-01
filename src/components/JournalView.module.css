@@ -25,13 +25,15 @@
 .modes a {
   padding: 0.2rem 0.65rem;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--cut);
+  corner-shape: bevel;
   color: var(--bone-dim);
 }
 
 .modes a[aria-current="page"] {
   border-color: var(--brass-dim);
   background: var(--panel);
+  box-shadow: 0 0 10px -3px var(--brass-glow);
   color: var(--bone);
 }
 
@@ -62,6 +64,7 @@
 }
 
 .chapterTitle {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -71,6 +74,18 @@
   font-size: var(--step-3);
   font-weight: 500;
   color: var(--brass);
+}
+
+/* The chapter rule ends in a diamond, like section titles. */
+.chapterTitle::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -4.5px;
+  width: 7px;
+  height: 7px;
+  background: var(--brass-dim);
+  rotate: 45deg;
 }
 
 .chapterNav {

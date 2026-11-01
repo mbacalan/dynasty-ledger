@@ -145,7 +145,7 @@ function Step({ objective: o, only, serial, notes }: StepProps) {
   return (
     <li
       id={`objective-${o.id}`}
-      className={styles.objective}
+      className={`${styles.objective} ${page.bracketed}`}
       data-focus={focused || undefined}
       aria-current={focused ? "location" : undefined}
     >

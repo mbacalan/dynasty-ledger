@@ -25,15 +25,18 @@
 
 .tabs button[aria-pressed="true"] {
   border-bottom-color: var(--brass);
+  box-shadow: 0 4px 6px -4px var(--brass);
   color: var(--bone);
   font-weight: 500;
+  text-shadow: 0 0 10px var(--brass-glow);
 }
 
 .search {
   margin: 0.75rem;
   padding: 0.4rem 0.6rem;
   border: 1px solid var(--rule);
-  border-radius: var(--radius);
+  border-radius: var(--cut);
+  corner-shape: bevel;
   background: var(--void);
   color: var(--bone);
   font: inherit;
@@ -48,6 +51,7 @@
   overflow-y: auto;
   padding: 0 0 2rem;
   overscroll-behavior: contain;
+  scrollbar-color: var(--brass-dim) var(--panel);
 }
 
 .list[data-stale] {
@@ -95,10 +99,12 @@ summary.groupTitle::before {
   text-decoration: none;
 }
 
+/* The current page: a brass bar whose light spills into the row. */
 .item[aria-current="page"] {
-  background: var(--raised);
+  background: linear-gradient(90deg, var(--brass-tint), transparent 70%), var(--raised);
   color: var(--bone);
   box-shadow: inset 3px 0 0 var(--brass);
+  text-shadow: 0 0 10px var(--brass-glow);
 }
 
 .had {

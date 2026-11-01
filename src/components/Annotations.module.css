@@ -35,7 +35,8 @@
   display: inline-block;
   padding: 0 0.4em;
   border: 1px solid var(--rule);
-  border-radius: var(--radius);
+  border-radius: var(--cut-small);
+  corner-shape: bevel;
   font-size: var(--step--1);
   color: var(--bone-dim);
   font-variant-numeric: tabular-nums;
@@ -60,6 +61,20 @@
 
 .tag[data-tone="met"] {
   border-color: var(--brass);
+}
+
+/* Skill checks read as the dialogue window prints them: "[Coercion]". */
+.tag[data-tone="check"] {
+  padding-inline: 0;
+  border-color: transparent;
+}
+
+.tag[data-tone="check"]::before {
+  content: "[" / "";
+}
+
+.tag[data-tone="check"]::after {
+  content: "]" / "";
 }
 
 .tag[data-tone="unmet"] {
