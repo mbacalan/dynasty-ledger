@@ -21,7 +21,7 @@ function Entry({ mark, children }: { mark: ReactNode; children: ReactNode }) {
 }
 
 /**
- * "How to read this": a header button opening a native popover. It sits in the top layer and
+ * The legend: a header button opening a native popover. It sits in the top layer and
  * closes on Esc or a click outside, so opening it never shifts the page.
  */
 export function Legend() {
@@ -29,7 +29,7 @@ export function Legend() {
   return (
     <>
       <button type="button" className={styles.trigger} popoverTarget={id}>
-        How to read this
+        Legend
       </button>
       <div
         id={id}
@@ -40,7 +40,7 @@ export function Legend() {
       >
         <div className={styles.head}>
           <h2 id={`${id}-title`} className={styles.title}>
-            How to read this
+            Legend
           </h2>
           <button
             type="button"
