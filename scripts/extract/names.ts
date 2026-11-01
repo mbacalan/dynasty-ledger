@@ -1,4 +1,4 @@
-import { humanize } from "./lookup.ts";
+import { humanize } from "../../src/shared/text.ts";
 
 /** Trailing file-name codes: the kind of event (book event, exploration point…) or an area. */
 const TRAILING_CODE = /^(BE|EE|EEP|EP|EPP|ESO|EVE|FF|RM|RVR|[Dd]ialog(ue)?)$/;

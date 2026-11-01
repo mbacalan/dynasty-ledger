@@ -10,6 +10,7 @@ import type {
   SoulDirection,
 } from "../shared/schema.ts";
 import { isSignificantNode } from "../shared/significance.ts";
+import { humanize } from "../shared/text.ts";
 
 export interface Exchange {
   t: number;
@@ -86,10 +87,6 @@ export const objectiveText = (o: ObjectiveEntry) => o.title || o.description;
 
 /** "Prologue" stays; "Chapter02" becomes "Chapter 2", as the game's quest groups name them. */
 const chapterName = (etude: string) => etude.replace(/^Chapter0*(\d+)$/, "Chapter $1");
-
-function humanize(name: string): string {
-  return name.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2");
-}
 
 /**
  * Turns the save's event log into a journal: area visits holding conversations (with the line

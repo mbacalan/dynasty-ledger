@@ -9,7 +9,8 @@ import type {
   SoulShift,
 } from "../../src/shared/schema.ts";
 import type { AchievementIndex } from "./achievements.ts";
-import { clip, humanize, type Lookup, num, obj, refId, refIds, str } from "./lookup.ts";
+import { humanize } from "../../src/shared/text.ts";
+import { clip, type Lookup, num, obj, refId, refIds, str } from "./lookup.ts";
 import { objectiveInternalName } from "./names.ts";
 import type { Json, JsonObject } from "./scan.ts";
 

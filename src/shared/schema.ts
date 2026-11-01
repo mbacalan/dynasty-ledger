@@ -251,16 +251,17 @@ export interface Category {
   name: string;
 }
 
-/** One way the game tests a counter, and how many conditions test it that way. */
-export type FlagTest = { count: number } &
+/** One way the game tests a counter. */
+export type FlagCondition =
   /** Whether it's set at all, optionally to (or except) certain values. */
-  (
-    | { kind: "set"; not?: boolean; values?: number[]; except?: boolean }
-    /** Its value within bounds, inclusive; a missing bound is open. Constant comparisons fold in. */
-    | { kind: "range"; min?: number; max?: number; not?: boolean }
-    /** Compared with another counter's value. */
-    | { kind: "versus"; op: CompareOp; flag: Id }
-  );
+  | { kind: "set"; not?: boolean; values?: number[]; except?: boolean }
+  /** Its value within bounds, inclusive; a missing bound is open. Constant comparisons fold in. */
+  | { kind: "range"; min?: number; max?: number; not?: boolean }
+  /** Compared with another counter's value. */
+  | { kind: "versus"; op: CompareOp; flag: Id };
+
+/** A test, with how many conditions in the game files test the counter that way. */
+export type FlagTest = FlagCondition & { count: number };
 
 export type CompareOp = "=" | "≠" | ">" | "≥" | "<" | "≤";
 

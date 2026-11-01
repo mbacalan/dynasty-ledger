@@ -1,15 +1,9 @@
 import { type ReactNode, useState } from "react";
+import { readStored, writeStored } from "../storage.ts";
 import { SpoilerContext, type SpoilerMode } from "./spoilerStore.ts";
 
 const STORAGE_KEY = "rt-atlas:spoilers";
-
-function readStored(): SpoilerMode {
-  try {
-    return localStorage.getItem(STORAGE_KEY) === "show" ? "show" : "blur";
-  } catch {
-    return "blur";
-  }
-}
+const decode = (raw: string): SpoilerMode => (raw === "show" ? "show" : "blur");
 
 /** `initial` replaces the stored mode for this session without being persisted. */
 export function SpoilerProvider({
@@ -19,14 +13,10 @@ export function SpoilerProvider({
   initial?: SpoilerMode;
   children: ReactNode;
 }) {
-  const [mode, setModeState] = useState(() => initial ?? readStored());
+  const [mode, setModeState] = useState(() => initial ?? readStored(STORAGE_KEY, decode) ?? "blur");
   const setMode = (next: SpoilerMode) => {
     setModeState(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, next);
-    } catch {
-      // Not persisted; fine for this session.
-    }
+    writeStored(STORAGE_KEY, next);
   };
   return <SpoilerContext value={{ mode, setMode }}>{children}</SpoilerContext>;
 }

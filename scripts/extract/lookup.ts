@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { humanize } from "../../src/shared/text.ts";
 import type { Json, JsonObject, RawBlueprint, ScanCache } from "./scan.ts";
 
 export const BP_REF = /^!bp_([0-9a-f]{32})$/;
@@ -21,15 +22,6 @@ export function str(v: Json | undefined): string {
 
 export function num(v: Json | undefined): number {
   return typeof v === "number" ? v : 0;
-}
-
-/** Turns `Heinrix_Romance_Closeness` / `NewFactotum_dialogue` into something readable. */
-export function humanize(name: string): string {
-  return name
-    .replace(/_/g, " ")
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 /** Shortens text for inline use, on one line. */

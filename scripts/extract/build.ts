@@ -21,6 +21,7 @@ import type {
   SequenceNode,
 } from "../../src/shared/schema.ts";
 import { isSignificantNode } from "../../src/shared/significance.ts";
+import { humanize } from "../../src/shared/text.ts";
 import { AchievementIndex } from "./achievements.ts";
 import { Describer, skillName, soulShift } from "./describe.ts";
 import {
@@ -33,7 +34,7 @@ import {
   type RefContext,
   refsWithContext,
 } from "./links.ts";
-import { humanize, type Lookup, num, obj, refId, refIds, str } from "./lookup.ts";
+import { type Lookup, num, obj, refId, refIds, str } from "./lookup.ts";
 import { companionByName, companionByPath, companions, flagTests } from "./flags.ts";
 import { dialogNames, objectiveInternalName } from "./names.ts";
 import type { Json, ScanCache } from "./scan.ts";

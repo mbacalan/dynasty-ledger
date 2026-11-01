@@ -17,6 +17,7 @@ import { journalMarkdown } from "../journal/markdown.ts";
 import { gameDays, gameTime } from "../journal/time.ts";
 import { href } from "../routing.ts";
 import { glideTo } from "../scroll.ts";
+import { readStored, writeStored } from "../storage.ts";
 import type { FactState, SaveState } from "../save/parseSave.ts";
 import { useSave } from "../save/saveStore.ts";
 import type { AnswerNode, SoulDirection } from "../shared/schema.ts";
@@ -364,14 +365,6 @@ function ExportButton({
 
 const FILTER_KEY = "rt-atlas:journal-significant";
 
-function readFilter(): boolean {
-  try {
-    return localStorage.getItem(FILTER_KEY) === "on";
-  } catch {
-    return false;
-  }
-}
-
 function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }) {
   const atlas = useAtlas();
   const dialogIds = [
@@ -382,14 +375,12 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
   const dialogs = useDialogs(dialogIds);
   // Walks every event of the playthrough; only redo it when the save or data changes.
   const journal = useMemo(() => buildJournal(save.journal, atlas, dialogs), [save, atlas, dialogs]);
-  const [significant, setSignificantState] = useState(readFilter);
+  const [significant, setSignificantState] = useState(
+    () => readStored(FILTER_KEY, (raw) => raw === "on") ?? false,
+  );
   const setSignificant = (on: boolean) => {
     setSignificantState(on);
-    try {
-      localStorage.setItem(FILTER_KEY, on ? "on" : "off");
-    } catch {
-      // Not persisted; fine for this session.
-    }
+    writeStored(FILTER_KEY, on ? "on" : "off");
   };
   // By quest already shows only the key choices; the filter is for the timeline.
   const timeline = useMemo(

@@ -1,4 +1,4 @@
-import type { CompareOp, FlagTest } from "../../src/shared/schema.ts";
+import type { CompareOp, FlagCondition, FlagTest } from "../../src/shared/schema.ts";
 import { type Lookup, num, obj, refId, str } from "./lookup.ts";
 import type { Json, JsonObject, RawBlueprint } from "./scan.ts";
 
@@ -80,10 +80,8 @@ const NOT: Record<CompareOp, CompareOp> = {
   "≤": ">",
 };
 
-type Test = FlagTest extends infer T ? (T extends unknown ? Omit<T, "count"> : never) : never;
-
 /** A comparison with a constant as a range; counters are integers, so "> 3" is "≥ 4". */
-function constantRange(op: CompareOp, n: number): Test {
+function constantRange(op: CompareOp, n: number): FlagCondition {
   switch (op) {
     case "=":
       return { kind: "range", min: n, max: n };
@@ -129,13 +127,13 @@ export function flagTests(
   flags: Set<string>,
 ): Map<string, FlagTest[]> {
   const found = new Map<string, Map<string, FlagTest>>();
-  const add = (flag: string | undefined, test: Test) => {
+  const add = (flag: string | undefined, test: FlagCondition) => {
     if (!flag || !flags.has(flag)) return;
     let byKey = found.get(flag);
     if (!byKey) found.set(flag, (byKey = new Map()));
     const key = JSON.stringify(test);
     const prev = byKey.get(key);
-    byKey.set(key, { ...test, count: (prev?.count ?? 0) + 1 } as FlagTest);
+    byKey.set(key, { ...test, count: (prev?.count ?? 0) + 1 });
   };
 
   const visit = (v: Json | undefined): void => {
