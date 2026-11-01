@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { useAtlas, useDialogs } from "../data/atlas.ts";
 import {
+  type AreaVisit,
   buildJournal,
   objectiveText,
   type Conversation,
@@ -142,20 +143,64 @@ function TimelineItem({ entry }: { entry: TimelineEntry }) {
   }
 }
 
-function Timeline({ journal }: { journal: Journal }) {
-  return journal.visits.map((visit, i) => (
+const chapterId = (name: string) => `chapter-${name.toLowerCase().replace(/\s+/g, "-")}`;
+
+/** Splits items into the main-story chapters, with jump links; anything before the prologue leads. */
+function Chapters<T>({
+  journal,
+  items,
+  chapterOf,
+  children,
+}: {
+  journal: Journal;
+  items: T[];
+  chapterOf: (item: T) => string | undefined;
+  children: (items: T[]) => ReactNode;
+}) {
+  const groups = Map.groupBy(items, chapterOf);
+  const shown = journal.chapters.filter((c) => groups.has(c.name));
+  // Routes live in the hash, so jump links scroll instead of using #anchors.
+  const jump = (name: string) =>
+    document.getElementById(chapterId(name))?.scrollIntoView({ block: "start" });
+  return (
+    <>
+      {shown.length > 1 && (
+        <nav className={styles.chapterNav} aria-label="Chapters">
+          {shown.map((c) => (
+            <button key={c.name} type="button" onClick={() => jump(c.name)}>
+              {c.name}
+            </button>
+          ))}
+        </nav>
+      )}
+      {groups.has(undefined) && children(groups.get(undefined)!)}
+      {shown.map((c) => (
+        <section key={c.name} id={chapterId(c.name)} className={styles.chapter}>
+          <h2 className={styles.chapterTitle}>
+            {c.name}
+            <span className={styles.visitMeta}>began {gameTime(c.t, journal.start)}</span>
+          </h2>
+          {children(groups.get(c.name)!)}
+        </section>
+      ))}
+    </>
+  );
+}
+
+function Visits({ visits, start }: { visits: AreaVisit[]; start: number }) {
+  return visits.map((visit, i) => (
     <section key={`${visit.t}-${i}`} className={styles.visit}>
-      <h2 className={styles.visitTitle}>
+      <h3 className={styles.visitTitle}>
         {visit.name}
         <span className={styles.visitMeta}>
-          {gameTime(visit.t, journal.start)}
+          {gameTime(visit.t, start)}
           {visit.fights > 0 && `, ${visit.fights} ${visit.fights === 1 ? "fight" : "fights"}`}
         </span>
-      </h2>
+      </h3>
       <ol className={styles.entries}>
         {visit.entries.map((entry, j) => (
           <li key={j} className={styles.entry}>
-            <span className={styles.time}>{gameTime(entry.t, journal.start)}</span>
+            <span className={styles.time}>{gameTime(entry.t, start)}</span>
             <div className={styles.body}>
               <TimelineItem entry={entry} />
             </div>
@@ -164,6 +209,14 @@ function Timeline({ journal }: { journal: Journal }) {
       </ol>
     </section>
   ));
+}
+
+function Timeline({ journal }: { journal: Journal }) {
+  return (
+    <Chapters journal={journal} items={journal.visits} chapterOf={(v) => v.chapter}>
+      {(visits) => <Visits visits={visits} start={journal.start} />}
+    </Chapters>
+  );
 }
 
 type StoryRow = QuestStory["objectives"][number];
@@ -201,10 +254,10 @@ function QuestStoryItem({ story, start }: { story: QuestStory; start: number }) 
   const state: FactState = story.outcome ? STATE_MARK[story.outcome] : "Started";
   return (
     <section className={styles.story}>
-      <h2 className={styles.storyTitle}>
+      <h3 className={styles.storyTitle}>
         <StatusMark state={state} />
         <a href={href.quest(story.quest.id)}>{story.quest.title}</a>
-      </h2>
+      </h3>
       <p className={views.faint}>
         {story.started !== undefined && `Started ${gameTime(story.started, start)}`}
         {story.ended !== undefined && story.outcome
@@ -236,7 +289,7 @@ function QuestStoryItem({ story, start }: { story: QuestStory; start: number }) 
 
       {conversations.length > 0 && (
         <>
-          <h3 className={styles.storySubtitle}>Conversations that moved it forward</h3>
+          <h4 className={styles.storySubtitle}>Conversations that moved it forward</h4>
           <ol className={styles.storyList}>
             {conversations.map((c) => (
               <li key={c.dialogId}>
@@ -250,7 +303,7 @@ function QuestStoryItem({ story, start }: { story: QuestStory; start: number }) 
 
       {key.length > 0 && (
         <>
-          <h3 className={styles.storySubtitle}>Key choices</h3>
+          <h4 className={styles.storySubtitle}>Key choices</h4>
           <ol className={styles.exchanges}>
             {key.map((x, i) => (
               <ExchangeItem key={i} exchange={x} />
@@ -404,9 +457,13 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
       </div>
 
       {byQuest ? (
-        journal.quests.map((story) => (
-          <QuestStoryItem key={story.quest.id} story={story} start={journal.start} />
-        ))
+        <Chapters journal={journal} items={journal.quests} chapterOf={(s) => s.chapter}>
+          {(stories) =>
+            stories.map((story) => (
+              <QuestStoryItem key={story.quest.id} story={story} start={journal.start} />
+            ))
+          }
+        </Chapters>
       ) : (
         <Timeline journal={timeline} />
       )}

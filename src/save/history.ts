@@ -11,11 +11,14 @@ export type JournalEvent =
   | { t: number; kind: "objective"; id: string; state: MilestoneState }
   | { t: number; kind: "flag"; id: string; value: number | null }
   | { t: number; kind: "companion"; id: string; name: string; joined: boolean }
-  | { t: number; kind: "combat" };
+  | { t: number; kind: "combat" }
+  /** A main-story chapter begins; `name` is its root story state, "Prologue" or "ChapterNN". */
+  | { t: number; kind: "chapter"; name: string };
 
 const LINE = /^(\d\d):(\d\d):(\d\d) (\d\d)\.(\d\d)\.(\d+) - (.*)$/;
 const ENTITY = /^(.*?) \(([0-9a-f]{32})\): (.+)$/;
 const MILESTONE = /^(quest|objective) (started|completed|failed)$/;
+const CHAPTER = /^Etude\[(Prologue|Chapter\d\d)\]:IsPlaying\b/;
 
 /**
  * Parses the save's `history` file: a plain-text log of everything the game did, stamped with the
@@ -26,6 +29,7 @@ export function parseHistory(text: string): JournalEvent[] {
   const events: JournalEvent[] = [];
   let prompt: string | undefined;
   let area: string | undefined;
+  const chapters = new Set<string>();
 
   for (const line of text.split(/\r?\n/)) {
     const m = LINE.exec(line);
@@ -35,6 +39,14 @@ export function parseHistory(text: string): JournalEvent[] {
 
     if (rest.startsWith("party combat started")) {
       events.push({ t, kind: "combat" });
+      continue;
+    }
+    // Space events have story states named "Chapter02" too, but they only play while that
+    // chapter does, so a name's first IsPlaying is always the chapter's own start.
+    const chapter = CHAPTER.exec(rest);
+    if (chapter) {
+      if (!chapters.has(chapter[1])) events.push({ t, kind: "chapter", name: chapter[1] });
+      chapters.add(chapter[1]);
       continue;
     }
     const e = ENTITY.exec(rest);

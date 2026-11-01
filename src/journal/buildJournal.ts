@@ -46,11 +46,15 @@ export interface AreaVisit {
   name: string;
   fights: number;
   entries: TimelineEntry[];
+  /** The main-story chapter it falls in; none before the prologue starts. */
+  chapter?: string;
 }
 
 export interface QuestStory {
   quest: QuestEntry;
   started?: number;
+  /** The chapter it started in. */
+  chapter?: string;
   ended?: number;
   outcome?: "completed" | "failed";
   /** One row per objective: when it was first given, its latest state and when it ended. */
@@ -67,6 +71,8 @@ export interface QuestStory {
 export interface Journal {
   start: number;
   end: number;
+  /** Main-story chapters in the order they began, e.g. "Prologue", "Chapter 1". */
+  chapters: Array<{ name: string; t: number }>;
   visits: AreaVisit[];
   quests: QuestStory[];
   /** Conviction gained through dialogue choices (other sources aren't in the log). */
@@ -77,6 +83,9 @@ export interface Journal {
 
 /** What the journal shows for an objective: its title, else its description (addenda, mostly). */
 export const objectiveText = (o: ObjectiveEntry) => o.title || o.description;
+
+/** "Prologue" stays; "Chapter02" becomes "Chapter 2", as the game's quest groups name them. */
+const chapterName = (etude: string) => etude.replace(/^Chapter0*(\d+)$/, "Chapter $1");
 
 function humanize(name: string): string {
   return name.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2");
@@ -101,15 +110,21 @@ export function buildJournal(
   const conviction: Record<SoulDirection, number> = { Faith: 0, Hope: 0, Corruption: 0 };
   let choices = 0;
   let conversationCount = 0;
+  const chapters: Journal["chapters"] = [];
+  let chapter: string | undefined;
   let visit: AreaVisit | undefined;
   let conversation: Conversation | undefined;
 
-  const currentVisit = (t: number): AreaVisit => {
-    if (!visit) {
-      visit = { t, name: "Before the first area", fights: 0, entries: [] };
-      visits.push(visit);
-    }
+  const startVisit = (t: number, name: string) => {
+    visit = { t, name, fights: 0, entries: [], ...(chapter && { chapter }) };
+    visits.push(visit);
     return visit;
+  };
+  const currentVisit = (t: number): AreaVisit => visit ?? startVisit(t, "Before the first area");
+  const start = (story: QuestStory, t: number) => {
+    if (story.started !== undefined) return;
+    story.started = t;
+    if (chapter) story.chapter = chapter;
   };
   const storyOf = (quest: QuestEntry): QuestStory => {
     let story = stories.get(quest.id);
@@ -127,8 +142,15 @@ export function buildJournal(
         conversation = undefined;
         // Area variants (e.g. a deck before and after the prologue) share a display name.
         if (visit?.name === name) break;
-        visit = { t: e.t, name, fights: 0, entries: [] };
-        visits.push(visit);
+        startVisit(e.t, name);
+        break;
+      }
+      case "chapter": {
+        chapter = chapterName(e.name);
+        chapters.push({ name: chapter, t: e.t });
+        // A chapter usually begins mid-visit: the rest of the visit belongs to the new chapter.
+        if (visit && (visit.entries.length || visit.fights)) startVisit(e.t, visit.name);
+        else if (visit) visit.chapter = chapter;
         break;
       }
       case "combat":
@@ -165,7 +187,7 @@ export function buildJournal(
         const quest = questById.get(e.id);
         if (!quest?.title) break;
         const story = storyOf(quest);
-        if (e.state === "started") story.started ??= e.t;
+        if (e.state === "started") start(story, e.t);
         else {
           story.ended = e.t;
           story.outcome = e.state;
@@ -179,7 +201,7 @@ export function buildJournal(
         if (!found || found.objective.hidden || !objectiveText(found.objective)) break;
         if (!found.quest.title) break;
         const story = storyOf(found.quest);
-        story.started ??= e.t;
+        start(story, e.t);
         const row = story.objectives.find((o) => o.objective.id === found.objective.id);
         if (!row) {
           story.objectives.push({
@@ -219,6 +241,7 @@ export function buildJournal(
   return {
     start: events[0]?.t ?? 0,
     end: events.at(-1)?.t ?? 0,
+    chapters,
     visits: visits.filter((v) => v.entries.length > 0 || v.fights > 0),
     // A conversation that could advance a quest doesn't mean the quest was ever started.
     quests: [...stories.values()]

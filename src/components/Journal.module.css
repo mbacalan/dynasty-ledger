@@ -56,6 +56,46 @@
   margin-top: 0.9rem;
 }
 
+.chapter {
+  margin-top: 3.25rem;
+  scroll-margin-top: calc(var(--header-height) + 1rem);
+}
+
+.chapterTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 0.85rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 2px solid var(--brass-dim);
+  font-size: var(--step-3);
+  font-weight: 500;
+  color: var(--brass);
+}
+
+.chapterNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+}
+
+.chapterNav button {
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: none;
+  font: inherit;
+  font-size: var(--step--1);
+  color: var(--bone-dim);
+  cursor: pointer;
+}
+
+.chapterNav button:hover {
+  border-color: var(--brass-dim);
+  color: var(--bone);
+}
+
 .visit {
   margin-top: 2.25rem;
   /* Long playthroughs render thousands of entries; skip layout for sections off screen. */

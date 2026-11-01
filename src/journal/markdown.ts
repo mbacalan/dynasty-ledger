@@ -34,7 +34,7 @@ function entry(e: TimelineEntry, journal: Journal, atlas: AtlasIndex, character:
   switch (e.kind) {
     case "conversation":
       return [
-        `### ${atlas.dialogs[e.dialogId]?.name ?? "Conversation"} (${at})`,
+        `#### ${atlas.dialogs[e.dialogId]?.name ?? "Conversation"} (${at})`,
         "",
         ...e.exchanges.flatMap((x) => exchange(x, character)),
         ...(e.omitted
@@ -57,6 +57,11 @@ function entry(e: TimelineEntry, journal: Journal, atlas: AtlasIndex, character:
   }
 }
 
+function chapterTime(journal: Journal, name: string): string {
+  const t = journal.chapters.find((c) => c.name === name)?.t;
+  return t === undefined ? "?" : gameTime(t, journal.start);
+}
+
 /** The timeline as Markdown, for keeping or sharing outside the app. */
 export function journalMarkdown(
   journal: Journal,
@@ -76,8 +81,11 @@ export function journalMarkdown(
     "",
     `${gameDays(journal.start, journal.end)} days of game time, ${journal.conversations} conversations, ${journal.choices} choices. Conviction from choices: ${conviction}.`,
     "",
-    ...journal.visits.flatMap((v) => [
-      `## ${v.name} (${gameTime(v.t, journal.start)})`,
+    ...journal.visits.flatMap((v, i) => [
+      ...(v.chapter && v.chapter !== journal.visits[i - 1]?.chapter
+        ? [`## ${v.chapter} (began ${chapterTime(journal, v.chapter)})`, ""]
+        : []),
+      `### ${v.name} (${gameTime(v.t, journal.start)})`,
       "",
       ...v.entries.flatMap((e) => entry(e, journal, atlas, character)),
     ]),
