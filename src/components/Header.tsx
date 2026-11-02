@@ -31,13 +31,14 @@ function FolderControls() {
       {state.kind === "watching" && (
         <span
           className={styles.live}
+          data-updating={state.updating || undefined}
           title={
             state.file && state.readAt
               ? `Following “${state.folder}”. Read ${state.file} at ${time(state.readAt)}.`
               : `Following “${state.folder}”. Waiting for the newest save to settle.`
           }
         >
-          Live
+          {state.updating ? "Updating" : "Live"}
         </span>
       )}
       {state.kind === "off" && (
@@ -184,7 +185,11 @@ export function Header() {
       <SaveControls />
       <SpoilerToggle />
       <Legend />
-      {activity && <span className={styles.progress} role="progressbar" aria-label={activity} />}
+      {activity && (
+        <span className={styles.progress} role="progressbar" aria-label={activity}>
+          <span className={styles.lines} />
+        </span>
+      )}
     </header>
   );
 }
