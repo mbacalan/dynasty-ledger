@@ -169,6 +169,12 @@ function Sections() {
 
 export function Header() {
   const pending = useNavigationPending();
+  const { state } = useSaveFolder();
+  const activity = pending
+    ? "Opening the page"
+    : state.kind === "watching" && state.updating
+      ? "Loading the new save"
+      : undefined;
   return (
     <header className={styles.header}>
       <a href={href.home()} className={styles.brand}>
@@ -178,9 +184,7 @@ export function Header() {
       <SaveControls />
       <SpoilerToggle />
       <Legend />
-      {pending && (
-        <span className={styles.progress} role="progressbar" aria-label="Opening the page" />
-      )}
+      {activity && <span className={styles.progress} role="progressbar" aria-label={activity} />}
     </header>
   );
 }

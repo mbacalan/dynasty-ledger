@@ -22,7 +22,7 @@ export const stampOf = ({ name, size, lastModified }: File): Stamp => ({
   lastModified,
 });
 
-const same = (a: Stamp | undefined, b: Stamp | undefined) =>
+export const same = (a: Stamp | undefined, b: Stamp | undefined) =>
   !!a && !!b && a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
 
 /**

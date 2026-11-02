@@ -12,6 +12,8 @@ export type FolderState =
       readAt?: number;
       /** The folder has no saves: probably not the Saved Games folder. */
       empty?: boolean;
+      /** A save not loaded yet is settling or being read. */
+      updating?: boolean;
       problem?: string;
     };
 

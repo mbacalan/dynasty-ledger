@@ -9,6 +9,7 @@ import {
   readSave,
   rememberedFolder,
   rememberFolder,
+  same,
   shouldRead,
   type Stamp,
   stampOf,
@@ -20,6 +21,7 @@ interface Progress {
   file?: string;
   readAt?: number;
   empty?: boolean;
+  updating?: boolean;
   problem?: string;
 }
 
@@ -76,20 +78,24 @@ export function SaveFolderProvider({ children }: { children: ReactNode }) {
       try {
         const newest = await newestSave(folder);
         const stamp = newest && stampOf(newest);
-        // Only flipped when it changes, so an unchanged folder doesn't re-render every look.
-        setProgress((p) => (p.empty === !newest ? p : { ...p, empty: !newest }));
+        // Only set when they change, so an unchanged folder doesn't re-render every look.
+        const updating = !!newest && !same(stamp, handled);
+        setProgress((p) =>
+          p.empty === !newest && !!p.updating === updating ? p : { ...p, empty: !newest, updating },
+        );
         if (newest && shouldRead(stamp, previous, handled, Date.now())) {
           handled = stamp;
           try {
             const save = await readSave(newest);
             if (stopped) return;
             load(save);
-            setProgress({ file: newest.name, readAt: Date.now() });
+            setProgress({ file: newest.name, readAt: Date.now(), empty: false, updating: false });
           } catch {
             // Unreadable or changed under us: the loaded save stays, and the next save is tried.
             if (!stopped) {
               setProgress((p) => ({
                 ...p,
+                updating: false,
                 problem: `Couldn't read ${newest.name}. Waiting for the next save.`,
               }));
             }

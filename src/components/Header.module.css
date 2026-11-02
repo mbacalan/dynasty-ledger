@@ -147,14 +147,16 @@
   accent-color: var(--brass);
 }
 
-/* While the next page fetches its data the current one stays; a brass sweep along the header's
-   edge says something is coming. It waits a moment, so quick navigations don't flicker. */
+/* Something is coming (the next page's data, or a new save from the watched folder): a brass
+   sweep runs along the header's double rule, masked so only its two lines light up. It waits a
+   moment, so quick navigations don't flicker. */
 .progress {
   position: absolute;
   inset: auto 0 -3px;
-  height: 2px;
+  height: 3px;
   overflow: hidden;
   pointer-events: none;
+  mask: linear-gradient(#000 0 1px, transparent 1px 2px, #000 2px 3px);
   opacity: 0;
   animation: show 0s 150ms forwards;
 }
