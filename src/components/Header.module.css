@@ -105,6 +105,29 @@
   color: var(--bone);
 }
 
+/* Following the save folder: a small brass chip with a lit dot. */
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0 0.45em;
+  border: 1px solid var(--brass-dim);
+  border-radius: var(--cut-small);
+  corner-shape: bevel;
+  font-size: var(--step--1);
+  color: var(--brass);
+  cursor: help;
+}
+
+.live::before {
+  content: "";
+  width: 0.45em;
+  height: 0.45em;
+  border-radius: 50%;
+  background: var(--brass);
+  box-shadow: 0 0 6px var(--brass-glow);
+}
+
 .error {
   flex-basis: 100%;
   text-align: right;

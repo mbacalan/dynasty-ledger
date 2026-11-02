@@ -28,6 +28,12 @@ export default defineConfig({
     ],
   },
   plugins: lazyPlugins(() => [react()]),
+  test: {
+    // The save-safety test (src/save/readOnly.test.ts) lists every source file with
+    // import.meta.glob, which resolves when the test file is transformed. A cached transform
+    // would miss files added since, and the guard would pass without checking them.
+    fsModuleCache: false,
+  },
   build: {
     // Small dialog JSON files would otherwise be base64-inlined into the main
     // chunk via their eager `?url` imports, defeating lazy loading.

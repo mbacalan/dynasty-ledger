@@ -70,6 +70,12 @@ export function HomeView() {
           </p>
           <p className={styles.folder}>{SAVE_FOLDER}</p>
           <p className={page.muted}>
+            In Edge or Chrome, “Watch save folder” follows that folder instead: the atlas loads each
+            new save a few seconds after the game has finished writing it. It only ever reads. The
+            browser grants it read access alone, and it never opens a save the game may still be
+            writing.
+          </p>
+          <p className={page.muted}>
             Until a save is loaded, every quest and line counts as unseen and stays blurred.
           </p>
         </section>

@@ -1,6 +1,7 @@
 import { startTransition, useActionState } from "react";
 import { href, type Route, useNavigationPending, useRoute } from "../routing.ts";
 import { parseSaveFile } from "../save/parseSave.ts";
+import { useSaveFolder } from "../save/saveFolderStore.ts";
 import { useSave } from "../save/saveStore.ts";
 import { useSpoilers } from "../spoilers/spoilerStore.ts";
 import styles from "./Header.module.css";
@@ -13,8 +14,64 @@ function formatPlaytime(t: string): string {
   return `${hours} h ${Number(m[3])} min played`;
 }
 
+const time = (t: number) =>
+  new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+/** Following the Saved Games folder: start, resume or stop, and how it's going. */
+function FolderControls() {
+  const { supported, state, watch, resume, stop } = useSaveFolder();
+  if (!supported) return null;
+  const problem =
+    state.problem ??
+    (state.kind === "watching" && state.empty
+      ? `No saves in “${state.folder}”. Pick the game's Saved Games folder.`
+      : undefined);
+  return (
+    <>
+      {state.kind === "watching" && (
+        <span
+          className={styles.live}
+          title={
+            state.file && state.readAt
+              ? `Following “${state.folder}”. Read ${state.file} at ${time(state.readAt)}.`
+              : `Following “${state.folder}”. Waiting for the newest save to settle.`
+          }
+        >
+          Live
+        </span>
+      )}
+      {state.kind === "off" && (
+        <button
+          type="button"
+          className={styles.quiet}
+          title="Pick the game's Saved Games folder to load each new save as you play. The atlas only ever reads it."
+          onClick={() => void watch()}
+        >
+          Watch save folder
+        </button>
+      )}
+      {state.kind === "paused" && (
+        <button type="button" className={styles.quiet} onClick={() => void resume()}>
+          Resume watching
+        </button>
+      )}
+      {state.kind !== "off" && (
+        <button type="button" className={styles.quiet} onClick={stop}>
+          Stop watching
+        </button>
+      )}
+      {problem && (
+        <p className={styles.error} role="alert">
+          {problem}
+        </p>
+      )}
+    </>
+  );
+}
+
 function SaveControls() {
   const { save, setSave } = useSave();
+  const folder = useSaveFolder();
   const [error, importSave, pending] = useActionState(
     async (_previous: string | null, file: File) => {
       try {
@@ -54,10 +111,19 @@ function SaveControls() {
         />
       </label>
       {save && (
-        <button type="button" className={styles.quiet} onClick={() => setSave(null)}>
+        <button
+          type="button"
+          className={styles.quiet}
+          onClick={() => {
+            setSave(null);
+            // Otherwise the next save the game writes would load right back.
+            if (folder.state.kind !== "off") folder.stop();
+          }}
+        >
           Forget save
         </button>
       )}
+      <FolderControls />
       {error && (
         <p className={styles.error} role="alert">
           {error}

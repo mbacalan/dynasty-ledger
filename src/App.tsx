@@ -14,6 +14,7 @@ import { useAtlas } from "./data/atlas.ts";
 import type { InitialState } from "./dev/urlState.ts";
 import { RouterProvider } from "./RouterProvider.tsx";
 import { focusOf, href, useRoute } from "./routing.ts";
+import { SaveFolderProvider } from "./save/SaveFolderProvider.tsx";
 import { SaveProvider } from "./save/SaveProvider.tsx";
 import { SpoilerProvider } from "./spoilers/SpoilerProvider.tsx";
 
@@ -93,18 +94,20 @@ export default function App({ initial }: { initial?: InitialState }) {
     <RouterProvider>
       <SpoilerProvider initial={initial?.spoilers}>
         <SaveProvider initial={initial?.save}>
-          <div className={styles.shell}>
-            <Header />
-            <ErrorBoundary fallback={(e) => <DataError error={e} />}>
-              <Suspense fallback={<p className={styles.message}>Opening the ledger…</p>}>
-                <Sidebar />
-                <main className={styles.main}>
-                  <Main />
-                </main>
-              </Suspense>
-            </ErrorBoundary>
-            <BackToTop />
-          </div>
+          <SaveFolderProvider>
+            <div className={styles.shell}>
+              <Header />
+              <ErrorBoundary fallback={(e) => <DataError error={e} />}>
+                <Suspense fallback={<p className={styles.message}>Opening the ledger…</p>}>
+                  <Sidebar />
+                  <main className={styles.main}>
+                    <Main />
+                  </main>
+                </Suspense>
+              </ErrorBoundary>
+              <BackToTop />
+            </div>
+          </SaveFolderProvider>
         </SaveProvider>
       </SpoilerProvider>
     </RouterProvider>
