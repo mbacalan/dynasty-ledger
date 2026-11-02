@@ -129,6 +129,13 @@ function BlockView({
           )),
         );
         break;
+      case "joins":
+        rendered.push(
+          <p key={`joins-${step.id}`} className={styles.joins}>
+            Continues below
+          </p>,
+        );
+        break;
       default:
         rendered.push(<JumpStep key={`${step.type}-${step.id}`} step={step} />);
     }
@@ -146,6 +153,12 @@ function BlockView({
           ))}
         </ul>
       )}
+      {!collapsed && block.after && (
+        <>
+          <p className={styles.then}>Then</p>
+          <BlockView block={block.after} parentSeen={seen} />
+        </>
+      )}
     </>
   );
 }
@@ -160,7 +173,8 @@ function BranchView({ branch, parentSeen }: { branch: Branch; parentSeen: boolea
     setOpenedFor(focus);
     if (mustOpen) setOpen(true);
   }
-  const expandable = branch.block.steps.length > 1 || branch.block.branches.length > 0;
+  const expandable =
+    branch.block.steps.length > 1 || branch.block.branches.length > 0 || !!branch.block.after;
   return (
     <div className={styles.branch}>
       {expandable && (

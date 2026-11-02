@@ -172,6 +172,28 @@
   color: var(--bone-dim);
 }
 
+/* A branch that rejoins the others; the shared part follows under "Then". */
+.joins {
+  padding: 0.15rem 0 0.35rem;
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  color: var(--bone-faint);
+}
+
+.joins::before {
+  content: "↓ " / "";
+  color: var(--brass-dim);
+}
+
+/* Where a fork's branches meet again: the shared part continues at the fork's own level. */
+.then {
+  margin: 0.35rem 0 0.1rem;
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  font-weight: 500;
+  color: var(--bone-dim);
+}
+
 .jump {
   padding: 0.15rem 0 0.35rem;
   font-family: var(--font-ui);
