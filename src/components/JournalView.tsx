@@ -409,12 +409,14 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
               </div>
             </dl>
             {convictions.length > 0 && (
-              <p className={styles.conviction}>
-                <span className={page.faint}>Conviction from your choices</span>
-                {convictions.map((d) => (
-                  <SoulSeal key={d} shift={{ dir: d, value: journal.conviction[d] }} />
-                ))}
-              </p>
+              <div className={styles.conviction}>
+                <p className={page.faint}>Conviction from your choices</p>
+                <p className={styles.seals}>
+                  {convictions.map((d) => (
+                    <SoulSeal key={d} shift={{ dir: d, value: journal.conviction[d] }} />
+                  ))}
+                </p>
+              </div>
             )}
             <div className={page.toolbar}>
               <nav className={styles.modes} aria-label="Journal views">

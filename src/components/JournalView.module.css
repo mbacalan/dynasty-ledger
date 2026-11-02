@@ -50,12 +50,17 @@
   accent-color: var(--brass);
 }
 
+/* The label on its own line, the seals together under it. */
 .conviction {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.9rem;
+}
+
+.seals {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
   gap: 0.4rem 0.6rem;
-  margin-top: 0.9rem;
 }
 
 .chapter {

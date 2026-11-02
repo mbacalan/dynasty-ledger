@@ -59,6 +59,14 @@
     margin-top: 0;
   }
 
+  /* In the narrow column the facts form an even two-column grid, as wide as its contents, so
+     the columns line up and the corner brackets frame them evenly. Long values still wrap. */
+  .aside .facts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, max-content));
+    max-width: 100%;
+  }
+
   .body {
     grid-area: body;
   }
