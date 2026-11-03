@@ -1,0 +1,161 @@
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+/* A piece not written yet reads quieter than one to update. */
+.buttons button[data-state="stale"] {
+  border-color: var(--brass-dim);
+  color: var(--bone);
+}
+
+.buttons button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.cost {
+  font-size: var(--step--1);
+  color: var(--bone-faint);
+}
+
+.part + .part {
+  margin-top: 1.5rem;
+}
+
+.partTitle {
+  margin-bottom: 0.5rem;
+  font-size: var(--step-0);
+  font-weight: 500;
+  color: var(--bone-dim);
+}
+
+.piece {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.9rem 0.8rem;
+  border-left: 2px solid var(--brass-dim);
+  background: var(--brass-wash);
+}
+
+.piece summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.6rem;
+  color: var(--bone);
+  cursor: pointer;
+}
+
+.piece[open] summary {
+  margin-bottom: 0.75rem;
+}
+
+.meta {
+  font-size: var(--step--1);
+  color: var(--bone-faint);
+}
+
+.running {
+  margin-bottom: 0.75rem;
+  color: var(--bone-dim);
+}
+
+.error {
+  margin: 0.5rem 0;
+  color: var(--heretic);
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.tweak {
+  display: grid;
+  gap: 0.3rem;
+  max-width: 70ch;
+  margin: 1rem 0 0.5rem;
+}
+
+.tweak input,
+.keyInput {
+  padding: 0.3em 0.55em;
+  border: 1px solid var(--rule);
+  border-radius: var(--cut-small);
+  corner-shape: bevel;
+  background: var(--void);
+  color: var(--bone);
+}
+
+/* The settings popover, built like the legend's. */
+.settings {
+  width: min(40rem, calc(100vw - 2rem));
+  max-height: min(85dvh, 50rem);
+  padding: 1rem 1.25rem 1.25rem;
+  border: 0;
+  background-color: var(--panel);
+  --corner: 1rem;
+  color: var(--bone);
+}
+
+.settings::backdrop {
+  background: color-mix(in srgb, var(--void) 65%, transparent);
+}
+
+.settingsHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.settingsTitle {
+  font-size: var(--step-2);
+  font-weight: 500;
+  color: var(--brass);
+}
+
+.groupTitle {
+  margin: 1.1rem 0 0.6rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--step-0);
+  font-weight: 500;
+  color: var(--bone-dim);
+}
+
+.keyState {
+  margin-bottom: 0.5rem;
+}
+
+.keyForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.5rem 0;
+}
+
+.keyInput {
+  flex: 1 1 16rem;
+}
+
+.choices {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.choice {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  cursor: pointer;
+}
+
+.choice > span {
+  display: grid;
+}

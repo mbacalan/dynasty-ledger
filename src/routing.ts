@@ -64,5 +64,5 @@ export const href = {
   dialog: (id: string, node?: string) => (node ? `#/dialog/${id}/${node}` : `#/dialog/${id}`),
   flags: (id?: string) => (id ? `#/flags/${id}` : "#/flags"),
   achievements: (id?: string) => (id ? `#/achievements/${id}` : "#/achievements"),
-  journal: (mode?: "quests") => (mode ? `#/journal/${mode}` : "#/journal"),
+  journal: (mode?: "quests" | "remembrancer") => (mode ? `#/journal/${mode}` : "#/journal"),
 };

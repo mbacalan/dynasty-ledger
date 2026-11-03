@@ -15,6 +15,7 @@ import {
 import { characterIntro, TAGLINE } from "../journal/intro.ts";
 import { journalMarkdown, type Who } from "../journal/markdown.ts";
 import { gameDays, gameTime } from "../journal/time.ts";
+import { downloadText } from "../download.ts";
 import { href } from "../routing.ts";
 import { readStored, writeStored } from "../storage.ts";
 import type { FactState, SaveState } from "../save/parseSave.ts";
@@ -25,6 +26,7 @@ import { slug } from "../shared/text.ts";
 import { EffectList, SoulSeal, StatusMark, Tag } from "./Annotations.tsx";
 import { GameText } from "./GameText.tsx";
 import { JumpNav } from "./JumpNav.tsx";
+import { Remembrancer } from "./Remembrancer.tsx";
 import { Page } from "./Page.tsx";
 import page from "./Page.module.css";
 import styles from "./JournalView.module.css";
@@ -323,18 +325,8 @@ function QuestStoryItem({ story }: { story: QuestStory }) {
 
 function ExportButton({ journal, who, intro }: { journal: Journal; who: Who; intro: string[] }) {
   const atlas = useAtlas();
-  const download = () => {
-    const markdown = journalMarkdown(journal, atlas, who, intro);
-    const blob = new Blob([markdown], { type: "text/markdown" });
-    const url = URL.createObjectURL(blob);
-    const link = Object.assign(document.createElement("a"), {
-      href: url,
-      download: `${who.name} journal.md`,
-    });
-    link.click();
-    // Revoking synchronously can cancel the download in some browsers.
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
+  const download = () =>
+    downloadText(`${who.name} journal.md`, journalMarkdown(journal, atlas, who, intro));
   return (
     <button type="button" className={page.button} onClick={download}>
       Download as Markdown
@@ -344,7 +336,10 @@ function ExportButton({ journal, who, intro }: { journal: Journal; who: Who; int
 
 const FILTER_KEY = "rt-atlas:journal-significant";
 
-function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }) {
+type JournalMode = "timeline" | "quests" | "remembrancer";
+
+function JournalContent({ save, mode }: { save: SaveState; mode: JournalMode }) {
+  const byQuest = mode === "quests";
   const atlas = useAtlas();
   const dialogIds = [
     ...new Set(
@@ -363,8 +358,8 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
   };
   // By quest already shows only the key choices; the filter is for the timeline.
   const timeline = useMemo(
-    () => (significant && !byQuest ? significantOnly(journal) : journal),
-    [significant, byQuest, journal],
+    () => (significant && mode === "timeline" ? significantOnly(journal) : journal),
+    [significant, mode, journal],
   );
   const completed = journal.quests.filter((q) => q.outcome === "completed").length;
   const failed = journal.quests.filter((q) => q.outcome === "failed").length;
@@ -420,14 +415,20 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
             )}
             <div className={page.toolbar}>
               <nav className={styles.modes} aria-label="Journal views">
-                <a href={href.journal()} aria-current={byQuest ? undefined : "page"}>
+                <a href={href.journal()} aria-current={mode === "timeline" ? "page" : undefined}>
                   Timeline
                 </a>
                 <a href={href.journal("quests")} aria-current={byQuest ? "page" : undefined}>
                   By quest
                 </a>
+                <a
+                  href={href.journal("remembrancer")}
+                  aria-current={mode === "remembrancer" ? "page" : undefined}
+                >
+                  Remembrancer
+                </a>
               </nav>
-              {!byQuest && (
+              {mode === "timeline" && (
                 <label className={styles.filter}>
                   <input
                     type="checkbox"
@@ -437,11 +438,13 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
                   Significant choices only
                 </label>
               )}
-              <ExportButton
-                journal={timeline}
-                who={{ name: save.character, gender: save.gender }}
-                intro={intro}
-              />
+              {mode !== "remembrancer" && (
+                <ExportButton
+                  journal={timeline}
+                  who={{ name: save.character, gender: save.gender }}
+                  intro={intro}
+                />
+              )}
             </div>
             {chapters.length > 1 && (
               <JumpNav
@@ -463,7 +466,14 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
           </>
         }
       >
-        {byQuest ? (
+        {mode === "remembrancer" ? (
+          <Remembrancer
+            journal={journal}
+            who={{ name: save.character, gender: save.gender }}
+            intro={intro}
+            campaign={save.gameId ?? save.character}
+          />
+        ) : byQuest ? (
           <Chapters items={journal.quests} chapterOf={(s) => s.chapter}>
             {(stories) =>
               stories.map((story) => <QuestStoryItem key={story.quest.id} story={story} />)
@@ -495,5 +505,10 @@ export function JournalView({ mode }: { mode?: string }) {
       />
     );
   }
-  return <JournalContent save={save} byQuest={mode === "quests"} />;
+  return (
+    <JournalContent
+      save={save}
+      mode={mode === "quests" || mode === "remembrancer" ? mode : "timeline"}
+    />
+  );
 }
