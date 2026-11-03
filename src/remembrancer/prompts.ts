@@ -1,6 +1,6 @@
 // Changing the rules or instructions should bump PROMPT_VERSION: stored pieces then show as out of
 // date rather than passing for what the new prompts would write.
-export const PROMPT_VERSION = 2;
+export const PROMPT_VERSION = 3;
 
 export type Mode = "recap" | "log" | "story" | "overview";
 
@@ -42,9 +42,9 @@ export interface ModeInfo {
 export const MODES: Record<Mode, ModeInfo> = {
   recap: {
     label: "Recap",
-    description: "A factual summary, also the memory later pieces build on",
+    description: "This part told briefly as a tale; later pieces build on it",
     instruction: (part) =>
-      `Write a recap of ${part}, about 400 words, as clear third-person narrative prose. Cover what the Rogue Trader did and decided, how the key conversations went, the undertakings begun, achieved or abandoned, and who came aboard or parted ways. Later writing will rely on it as the record of this part, so keep names and outcomes exact.`,
+      `Tell ${part} as a short tale of about 400 words, in the third person and the past tense, with the voice and atmosphere of a chronicle rather than a summary. Carry the reader through what the Rogue Trader did and decided, how the key conversations went, the undertakings begun, achieved or abandoned, and who came aboard or parted ways. Later writing will rely on it as the record of this part, so however you tell it, keep every name and outcome exact.`,
     words: 400,
     effort: "low",
     maxTokens: 4000,
