@@ -37,6 +37,8 @@ export interface SaveState {
   gender?: Gender;
   /** Blueprint ids of the Rogue Trader's features: homeworld, origin, careers, talents… */
   facts: string[];
+  /** Identifies the campaign across its saves. Older stored saves lack it. */
+  gameId?: string;
 }
 
 interface RawFact {
@@ -79,6 +81,7 @@ interface RawHeader {
   PlayerCharacterRank?: number;
   GameTotalTime?: string;
   SystemSaveTime?: string;
+  GameId?: string;
 }
 
 export async function parseSaveFile(file: File): Promise<SaveState> {
@@ -137,6 +140,7 @@ export async function parseSaveFile(file: File): Promise<SaveState> {
     journal: parseHistory(entries.get("history") ?? ""),
     rank: header.PlayerCharacterRank,
     gender,
+    gameId: header.GameId,
     facts: [...new Set((mainCharacter?.Facts?.m_Facts ?? []).flatMap((f) => f.Blueprint ?? []))],
   };
 }
