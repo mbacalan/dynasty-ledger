@@ -153,6 +153,25 @@
   --accent: var(--honour);
 }
 
+/* Value changes, as the game marks stat changes: green up, red down. */
+.delta {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.delta[data-dir="up"] {
+  color: var(--companion);
+}
+
+.delta[data-dir="down"] {
+  color: var(--heretic);
+}
+
+.delta > span {
+  margin-right: 0.15em;
+  font-size: 0.75em;
+}
+
 .earned {
   color: var(--picked);
   font-weight: 700;

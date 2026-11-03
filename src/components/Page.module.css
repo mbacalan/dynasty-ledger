@@ -1,9 +1,15 @@
 /* The Page frame, plus the layout and text classes every page shares. */
-/* Centred in the room beside the sidebar once that's wider than the page. */
+/* Centred in the room beside the sidebar once that's wider than the page. Across its top runs
+   the screen's bezel line: tick segments with one in brass, as on the game's cogitator panels. */
 .article {
   max-width: 64rem;
   margin-inline: auto;
   padding: 2rem clamp(1rem, 4vw, 3rem) 6rem;
+  background:
+    linear-gradient(90deg, transparent 78%, var(--brass-dim) 78% 84%, transparent 84%) 0 0.9rem /
+      100% 2px no-repeat,
+    repeating-linear-gradient(90deg, var(--rule) 0 2.4rem, transparent 2.4rem 2.8rem) 0 0.9rem /
+      100% 2px no-repeat;
 }
 
 /* Even spacing between the blocks of a header or section, and a readable line length for a

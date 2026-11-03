@@ -67,12 +67,31 @@ export function Tag({
   );
 }
 
+/** A change by a signed amount ("Candidate Break +1"), shown as the game shows stat changes. */
+const DELTA = /^(.*\S)\s([+−-])(\d+)$/;
+
+function EffectText({ text }: { text: string }) {
+  const m = DELTA.exec(text);
+  if (!m) return text;
+  const up = m[2] === "+";
+  return (
+    <>
+      {m[1]}{" "}
+      <span className={styles.delta} data-dir={up ? "up" : "down"}>
+        <span aria-hidden="true">{up ? "▲" : "▼"}</span>
+        {up ? "+" : "−"}
+        {m[3]}
+      </span>
+    </>
+  );
+}
+
 function EffectItem({ effect }: { effect: Effect }) {
   return (
     <li className={styles.effect} data-kind={effect.kind}>
       {effect.when && <span className={styles.when}>{effect.when}: </span>}
       <RefLink to={effect.ref}>
-        {effect.text}
+        <EffectText text={effect.text} />
         {effect.ref?.type === "achievement" && (
           <>
             {" "}

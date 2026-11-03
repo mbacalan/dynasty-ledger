@@ -1,34 +1,47 @@
+/* The list of quests and conversations, laid out like the game's journal ledger: plate tabs,
+   "-//" group bands, and the open entry as a framed plate with a rivet. */
 .sidebar {
   position: sticky;
   top: var(--header-height);
   display: flex;
   flex-direction: column;
   height: calc(100dvh - var(--header-height));
-  border-right: 1px solid var(--rule);
+  border-right: 3px double var(--brass-dim);
   background: var(--panel);
 }
 
+/* Tabs as plates: the open one raised and framed in brass. */
 .tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border-bottom: 1px solid var(--rule);
+  gap: 0.4rem;
+  padding: 0.6rem 0.75rem 0;
 }
 
 .tabs button {
-  padding: 0.6rem 0.5rem;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--cut);
+  corner-shape: bevel;
+  background: var(--void);
+  font-size: var(--step--1);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--bone-dim);
   cursor: pointer;
 }
 
+.tabs button:hover {
+  border-color: var(--brass-dim);
+  color: var(--bone);
+}
+
 .tabs button[aria-pressed="true"] {
-  border-bottom-color: var(--brass);
-  box-shadow: 0 4px 6px -4px var(--brass);
+  border-color: var(--brass);
+  background: var(--raised);
+  box-shadow: 0 2px 0 var(--brass-dim);
   color: var(--bone);
   font-weight: 500;
-  text-shadow: 0 0 10px var(--brass-glow);
 }
 
 .search {
@@ -61,34 +74,51 @@
 .group ul {
   list-style: none;
   margin: 0;
-  padding: 0 0 0.5rem;
+  padding: 0.3rem 0 0.6rem;
 }
 
+/* "-// Chapter 2" on a darker band, its chevron on the right, as the journal lists them. */
 .groupTitle {
   display: flex;
+  align-items: baseline;
   gap: 0.5rem;
-  padding: 0.75rem 0.85rem 0.3rem;
+  margin-top: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  background: color-mix(in srgb, var(--void) 70%, var(--panel));
   font-size: var(--step--1);
   font-weight: 500;
   color: var(--brass);
 }
 
-summary.groupTitle::before {
-  margin-right: -0.25rem;
+summary.groupTitle::before,
+details[open] > summary.groupTitle::before {
+  content: "-//";
+  width: auto;
+  font-weight: 400;
+  color: var(--bone-faint);
+}
+
+summary.groupTitle::after {
+  content: "▾";
+  color: var(--bone-faint);
+}
+
+details[open] > summary.groupTitle::after {
+  content: "▴";
 }
 
 .count {
   margin-left: auto;
-  color: var(--bone-faint);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
+  color: var(--bone-faint);
 }
 
 .item {
   display: flex;
   align-items: baseline;
   gap: 0.55rem;
-  padding: 0.22rem 0.85rem;
+  padding: 0.25rem 0.85rem 0.25rem 1.2rem;
   color: var(--bone-dim);
   line-height: 1.3;
 }
@@ -99,12 +129,37 @@ summary.groupTitle::before {
   text-decoration: none;
 }
 
-/* The current page: a brass bar whose light spills into the row. */
+/* The current page: a plate in a brass frame, a rivet at its end, "--" before the name, as the
+   game marks its open entry. */
 .item[aria-current="page"] {
-  background: linear-gradient(90deg, var(--brass-tint), transparent 70%), var(--raised);
+  position: relative;
+  margin: 0.2rem 0.6rem 0.2rem 0.75rem;
+  padding-left: 0.85rem;
+  border: 1px solid var(--brass-dim);
+  border-radius: var(--cut);
+  corner-shape: bevel;
+  background: linear-gradient(90deg, var(--brass-tint), transparent 80%), var(--void);
+  box-shadow: 0 0 10px -3px var(--brass-glow);
   color: var(--bone);
-  box-shadow: inset 3px 0 0 var(--brass);
   text-shadow: 0 0 10px var(--brass-glow);
+}
+
+.item[aria-current="page"]::before {
+  content: "--" / "";
+  margin-right: -0.3rem;
+  color: var(--brass-dim);
+}
+
+.item[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -0.45rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  translate: 0 -50%;
+  background: radial-gradient(circle at 35% 35%, var(--brass), var(--brass-dim) 70%);
 }
 
 .had {
@@ -132,6 +187,6 @@ summary.groupTitle::before {
     height: auto;
     max-height: 45dvh;
     border-right: 0;
-    border-bottom: 1px solid var(--rule);
+    border-bottom: 3px double var(--brass-dim);
   }
 }

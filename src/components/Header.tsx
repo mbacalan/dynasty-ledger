@@ -92,8 +92,15 @@ function SaveControls() {
           className={styles.saveInfo}
           title={`${save.saveName} (${save.fileName}), saved ${new Date(save.savedAt).toLocaleString()}`}
         >
-          <strong>{save.character}</strong>
-          <span>{formatPlaytime(save.playtime)}</span>
+          {save.rank !== undefined && (
+            <span className={styles.rank} title={`Rank ${save.rank}`}>
+              {save.rank}
+            </span>
+          )}
+          <span className={styles.nameplate}>
+            <strong>{save.character}</strong>
+            <span>{formatPlaytime(save.playtime)}</span>
+          </span>
         </p>
       )}
       <label className={styles.button} data-busy={pending || undefined}>
