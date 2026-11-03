@@ -1,6 +1,6 @@
 // Changing the rules or instructions should bump PROMPT_VERSION: stored pieces then show as out of
 // date rather than passing for what the new prompts would write.
-export const PROMPT_VERSION = 1;
+export const PROMPT_VERSION = 2;
 
 export type Mode = "recap" | "log" | "story" | "overview";
 
@@ -15,10 +15,15 @@ The journal is the only source of truth:
 How to read the journal:
 - "## Place (Day N, HH:MM)" starts a visit; days count from the start of the playthrough.
 - "Conversation: Name" blocks list exchanges. "Speaker: line" is what was said to the Rogue Trader, clipped with "…" when long; "You: …" is the reply the Rogue Trader chose. "Someone" means the speaker isn't recorded. Text in _underscores_ is narration.
-- [Dogmatic +n], [Iconoclast +n] and [Heretic +n] mark conviction the choice earned.
+- [Dogmatic +n], [Iconoclast +n] and [Heretic +n] mark which way a choice leaned. Dogmatic is zealous faith in the Imperium and its creed, harsh and uncompromising; Iconoclast is mercy and pragmatism that question old doctrine; Heretic is ruthless ambition that flirts with the forbidden. The character sheet's totals say which way the Rogue Trader leans overall.
 - "(and n minor choices)" stands for choices left out as minor.
 - Lines starting with "- " are quest steps, journal notes, party changes and story counters.
 - "The story so far" holds recaps of earlier parts of the journal, written by you before.
+
+Write as a chronicler of the Imperium, not as a game guide. The journal's mechanics are your notes, never your words:
+- No numbers or game terms: no conviction points or labels in brackets, no ranks or levels, no "quest", "objective", "addendum", "counter", "party", "choice", "dialogue option", "skill check" or "dice".
+- Show convictions through what the Rogue Trader says, does and believes, and how others react to it.
+- Tell quest steps as events and their stakes, companions joining or leaving as people arriving or parting, and the outcome of a test as what happened.
 
 Write in British English, in Markdown using only paragraphs, "##" headings, *italics*, **bold** and "- " lists. Begin with the text itself: no preamble, no title line, no closing remarks.`;
 
@@ -39,7 +44,7 @@ export const MODES: Record<Mode, ModeInfo> = {
     label: "Recap",
     description: "A factual summary, also the memory later pieces build on",
     instruction: (part) =>
-      `Write a recap of ${part}, about 400 words, in plain third-person narration. Cover what the Rogue Trader did and decided, how the key conversations went, the quests begun, finished or failed, and who joined or left. Later writing will rely on it as the record of this part, so keep names and outcomes exact.`,
+      `Write a recap of ${part}, about 400 words, as clear third-person narrative prose. Cover what the Rogue Trader did and decided, how the key conversations went, the undertakings begun, achieved or abandoned, and who came aboard or parted ways. Later writing will rely on it as the record of this part, so keep names and outcomes exact.`,
     words: 400,
     effort: "low",
     maxTokens: 4000,
@@ -66,7 +71,7 @@ export const MODES: Record<Mode, ModeInfo> = {
     label: "Overview",
     description: "The whole playthrough so far, from the recaps",
     instruction: () =>
-      "Write an overview of the playthrough so far from the recaps in the story so far, about 500 words: its arc, the defining choices, the convictions they built and the companions gained or lost.",
+      "Write an account of the Rogue Trader's story so far from the recaps, about 500 words: its arc, the decisions that defined them, the beliefs those decisions hardened into, and the companions gained or lost.",
     words: 500,
     effort: "low",
     maxTokens: 4000,
