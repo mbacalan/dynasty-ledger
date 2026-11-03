@@ -1,8 +1,7 @@
-import { mkdirSync, readFileSync, statSync, writeFileSync, existsSync } from "node:fs";
-import { dirname } from "node:path";
-import { gunzipSync, gzipSync } from "node:zlib";
-import { config } from "./config.ts";
-import { walkTar } from "./tar.ts";
+import { type ByteSource, walkTar } from "./tar.ts";
+
+/** Where blueprints sit inside the modding template's tar. */
+export const BLUEPRINT_PREFIX = "WhRtModificationTemplate/Blueprints/";
 
 export interface RawBlueprint {
   /** Blueprint type, e.g. "BlueprintCue". */
@@ -76,7 +75,7 @@ const NAME_FIELDS = [
 ];
 
 /** Changing either list changes what the cache holds, so it forces a rescan. */
-const KEEP_SIGNATURE = [...[...KEEP_DATA].sort(), "|", ...NAME_FIELDS].join(",");
+export const KEEP_SIGNATURE = [...[...KEEP_DATA].sort(), "|", ...NAME_FIELDS].join(",");
 
 function isObject(v: Json | undefined): v is JsonObject {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -112,26 +111,31 @@ function compact(v: Json): Json {
   return out;
 }
 
-function gameVersion(): string {
-  try {
-    return readFileSync(config.versionFile, "utf8").split(/\s+/)[3] ?? "unknown";
-  } catch {
-    return "unknown";
-  }
+/** The version in `Version.info`: "<date> <time> <hash> 1.6.1.514 <branch>". */
+export function gameVersionOf(versionInfo: string | undefined): string {
+  return versionInfo?.split(/\s+/)[3] ?? "unknown";
 }
 
-export function scan(): ScanCache {
-  const started = Date.now();
+const utf8 = new TextDecoder();
+
+/**
+ * Reads every blueprint in the modding template, keeping names for all and compacted data for
+ * the types the build needs. `onProgress` gets the tar offset reached, now and then.
+ */
+export async function scanBlueprints(
+  tar: ByteSource,
+  onProgress?: (offset: number, blueprints: number) => void,
+): Promise<Record<string, RawBlueprint>> {
   const blueprints: Record<string, RawBlueprint> = {};
   let files = 0;
-  for (const entry of walkTar(config.templateTar)) {
-    if (!entry.path.startsWith(config.blueprintPrefix) || !entry.path.endsWith(".jbp")) continue;
-    const raw = JSON.parse(entry.read().toString("utf8").replace(/^﻿/, "")) as JsonObject;
+  for await (const entry of walkTar(tar)) {
+    if (!entry.path.startsWith(BLUEPRINT_PREFIX) || !entry.path.endsWith(".jbp")) continue;
+    const raw = JSON.parse(utf8.decode(await entry.read()).replace(/^﻿/, "")) as JsonObject;
     const data = raw.Data;
     if (typeof raw.AssetId !== "string" || !isObject(data)) continue;
     const typeField = typeof data.$type === "string" ? data.$type : "";
     const t = typeField.slice(typeField.indexOf(", ") + 2);
-    const bp: RawBlueprint = { t, p: entry.path.slice(config.blueprintPrefix.length, -4) };
+    const bp: RawBlueprint = { t, p: entry.path.slice(BLUEPRINT_PREFIX.length, -4) };
     for (const field of NAME_FIELDS) {
       const value = data[field];
       const key = isObject(value) ? locKey(value) : undefined;
@@ -142,43 +146,7 @@ export function scan(): ScanCache {
     }
     if (KEEP_DATA.has(t)) bp.d = compact(data);
     blueprints[raw.AssetId] = bp;
-    if (++files % 20000 === 0) console.log(`  scanned ${files} blueprints…`);
+    if (++files % 2000 === 0) onProgress?.(entry.offset, files);
   }
-  const tar = statSync(config.templateTar);
-  console.log(`  ${files} blueprints in ${((Date.now() - started) / 1000).toFixed(0)}s`);
-  return {
-    source: {
-      tarSize: tar.size,
-      tarMtime: tar.mtimeMs,
-      gameVersion: gameVersion(),
-      keep: KEEP_SIGNATURE,
-    },
-    scannedAt: new Date().toISOString(),
-    blueprints,
-  };
-}
-
-/**
- * Rescans only when forced, when the game's modding template changed (e.g. after a patch), or
- * when KEEP_DATA or NAME_FIELDS changed, since the cache would lack the new data.
- */
-export function loadOrScan(force: boolean): ScanCache {
-  if (!force && existsSync(config.cacheFile)) {
-    const cache = JSON.parse(
-      gunzipSync(readFileSync(config.cacheFile)).toString("utf8"),
-    ) as ScanCache;
-    const tar = statSync(config.templateTar);
-    const sameTar = cache.source.tarSize === tar.size && cache.source.tarMtime === tar.mtimeMs;
-    if (sameTar && cache.source.keep === KEEP_SIGNATURE) return cache;
-    console.log(
-      sameTar
-        ? "Kept blueprint data changed since last scan, rescanning."
-        : "Modding template changed since last scan, rescanning.",
-    );
-  }
-  console.log(`Scanning ${config.templateTar}`);
-  const cache = scan();
-  mkdirSync(dirname(config.cacheFile), { recursive: true });
-  writeFileSync(config.cacheFile, gzipSync(JSON.stringify(cache)));
-  return cache;
+  return blueprints;
 }

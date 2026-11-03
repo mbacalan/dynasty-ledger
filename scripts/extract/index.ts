@@ -1,13 +1,13 @@
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { build } from "./build.ts";
+import { build } from "../../src/extract/build.ts";
+import { Lookup } from "../../src/extract/lookup.ts";
+import { loadOrScan } from "./cache.ts";
 import { config } from "./config.ts";
-import { Lookup } from "./lookup.ts";
-import { loadOrScan } from "./scan.ts";
 
 const started = performance.now();
-const cache = loadOrScan(process.argv.includes("--rescan"));
-const lookup = new Lookup(cache, config.localizationFile);
+const cache = await loadOrScan(process.argv.includes("--rescan"));
+const lookup = new Lookup(cache, readFileSync(config.localizationFile, "utf8"));
 const { index, dialogs, glossary, questDetails, flagLinks } = build(cache, lookup, config.locale);
 
 rmSync(config.outDir, { recursive: true, force: true });

@@ -22,9 +22,9 @@ import type {
   QuestRelation,
   Ref,
   SequenceNode,
-} from "../../src/shared/schema.ts";
-import { isSignificantNode } from "../../src/shared/significance.ts";
-import { humanize } from "../../src/shared/text.ts";
+} from "../shared/schema.ts";
+import { isSignificantNode } from "../shared/significance.ts";
+import { humanize } from "../shared/text.ts";
 import { AchievementIndex } from "./achievements.ts";
 import { Describer, skillName, soulShift } from "./describe.ts";
 import {

@@ -1,4 +1,4 @@
-import type { AchievementEntry, AchievementLink } from "../../src/shared/schema.ts";
+import type { AchievementEntry, AchievementLink } from "../shared/schema.ts";
 import { type Lookup, num, obj, refId, str } from "./lookup.ts";
 import type { Json, RawBlueprint } from "./scan.ts";
 import { STEAM_ACHIEVEMENTS } from "./steamAchievements.ts";

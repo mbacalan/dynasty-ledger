@@ -1,5 +1,4 @@
-import { readFileSync } from "node:fs";
-import { humanize } from "../../src/shared/text.ts";
+import { humanize } from "../shared/text.ts";
 import type { Json, JsonObject, RawBlueprint, ScanCache } from "./scan.ts";
 
 export const BP_REF = /^!bp_([0-9a-f]{32})$/;
@@ -89,9 +88,10 @@ export class Lookup {
   /** Glossary entries that rich text links to; only these are shipped. */
   readonly linkedGlossary = new Set<string>();
 
-  constructor(cache: ScanCache, localizationFile: string) {
+  /** `localization` is the text of the game's `enGB.json`. */
+  constructor(cache: ScanCache, localization: string) {
     this.blueprints = cache.blueprints;
-    const raw = readFileSync(localizationFile, "utf8").replace(/^﻿/, "");
+    const raw = localization.replace(/^﻿/, "");
     this.strings = (JSON.parse(raw) as { strings: Record<string, { Text: string }> }).strings;
     this.glossary = glossaryIndex(this.blueprints, (key) => !!this.strings[str(key)]?.Text);
   }

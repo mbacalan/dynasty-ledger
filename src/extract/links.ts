@@ -11,7 +11,7 @@ import type {
   QuestEntry,
   QuestLink,
   Requirement,
-} from "../../src/shared/schema.ts";
+} from "../shared/schema.ts";
 import { type AchievementIndex, LINK_RANK } from "./achievements.ts";
 import { obj, refId, refIds, str } from "./lookup.ts";
 import type { Json, RawBlueprint } from "./scan.ts";

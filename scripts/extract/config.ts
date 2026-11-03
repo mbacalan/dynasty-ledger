@@ -1,24 +1,16 @@
 import { join } from "node:path";
+import { GAME_FILES, LOCALE } from "../../src/extract/gameFiles.ts";
 
 const gameDir =
   process.env.RT_GAME_DIR ?? "/mnt/d/Games/Steam/steamapps/common/Warhammer 40,000 Rogue Trader";
-// English only, by decision: other game languages aren't supported (achievement names are English too).
-const locale = "enGB";
 const root = join(import.meta.dirname, "..", "..");
 
 export const config = {
   gameDir,
-  locale,
-  templateTar: join(gameDir, "Modding", "WhRtModificationTemplate.tar"),
-  versionFile: join(gameDir, "WH40KRT_Data", "StreamingAssets", "Version.info"),
-  localizationFile: join(
-    gameDir,
-    "WH40KRT_Data",
-    "StreamingAssets",
-    "Localization",
-    `${locale}.json`,
-  ),
+  locale: LOCALE,
+  templateTar: join(gameDir, ...GAME_FILES.templateTar),
+  versionFile: join(gameDir, ...GAME_FILES.versionInfo),
+  localizationFile: join(gameDir, ...GAME_FILES.localization),
   cacheFile: join(root, ".cache", "blueprints.json.gz"),
   outDir: join(root, "src", "generated"),
-  blueprintPrefix: "WhRtModificationTemplate/Blueprints/",
 };

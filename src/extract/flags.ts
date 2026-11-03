@@ -1,4 +1,4 @@
-import type { CompareOp, FlagCondition, FlagTest } from "../../src/shared/schema.ts";
+import type { CompareOp, FlagCondition, FlagTest } from "../shared/schema.ts";
 import { type Lookup, num, obj, refId, str } from "./lookup.ts";
 import type { Json, JsonObject, RawBlueprint } from "./scan.ts";
 
