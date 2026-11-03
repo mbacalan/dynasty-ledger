@@ -2,7 +2,7 @@ import type { BackgroundEntry, SoulDirection } from "../shared/schema.ts";
 
 export const TAGLINE = "In the grim darkness of the far future, there is only war.";
 
-const CONVICTION: Record<SoulDirection, string> = {
+export const CONVICTION: Record<SoulDirection, string> = {
   Faith: "Dogmatic",
   Hope: "Iconoclast",
   Corruption: "Heretic",

@@ -1,14 +1,8 @@
 import type { AtlasIndex, SoulDirection } from "../shared/schema.ts";
 import { type Exchange, type Journal, objectiveText, type TimelineEntry } from "./buildJournal.ts";
-import { TAGLINE } from "./intro.ts";
+import { CONVICTION, TAGLINE } from "./intro.ts";
 import { fillText, type Gender, stripLinks } from "../shared/text.ts";
 import { gameDays, gameTime } from "./time.ts";
-
-const SOUL_LABEL: Record<SoulDirection, string> = {
-  Faith: "Dogmatic",
-  Hope: "Iconoclast",
-  Corruption: "Heretic",
-};
 
 /** Whose journal: the Rogue Trader's name and pronoun gender fill in the game's text. */
 export interface Who {
@@ -16,7 +10,8 @@ export interface Who {
   gender?: Gender;
 }
 
-function text(s: string, who: Who): string {
+/** Game text as plain Markdown: links become their label, narration is set in italics. */
+export function journalText(s: string, who: Who): string {
   const narrated = stripLinks(s).replace(/\{n\}([\s\S]*?)\{\/n\}/g, "_$1_");
   return fillText(narrated, who.name, who.gender).replace(/\n+/g, " ");
 }
@@ -25,10 +20,10 @@ function exchange(x: Exchange, who: Who): string[] {
   const lines: string[] = [];
   if (x.prompt) {
     const speaker = x.prompt.speaker ? `**${x.prompt.speaker}:** ` : "";
-    lines.push(`> ${speaker}${text(x.prompt.text, who)}`, ">");
+    lines.push(`> ${speaker}${journalText(x.prompt.text, who)}`, ">");
   }
-  const soul = x.answer.soul ? ` _(${SOUL_LABEL[x.answer.soul.dir]} +${x.answer.soul.value})_` : "";
-  lines.push(`> **You:** ${text(x.answer.text, who)}${soul}`, "");
+  const soul = x.answer.soul ? ` _(${CONVICTION[x.answer.soul.dir]} +${x.answer.soul.value})_` : "";
+  lines.push(`> **You:** ${journalText(x.answer.text, who)}${soul}`, "");
   return lines;
 }
 
@@ -46,10 +41,10 @@ function entry(e: TimelineEntry, journal: Journal, atlas: AtlasIndex, who: Who):
       ];
     case "milestone": {
       if (e.objective?.parent) {
-        return [`- Addendum: ${text(objectiveText(e.objective), who)} (${at})`, ""];
+        return [`- Addendum: ${journalText(objectiveText(e.objective), who)} (${at})`, ""];
       }
       const what = e.objective
-        ? `Objective ${e.state}: ${text(objectiveText(e.objective), who)}`
+        ? `Objective ${e.state}: ${journalText(objectiveText(e.objective), who)}`
         : `Quest ${e.state}: ${e.quest.title}`;
       return [`- **${what}** (${at})`, ""];
     }
@@ -72,8 +67,8 @@ export function journalMarkdown(
   who: Who,
   intro: string[],
 ): string {
-  const conviction = (Object.keys(SOUL_LABEL) as SoulDirection[])
-    .map((d) => `${SOUL_LABEL[d]} +${journal.conviction[d]}`)
+  const conviction = (Object.keys(CONVICTION) as SoulDirection[])
+    .map((d) => `${CONVICTION[d]} +${journal.conviction[d]}`)
     .join(", ");
   return [
     `# ${who.name}'s journal`,
