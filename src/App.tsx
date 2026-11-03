@@ -9,6 +9,7 @@ import { Header } from "./components/Header.tsx";
 import { HomeView } from "./components/HomeView.tsx";
 import { JournalView } from "./components/JournalView.tsx";
 import { QuestView } from "./components/QuestView.tsx";
+import { RemembrancerView } from "./components/Remembrancer.tsx";
 import { Sidebar } from "./components/Sidebar.tsx";
 import { useAtlas } from "./data/atlas.ts";
 import type { InitialState } from "./dev/urlState.ts";
@@ -69,6 +70,8 @@ function Main() {
         return <AchievementsView />;
       case "journal":
         return <JournalView mode={route.id} />;
+      case "remembrancer":
+        return <RemembrancerView />;
       case "home":
         return <HomeView />;
     }

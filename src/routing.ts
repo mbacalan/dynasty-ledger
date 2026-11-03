@@ -6,7 +6,8 @@ export type Route =
   | { view: "dialog"; id: string; node?: string }
   | { view: "flags"; id?: string }
   | { view: "achievements"; id?: string }
-  | { view: "journal"; id?: string };
+  | { view: "journal"; id?: string }
+  | { view: "remembrancer" };
 
 export function parseRoute(hash: string): Route {
   const [view, id, node] = hash.replace(/^#\/?/, "").split("/");
@@ -19,6 +20,8 @@ export function parseRoute(hash: string): Route {
     case "achievements":
     case "journal":
       return { view, id };
+    case "remembrancer":
+      return { view };
     default:
       return { view: "home" };
   }
@@ -64,5 +67,6 @@ export const href = {
   dialog: (id: string, node?: string) => (node ? `#/dialog/${id}/${node}` : `#/dialog/${id}`),
   flags: (id?: string) => (id ? `#/flags/${id}` : "#/flags"),
   achievements: (id?: string) => (id ? `#/achievements/${id}` : "#/achievements"),
-  journal: (mode?: "quests" | "remembrancer") => (mode ? `#/journal/${mode}` : "#/journal"),
+  journal: (mode?: "quests") => (mode ? `#/journal/${mode}` : "#/journal"),
+  remembrancer: () => "#/remembrancer",
 };

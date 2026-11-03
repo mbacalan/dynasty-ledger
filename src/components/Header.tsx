@@ -158,6 +158,7 @@ function SpoilerToggle() {
 const SECTIONS: Array<{ view: Route["view"]; href: string; label: string }> = [
   { view: "home", href: href.home(), label: "Overview" },
   { view: "journal", href: href.journal(), label: "Journal" },
+  { view: "remembrancer", href: href.remembrancer(), label: "Remembrancer" },
   { view: "flags", href: href.flags(), label: "Companions & counters" },
   { view: "achievements", href: href.achievements(), label: "Achievements" },
 ];
