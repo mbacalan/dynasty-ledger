@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { readStored, writeStored } from "../storage.ts";
-import { costOf, modelById } from "./models.ts";
+import { modelById } from "./models.ts";
 import {
   contextFor,
   hashOf,
@@ -31,11 +31,9 @@ interface State {
   pieces: Map<string, Pieces>;
   running?: Running;
   error?: { key: string; message: string };
-  /** Dollars spent in this tab, at list prices. */
-  spent: number;
 }
 
-let state: State = { pieces: new Map(), spent: 0 };
+let state: State = { pieces: new Map() };
 const listeners = new Set<() => void>();
 
 function set(next: Partial<State>) {
@@ -69,9 +67,9 @@ export function usePieces(campaign: string): Pieces {
   return useSyncExternalStore(subscribe, () => piecesOf(campaign));
 }
 
-export function useRun(): Pick<State, "running" | "error" | "spent"> {
+export function useRun(): Pick<State, "running" | "error"> {
   const current = useSyncExternalStore(subscribe, () => state);
-  return { running: current.running, error: current.error, spent: current.spent };
+  return { running: current.running, error: current.error };
 }
 
 /** Says what went wrong and what to do about it, for the errors players will actually meet. */
@@ -147,8 +145,6 @@ export async function writePiece(request: RunRequest): Promise<void> {
       );
       // Stopping may end the stream quietly rather than throw: don't keep half a piece.
       if (abort.signal.aborted) return;
-      const cost = costOf(settings.model, written.usage);
-      set({ spent: state.spent + cost });
       if (written.finish === "refused") {
         throw new Error(
           `${modelById(settings.model).label} declined to write this. Try again, or pick another model in the settings.`,
@@ -159,7 +155,6 @@ export async function writePiece(request: RunRequest): Promise<void> {
         text: written.text,
         model: settings.model,
         usage: written.usage,
-        cost,
         finish: written.finish,
         at: new Date().toISOString(),
         ...(isTarget && tweak.trim() && { tweak: tweak.trim() }),

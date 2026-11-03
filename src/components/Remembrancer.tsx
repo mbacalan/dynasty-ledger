@@ -4,15 +4,15 @@ import { downloadText } from "../download.ts";
 import { chapterDigests, characterSheet } from "../journal/digest.ts";
 import type { Who } from "../journal/markdown.ts";
 import { usePlaythrough } from "../journal/usePlaythrough.ts";
-import { estimateTokens, formatCost, modelById } from "../remembrancer/models.ts";
+import { estimateTokens, formatTokens, modelById } from "../remembrancer/models.ts";
 import {
-  estimate,
   freshness,
   type Part,
   partsOf,
   type Piece,
   pieceKey,
   type Pieces,
+  recapsNeeded,
   type Target,
 } from "../remembrancer/plan.ts";
 import { type Mode, MODES } from "../remembrancer/prompts.ts";
@@ -57,10 +57,13 @@ function WriteButton({ target }: { target: Target }) {
   const { campaign, sheet, parts, pieces, settings, tweak } = useWriting();
   const { running } = useRun();
   const state = freshness(sheet, parts, target, pieces);
-  const { cost, requests } = estimate(settings.model, sheet, parts, target, pieces);
+  const recaps = recapsNeeded(sheet, parts, target, pieces).length;
   const mode = MODES[target.mode];
   const verb = state === "missing" ? mode.label : state === "stale" ? "Update" : "Rewrite";
-  const first = requests > 1 ? ` Writes ${requests - 1} missing or out-of-date recaps first.` : "";
+  const first =
+    recaps > 0
+      ? ` Writes ${recaps} missing or out-of-date ${recaps === 1 ? "recap" : "recaps"} first.`
+      : "";
   return (
     <button
       type="button"
@@ -80,8 +83,7 @@ function WriteButton({ target }: { target: Target }) {
         })
       }
     >
-      {state === "missing" ? verb : `${verb} ${mode.label.toLowerCase()}`}{" "}
-      <span className={styles.cost}>~{formatCost(cost)}</span>
+      {state === "missing" ? verb : `${verb} ${mode.label.toLowerCase()}`}
     </button>
   );
 }
@@ -122,7 +124,7 @@ function PieceView({ target }: { target: Target }) {
         {title}
         <span className={styles.meta}>
           {modelById(piece.model).label}, {new Date(piece.at).toLocaleDateString()},{" "}
-          {formatCost(piece.cost)}
+          {formatTokens(piece.usage.input)} tokens in, {formatTokens(piece.usage.output)} out
         </span>
         {stale && (
           <Tag tone="unmet" title="The journal has moved on since this was written.">
@@ -200,7 +202,6 @@ function RemembrancerPage({ save }: { save: SaveState }) {
   const settings = useSettings();
   const campaign = save.gameId ?? save.character;
   const pieces = usePieces(campaign);
-  const { spent } = useRun();
   const [tweak, setTweak] = useState("");
   const who: Who = useMemo(
     () => ({ name: save.character, gender: save.gender }),
@@ -231,6 +232,11 @@ function RemembrancerPage({ save }: { save: SaveState }) {
               ask for a piece, and nowhere else. Nothing is sent until you press a button, and
               everything written is kept in this browser.
             </p>
+            <p className={styles.caution}>
+              Anthropic bills each piece to your own account. The Remembrancer keeps its requests
+              small, but what a piece costs is up to Anthropic, and this app can't promise it or be
+              responsible for it. A spend limit on your Anthropic workspace keeps charges in check.
+            </p>
           </>
         }
         aside={
@@ -252,7 +258,6 @@ function RemembrancerPage({ save }: { save: SaveState }) {
             <p className={page.faint}>
               {modelById(settings.model).label},{" "}
               {settings.detail === "key" ? "key choices" : "every choice"}.
-              {spent > 0 && ` Spent in this tab: ${formatCost(spent)}.`}
             </p>
             {!settings.apiKey && (
               <p className={styles.notice}>Add your Anthropic API key in the settings to begin.</p>
@@ -264,8 +269,8 @@ function RemembrancerPage({ save }: { save: SaveState }) {
               <input value={tweak} onChange={(e) => setTweak(e.target.value)} maxLength={300} />
             </label>
             <p className={page.faint}>
-              Prices are estimates; each piece shows what it really cost. Logs and stories read the
-              recaps of earlier chapters, so missing recaps are written first.
+              Logs and stories read the recaps of earlier chapters, so missing recaps are written
+              first.
             </p>
             {chapters.length > 1 && (
               <JumpNav

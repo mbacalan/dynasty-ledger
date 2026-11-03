@@ -27,7 +27,7 @@ export interface ModeInfo {
   /** What the button does, for its tooltip. */
   description: string;
   instruction: (part: string) => string;
-  /** The length asked for, which also drives the estimate. */
+  /** The length asked for. */
   words: number;
   effort: "low" | "medium";
   /** Covers thinking too, so it sits well above the length asked for. */

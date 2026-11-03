@@ -16,9 +16,14 @@
   cursor: default;
 }
 
-.cost {
+/* A gentle note, not an alarm: dim text on a quiet rail. */
+.caution {
+  max-width: 70ch;
+  margin-top: 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--rule);
   font-size: var(--step--1);
-  color: var(--bone-faint);
+  color: var(--bone-dim);
 }
 
 .part + .part {

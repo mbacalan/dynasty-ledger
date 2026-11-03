@@ -4,8 +4,6 @@ import { settingsStore, useSettings } from "../remembrancer/settings.ts";
 import page from "./Page.module.css";
 import styles from "./Remembrancer.module.css";
 
-const perMillion = (dollars: number) => `$${dollars < 1 ? dollars.toFixed(2) : dollars}`;
-
 /** The key, model and detail level, in a native popover like the legend. */
 export function RemembrancerSettings() {
   const id = useId();
@@ -53,8 +51,8 @@ export function RemembrancerSettings() {
           </p>
         ) : (
           <p className={page.muted}>
-            Make a key in the Anthropic Console (console.anthropic.com). A workspace with a monthly
-            spend limit caps what it can ever cost.
+            Make a key in the Anthropic Console (console.anthropic.com). Anthropic bills its use to
+            your account; a monthly spend limit on the key's workspace keeps that in check.
           </p>
         )}
         <form action={saveKey} className={styles.keyForm}>
@@ -92,11 +90,7 @@ export function RemembrancerSettings() {
               />
               <span>
                 {m.label}
-                <span className={page.faint}>
-                  {" "}
-                  {m.note}; {perMillion(m.price.input)} in, {perMillion(m.price.output)} out per
-                  million tokens
-                </span>
+                <span className={page.faint}> {m.note}</span>
               </span>
             </label>
           ))}

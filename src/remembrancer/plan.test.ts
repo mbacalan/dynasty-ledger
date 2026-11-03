@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import type { ChapterDigest } from "../journal/digest.ts";
-import { costOf } from "./models.ts";
+import { formatTokens } from "./models.ts";
 import {
   contextFor,
-  estimate,
   freshness,
   hashOf,
   type Part,
@@ -32,7 +31,6 @@ const piece = (hash: string, text = "recap text"): Piece => ({
   text,
   model: "claude-sonnet-5-5",
   usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-  cost: 0,
   finish: "stop",
   at: "2026-11-03T00:00:00Z",
 });
@@ -113,6 +111,11 @@ describe("recapsNeeded", () => {
     expect(recapsNeeded(sheet, parts, { part: 3, mode: "story" }, recapsUpTo(3))).toEqual([]);
   });
 
+  it("lists every earlier recap when none is written yet", () => {
+    expect(recapsNeeded(sheet, parts, { part: 0, mode: "story" }, {})).toEqual([]);
+    expect(recapsNeeded(sheet, parts, { part: 3, mode: "story" }, {})).toEqual([0, 1, 2]);
+  });
+
   it("lists every recap from the first missing one, since later ones read it", () => {
     const pieces = recapsUpTo(3);
     const { ["Chapter 1#1|recap"]: _gone, ...withGap } = pieces;
@@ -124,29 +127,13 @@ describe("recapsNeeded", () => {
   });
 });
 
-describe("estimate", () => {
-  it("counts the recaps it writes first", () => {
-    const alone = estimate("claude-sonnet-5-5", sheet, parts, { part: 0, mode: "story" }, {});
-    const later = estimate("claude-sonnet-5-5", sheet, parts, { part: 3, mode: "story" }, {});
-    expect(alone.requests).toBe(1);
-    expect(later.requests).toBe(4);
-    expect(later.cost).toBeGreaterThan(alone.cost);
-  });
-});
-
-describe("costOf", () => {
-  it("bills cache reads and writes at their own rates", () => {
-    const usage = { input: 1_000_000, output: 0, cacheRead: 500_000, cacheWrite: 0 };
-    // 500k uncached at $2 plus 500k cache reads at $0.20 per million.
-    expect(costOf("claude-sonnet-5-5", usage)).toBeCloseTo(1.1);
-    expect(
-      costOf("claude-sonnet-5-5", {
-        input: 1_000_000,
-        output: 0,
-        cacheRead: 0,
-        cacheWrite: 1_000_000,
-      }),
-    ).toBeCloseTo(2.5);
+describe("formatTokens", () => {
+  it("shows small counts whole and large ones in thousands", () => {
+    expect([formatTokens(950), formatTokens(1234), formatTokens(12_345)]).toEqual([
+      "950",
+      "1.2k",
+      "12k",
+    ]);
   });
 });
 
