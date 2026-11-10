@@ -81,19 +81,26 @@ function glossaryIndex(
   return entries;
 }
 
+/** The English text by key, from the text of the game's `enGB.json`. */
+export function shippedStrings(localization: string): Map<string, string> {
+  const { strings } = JSON.parse(localization.replace(/^\uFEFF/, "")) as {
+    strings: Record<string, { Text: string }>;
+  };
+  return new Map(Object.entries(strings).map(([key, { Text }]) => [key, Text]));
+}
+
 export class Lookup {
   readonly blueprints: Record<string, RawBlueprint>;
-  private strings: Record<string, { Text: string }>;
+  private strings: ReadonlyMap<string, string>;
   private glossary: Map<string, string>;
   /** Glossary entries that rich text links to; only these are shipped. */
   readonly linkedGlossary = new Set<string>();
 
-  /** `localization` is the text of the game's `enGB.json`. */
-  constructor(cache: ScanCache, localization: string) {
+  /** `strings` holds the English text by key: from `enGB.json`, or from the tar's own copies. */
+  constructor(cache: ScanCache, strings: ReadonlyMap<string, string>) {
     this.blueprints = cache.blueprints;
-    const raw = localization.replace(/^﻿/, "");
-    this.strings = (JSON.parse(raw) as { strings: Record<string, { Text: string }> }).strings;
-    this.glossary = glossaryIndex(this.blueprints, (key) => !!this.strings[str(key)]?.Text);
+    this.strings = strings;
+    this.glossary = glossaryIndex(this.blueprints, (key) => !!this.strings.get(str(key)));
   }
 
   bp(id: string | undefined): RawBlueprint | undefined {
@@ -106,7 +113,7 @@ export class Lookup {
 
   text(key: Json | undefined): string {
     const k = str(key);
-    return k ? cleanText(this.strings[k]?.Text ?? "") : "";
+    return k ? cleanText(this.strings.get(k) ?? "") : "";
   }
 
   /**
@@ -116,7 +123,7 @@ export class Lookup {
    */
   richText(key: Json | undefined, links = true): string {
     const k = str(key);
-    return (k ? (this.strings[k]?.Text ?? "") : "")
+    return (k ? (this.strings.get(k) ?? "") : "")
       .replace(LINK, (_, kind: string, target: string, label: string) => {
         const [prefix, name] = target.split(":");
         const entry = links && prefix === "Encyclopedia" ? this.glossary.get(name) : undefined;

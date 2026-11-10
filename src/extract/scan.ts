@@ -2,6 +2,8 @@ import { type ByteSource, walkTar } from "./tar.ts";
 
 /** Where blueprints sit inside the modding template's tar. */
 export const BLUEPRINT_PREFIX = "WhRtModificationTemplate/Blueprints/";
+/** One JSON file per text, holding it in every language the game ships. */
+const STRINGS_PREFIX = "WhRtModificationTemplate/Strings/";
 
 export interface RawBlueprint {
   /** Blueprint type, e.g. "BlueprintCue". */
@@ -118,19 +120,43 @@ export function gameVersionOf(versionInfo: string | undefined): string {
 
 const utf8 = new TextDecoder();
 
+const parse = (bytes: Uint8Array) => JSON.parse(utf8.decode(bytes).replace(/^\uFEFF/, "")) as Json;
+
+/** The text of one of the template's string files in `locale`, with its key. */
+function stringOf(file: Json, locale: string): [key: string, text: string] | undefined {
+  if (!isObject(file) || typeof file.key !== "string" || !Array.isArray(file.languages)) return;
+  const language = file.languages.find((l) => isObject(l) && l.locale === locale);
+  return isObject(language) && typeof language.text === "string"
+    ? [file.key, language.text]
+    : undefined;
+}
+
 /**
  * Reads every blueprint in the modding template, keeping names for all and compacted data for
  * the types the build needs. `onProgress` gets the tar offset reached, now and then.
+ *
+ * With `strings`, the template's own copy of the game's text is collected too (in `locale`), so
+ * the tar is all that's needed: on 1.6.1.514 it matches the game's `enGB.json` text for text.
+ * That reads another 700 MB, so the CLI, which has the game folder, reads `enGB.json` instead.
  */
 export async function scanBlueprints(
   tar: ByteSource,
   onProgress?: (offset: number, blueprints: number) => void,
+  strings?: { locale: string; into: Map<string, string> },
 ): Promise<Record<string, RawBlueprint>> {
   const blueprints: Record<string, RawBlueprint> = {};
   let files = 0;
+  let read = 0;
   for await (const entry of walkTar(tar)) {
+    if (strings && entry.path.startsWith(STRINGS_PREFIX) && entry.path.endsWith(".json")) {
+      const found = stringOf(parse(await entry.read()), strings.locale);
+      if (found) strings.into.set(...found);
+      if (++read % 2000 === 0) onProgress?.(entry.offset, files);
+      continue;
+    }
     if (!entry.path.startsWith(BLUEPRINT_PREFIX) || !entry.path.endsWith(".jbp")) continue;
-    const raw = JSON.parse(utf8.decode(await entry.read()).replace(/^﻿/, "")) as JsonObject;
+    const raw = parse(await entry.read());
+    if (!isObject(raw)) continue;
     const data = raw.Data;
     if (typeof raw.AssetId !== "string" || !isObject(data)) continue;
     const typeField = typeof data.$type === "string" ? data.$type : "";
@@ -146,7 +172,8 @@ export async function scanBlueprints(
     }
     if (KEEP_DATA.has(t)) bp.d = compact(data);
     blueprints[raw.AssetId] = bp;
-    if (++files % 2000 === 0) onProgress?.(entry.offset, files);
+    files++;
+    if (++read % 2000 === 0) onProgress?.(entry.offset, files);
   }
   return blueprints;
 }
