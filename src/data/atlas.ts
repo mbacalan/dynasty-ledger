@@ -1,7 +1,4 @@
 import { use } from "react";
-import flagLinksUrl from "../generated/flag-links.json?url";
-import glossaryUrl from "../generated/glossary.json?url";
-import indexUrl from "../generated/index.json?url";
 import type {
   AchievementEntry,
   AtlasIndex,
@@ -13,41 +10,26 @@ import type {
   QuestEntry,
 } from "../shared/schema.ts";
 import { buildOutline, type Outline } from "./outline.ts";
-
-// `?url` keeps the 20+ MB of dialog JSON out of the JS bundle: each file is
-// emitted as a content-hashed asset and fetched only when opened.
-const dialogUrls = import.meta.glob<string>("../generated/dialogs/*.json", {
-  query: "?url",
-  import: "default",
-  eager: true,
-});
-
-async function fetchJson<T>(url: string): Promise<T> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Could not load ${url} (HTTP ${res.status})`);
-  return (await res.json()) as T;
-}
+import { dataSource } from "./source.ts";
 
 export interface Atlas extends AtlasIndex {
   questById: Map<Id, QuestEntry>;
   achievementById: Map<Id, AchievementEntry>;
 }
 
-const atlasPromise = fetchJson<AtlasIndex>(indexUrl).then((index): Atlas => ({
-  ...index,
-  questById: new Map(index.quests.map((q) => [q.id, q])),
-  achievementById: new Map(index.achievements.map((a) => [a.id, a])),
-}));
+// Loaded on first use rather than at import: the hosted site extracts its data first.
+let atlas: Promise<Atlas> | undefined;
 
 export function useAtlas(): Atlas {
-  return use(atlasPromise);
+  atlas ??= dataSource
+    .then((source) => source.index())
+    .then((index): Atlas => ({
+      ...index,
+      questById: new Map(index.quests.map((q) => [q.id, q])),
+      achievementById: new Map(index.achievements.map((a) => [a.id, a])),
+    }));
+  return use(atlas);
 }
-
-const questUrls = import.meta.glob<string>("../generated/quests/*.json", {
-  query: "?url",
-  import: "default",
-  eager: true,
-});
 
 const questDetails = new Map<Id, Promise<QuestDetails>>();
 
@@ -55,10 +37,7 @@ const questDetails = new Map<Id, Promise<QuestDetails>>();
 export function useQuestDetails(id: Id): QuestDetails {
   let promise = questDetails.get(id);
   if (!promise) {
-    const url = questUrls[`../generated/quests/${id}.json`];
-    promise = url
-      ? fetchJson<QuestDetails>(url)
-      : Promise.reject(new Error(`No details for quest ${id}`));
+    promise = dataSource.then((source) => source.quest(id));
     questDetails.set(id, promise);
   }
   return use(promise);
@@ -66,21 +45,21 @@ export function useQuestDetails(id: Id): QuestDetails {
 
 let flagLinks: Promise<FlagLinks> | undefined;
 
-/** Where each counter is changed or checked; fetched the first time the counters page needs it. */
+/** Where each counter is changed or checked; loaded the first time the counters page needs it. */
 export function useFlagLinks(): FlagLinks {
-  flagLinks ??= fetchJson<FlagLinks>(flagLinksUrl);
+  flagLinks ??= dataSource.then((source) => source.flagLinks());
   return use(flagLinks);
 }
 
 let glossary: Promise<Glossary | null> | undefined;
 
 /**
- * An encyclopedia entry for a linked term; the glossary is fetched the first time one renders.
- * Null when that fetch failed: every term renders its entry up front, so a thrown error would
- * take the whole page down for a tooltip.
+ * An encyclopedia entry for a linked term; the glossary is loaded the first time one renders.
+ * Null when that failed: every term renders its entry up front, so a thrown error would take the
+ * whole page down for a tooltip.
  */
 export function useGlossaryEntry(id: Id): Glossary[Id] | null | undefined {
-  glossary ??= fetchJson<Glossary>(glossaryUrl).catch(() => null);
+  glossary ??= dataSource.then((source) => source.glossary()).catch(() => null);
   const loaded = use(glossary);
   return loaded && loaded[id];
 }
@@ -95,10 +74,9 @@ const dialogCache = new Map<string, Promise<LoadedDialog>>();
 function loadDialog(id: string): Promise<LoadedDialog> {
   let promise = dialogCache.get(id);
   if (!promise) {
-    const url = dialogUrls[`../generated/dialogs/${id}.json`];
-    promise = url
-      ? fetchJson<DialogData>(url).then((data) => ({ data, outline: buildOutline(data) }))
-      : Promise.reject(new Error(`No dialog with id ${id}`));
+    promise = dataSource
+      .then((source) => source.dialog(id))
+      .then((data) => ({ data, outline: buildOutline(data) }));
     dialogCache.set(id, promise);
   }
   return promise;

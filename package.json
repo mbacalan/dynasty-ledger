@@ -10,7 +10,9 @@
     "lint": "vp lint",
     "preview": "vp preview",
     "data": "vpx scripts/extract/index.ts",
-    "data:rescan": "vpx scripts/extract/index.ts --rescan"
+    "data:rescan": "vpx scripts/extract/index.ts --rescan",
+    "dev:hosted": "vp dev --mode hosted --port 5174 --strictPort",
+    "build:hosted": "tsc -b && vp build --mode hosted --outDir dist-hosted && vpx scripts/check-hosted-build.ts"
   },
   "dependencies": {
     "@tanstack/ai": "^1.0.1",

@@ -1,8 +1,53 @@
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import react from "@vitejs/plugin-react";
-import { defineConfig, lazyPlugins } from "vite-plus";
+import { defineConfig, lazyPlugins, type Plugin } from "vite-plus";
+
+/**
+ * A hash of everything that shapes the extracted data: the extractor and the schema it shares
+ * with the app. The hosted site stamps each player's stored atlas with it (`__EXTRACTOR__`) and
+ * builds the atlas again when it differs, so a change there can't meet data built before it.
+ */
+function extractorHash(): string {
+  const hash = createHash("sha256");
+  for (const folder of ["extract", "shared"]) {
+    const dir = join(import.meta.dirname, "src", folder);
+    for (const name of readdirSync(dir).sort()) {
+      if (name.endsWith(".ts") && !name.endsWith(".test.ts")) {
+        hash.update(name).update(readFileSync(join(dir, name)));
+      }
+    }
+  }
+  return hash.digest("hex").slice(0, 12);
+}
+
+// The hosted site talks to nobody but itself and, when the player asks the Remembrancer to
+// write, Anthropic. A page can't set this for the dev server, whose hot reload runs inline.
+const HOSTED_CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
+  "img-src 'self' data:",
+  "connect-src 'self' https://api.anthropic.com",
+].join("; ");
+
+const hostedCsp = (): Plugin => ({
+  name: "hosted-csp",
+  apply: (_, { command, mode }) => command === "build" && mode === "hosted",
+  transformIndexHtml: () => [
+    {
+      tag: "meta",
+      attrs: { "http-equiv": "Content-Security-Policy", content: HOSTED_CSP },
+      injectTo: "head-prepend",
+    },
+  ],
+});
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: { __EXTRACTOR__: JSON.stringify(extractorHash()) },
   fmt: {},
   lint: {
     plugins: ["react", "typescript", "oxc"],
@@ -27,7 +72,7 @@ export default defineConfig({
       },
     ],
   },
-  plugins: lazyPlugins(() => [react()]),
+  plugins: lazyPlugins(() => [react(), hostedCsp()]),
   test: {
     // The save-safety test (src/save/readOnly.test.ts) lists every source file with
     // import.meta.glob, which resolves when the test file is transformed. A cached transform

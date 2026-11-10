@@ -1,3 +1,4 @@
+import { openStore, request } from "../idb.ts";
 import { parseSaveFile, type SaveState } from "./parseSave.ts";
 
 // Everything that touches the Saved Games folder lives here, and all of it only reads. The folder
@@ -87,22 +88,15 @@ const DB = "rt-atlas";
 const STORE = "handles";
 const KEY = "save-folder";
 
-function done<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
 async function handles(access: IDBTransactionMode): Promise<IDBObjectStore> {
-  const open = indexedDB.open(DB, 1);
-  open.onupgradeneeded = () => open.result.createObjectStore(STORE);
-  return (await done(open)).transaction(STORE, access).objectStore(STORE);
+  return (await openStore(DB, STORE)).transaction(STORE, access).objectStore(STORE);
 }
 
 export async function rememberedFolder(): Promise<FileSystemDirectoryHandle | undefined> {
   try {
-    return await done<FileSystemDirectoryHandle | undefined>((await handles("readonly")).get(KEY));
+    return await request<FileSystemDirectoryHandle | undefined>(
+      (await handles("readonly")).get(KEY),
+    );
   } catch {
     return undefined;
   }
@@ -111,8 +105,8 @@ export async function rememberedFolder(): Promise<FileSystemDirectoryHandle | un
 export async function rememberFolder(folder: FileSystemDirectoryHandle | null): Promise<void> {
   try {
     const store = await handles("readwrite");
-    if (folder) await done(store.put(folder, KEY));
-    else await done(store.delete(KEY));
+    if (folder) await request(store.put(folder, KEY));
+    else await request(store.delete(KEY));
   } catch {
     // Not remembered; the player picks the folder again next visit.
   }

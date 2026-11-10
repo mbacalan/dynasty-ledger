@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { useAtlas } from "../data/atlas.ts";
 import { href } from "../routing.ts";
 import { useSave } from "../save/saveStore.ts";
@@ -7,10 +8,16 @@ import styles from "./HomeView.module.css";
 
 const SAVE_FOLDER = String.raw`%USERPROFILE%\AppData\LocalLow\Owlcat Games\Warhammer 40000 Rogue Trader\Saved Games`;
 
+// Lazy, behind the build constant written out here, so the local build drops the import.
+const BuiltFromNote =
+  import.meta.env.MODE === "hosted" ? lazy(() => import("../hosted/BuiltFromNote.tsx")) : null;
+
 export function HomeView() {
   const atlas = useAtlas();
   const { save } = useSave();
   const questStates = save ? [...save.quests.values()] : [];
+  // The hosted site builds from the modding template alone, which doesn't say its version.
+  const version = atlas.gameVersion === "unknown" ? "" : ` ${atlas.gameVersion}`;
   const count = (s: string) => questStates.filter((q) => q === s).length;
 
   return (
@@ -18,9 +25,9 @@ export function HomeView() {
       heading="The Dynasty's Ledger"
       intro={
         <p className={page.lede}>
-          Every quest and conversation in Rogue Trader {atlas.gameVersion}, with the choices that
-          shift your conviction, sway companions or change how a quest ends. Pick a quest or
-          conversation on the left.
+          Every quest and conversation in Rogue Trader{version}, with the choices that shift your
+          conviction, sway companions or change how a quest ends. Pick a quest or conversation on
+          the left.
         </p>
       }
     >
@@ -85,6 +92,11 @@ export function HomeView() {
         {atlas.quests.length} quests, {Object.keys(atlas.dialogs).length} conversations. Data built{" "}
         {new Date(atlas.builtAt).toLocaleString()} from your game files.
       </p>
+      {BuiltFromNote && (
+        <Suspense fallback={null}>
+          <BuiltFromNote />
+        </Suspense>
+      )}
     </Page>
   );
 }

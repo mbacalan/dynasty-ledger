@@ -25,6 +25,22 @@ If the game isn't at `/mnt/d/Games/Steam/steamapps/common/Warhammer 40,000 Rogue
 Saves are in `%USERPROFILE%\AppData\LocalLow\Owlcat Games\Warhammer 40000 Rogue Trader\Saved Games`.
 Use "Load save" and pick a `.zks` file.
 
+## Hosted build
+
+`npm run data` bakes the game's text into the site, so that build is for your own machine only.
+The hosted build carries no game text and can be put online: each player chooses their game's
+`Modding\WhRtModificationTemplate.tar` on the first screen, and the atlas is built from it in their
+browser (about a minute) and kept in the browser's own storage. It works in any current browser,
+needs no install and uploads nothing.
+
+```sh
+npm run dev:hosted     # the hosted site with hot reload, on :5174
+npm run build:hosted   # builds dist-hosted/; fails if any game data ends up in it
+```
+
+The built page sets a content security policy that only allows the site itself and, for the
+Remembrancer, Anthropic's API. After a game patch, players use "Rebuild the atlas" on the overview.
+
 ## What's there
 
 - Quests by chapter (colony contracts included) with objectives, their state from your save, the
@@ -48,7 +64,7 @@ Use "Load save" and pick a `.zks` file.
   with a few lines about your Rogue Trader (homeworld, origin, career, conviction).
 
 Achievement names and descriptions aren't in the game files; they live in
-`scripts/extract/steamAchievements.ts`, taken from Steam. Add entries there when new achievements
+`src/extract/steamAchievements.ts`, taken from Steam. Add entries there when new achievements
 ship.
 
 ## Roadmap
