@@ -10,41 +10,8 @@
   color: var(--bone);
 }
 
-/* A native popover: the browser centres it in the top layer, so only size and look are set. */
 .panel {
-  width: min(46rem, calc(100vw - 2rem));
-  max-height: min(85dvh, 50rem);
-  padding: 1rem 1.25rem 1.25rem;
-  border: 0;
-  background-color: var(--panel);
-  --corner: 1rem;
-  color: var(--bone);
-}
-
-.panel::backdrop {
-  background: color-mix(in srgb, var(--void) 65%, transparent);
-}
-
-.head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.title {
-  font-size: var(--step-2);
-  font-weight: 500;
-  color: var(--brass);
-}
-
-.groupTitle {
-  margin: 1.1rem 0 0.6rem;
-  padding-bottom: 0.3rem;
-  border-bottom: 1px solid var(--rule);
-  font-size: var(--step-0);
-  font-weight: 500;
-  color: var(--bone-dim);
+  --dialog-width: 46rem;
 }
 
 .entries {

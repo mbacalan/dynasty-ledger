@@ -11,17 +11,9 @@
   color: var(--bone);
 }
 
-.buttons button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
 /* A gentle note, not an alarm: dim text on a quiet rail. */
 .caution {
-  max-width: 70ch;
   margin-top: 0.75rem;
-  padding-left: 0.75rem;
-  border-left: 2px solid var(--rule);
   font-size: var(--step--1);
   color: var(--bone-dim);
 }
@@ -32,9 +24,6 @@
 
 .partTitle {
   margin-bottom: 0.5rem;
-  font-size: var(--step-0);
-  font-weight: 500;
-  color: var(--bone-dim);
 }
 
 .piece {
@@ -69,7 +58,6 @@
 
 .error {
   margin: 0.5rem 0;
-  color: var(--heretic);
 }
 
 .actions {
@@ -87,10 +75,6 @@
 
 .notice {
   margin: 0.75rem 0;
-  padding: 0.5rem 0.75rem;
-  border-left: 2px solid var(--brass);
-  background: var(--brass-tint);
-  color: var(--bone);
 }
 
 .tweak {
@@ -110,41 +94,6 @@
 }
 
 /* The settings popover, built like the legend's. */
-.settings {
-  width: min(40rem, calc(100vw - 2rem));
-  max-height: min(85dvh, 50rem);
-  padding: 1rem 1.25rem 1.25rem;
-  border: 0;
-  background-color: var(--panel);
-  --corner: 1rem;
-  color: var(--bone);
-}
-
-.settings::backdrop {
-  background: color-mix(in srgb, var(--void) 65%, transparent);
-}
-
-.settingsHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.settingsTitle {
-  font-size: var(--step-2);
-  font-weight: 500;
-  color: var(--brass);
-}
-
-.groupTitle {
-  margin: 1.1rem 0 0.6rem;
-  padding-bottom: 0.3rem;
-  border-bottom: 1px solid var(--rule);
-  font-size: var(--step-0);
-  font-weight: 500;
-  color: var(--bone-dim);
-}
 
 .keyState {
   margin-bottom: 0.5rem;

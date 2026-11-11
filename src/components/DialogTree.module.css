@@ -26,7 +26,7 @@
 }
 
 .step {
-  max-width: 72ch;
+  max-width: var(--measure);
   padding: 0.3rem 0;
   scroll-margin-top: 30vh;
 }
@@ -37,19 +37,6 @@
 
 .line {
   color: var(--bone);
-}
-
-.speaker {
-  margin-right: 0.55em;
-  font-family: var(--font-ui);
-  font-size: var(--step--1);
-  font-weight: 700;
-  color: var(--brass);
-}
-
-.speaker[data-unknown] {
-  font-weight: 400;
-  color: var(--bone-faint);
 }
 
 .branches {
@@ -133,7 +120,7 @@
   content: counter(option) ". ";
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
-  color: var(--brass-dim);
+  color: var(--brass-soft);
 }
 
 .answer[data-picked] {
@@ -143,16 +130,6 @@
 
 .answer[data-picked] .option {
   color: var(--bone);
-}
-
-/* Baseline, not the default stretch: a stretched chip grows to the dialogue's tall line height. */
-.badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.3rem;
-  margin-top: 0.2rem;
-  font-family: var(--font-ui);
 }
 
 .check {
@@ -182,7 +159,7 @@
 
 .joins::before {
   content: "↓ " / "";
-  color: var(--brass-dim);
+  color: var(--brass-soft);
 }
 
 /* Where a fork's branches meet again: the shared part continues at the fork's own level. */
@@ -207,7 +184,7 @@
 
 .jump a::before {
   content: "↩ ";
-  color: var(--brass-dim);
+  color: var(--brass-soft);
 }
 
 /* The "Remembered later" tag is the toggle; it needs no marker. */

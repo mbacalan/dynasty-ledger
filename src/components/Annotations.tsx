@@ -49,6 +49,28 @@ export function SoulSeal({ shift, required }: { shift: SoulShift; required?: boo
   );
 }
 
+/** Who says a line. `unknown` when the game files don't say, with `title` explaining why. */
+export function Speaker({
+  children,
+  unknown,
+  title,
+}: {
+  children: ReactNode;
+  unknown?: boolean;
+  title?: string;
+}) {
+  return (
+    <span className={styles.speaker} data-unknown={unknown || undefined} title={title}>
+      {children}
+    </span>
+  );
+}
+
+/** A row of seals and tags under a line or option. */
+export function Marks({ children }: { children: ReactNode }) {
+  return <div className={styles.marks}>{children}</div>;
+}
+
 type TagTone = "picked" | "check" | "remembered" | "achievement" | "met" | "unmet";
 
 export function Tag({
@@ -180,12 +202,14 @@ const STATUS_TEXT: Record<FactState, string> = {
   None: "Not started",
 };
 
-export function StatusMark({ state }: { state?: FactState }) {
+/** `small` for marks under a parent step: addenda and nested notes. */
+export function StatusMark({ state, small }: { state?: FactState; small?: boolean }) {
   const s = state ?? "None";
   return (
     <span
       className={styles.status}
       data-state={s}
+      data-small={small || undefined}
       role="img"
       aria-label={STATUS_TEXT[s]}
       title={STATUS_TEXT[s]}

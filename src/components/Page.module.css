@@ -24,11 +24,11 @@
 }
 
 :where(.section) > p {
-  max-width: 70ch;
+  max-width: var(--measure);
 }
 
 .header {
-  max-width: 70ch;
+  max-width: var(--measure);
   margin-bottom: 1.75rem;
 }
 
@@ -183,7 +183,7 @@
   border-bottom: 1px solid var(--brass-dim);
   font-size: var(--step-1);
   font-weight: 500;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking);
   text-transform: uppercase;
   color: var(--brass);
 }
@@ -244,11 +244,122 @@
   color: var(--bone);
 }
 
-/* A toggle that's on, marked like the other "current" states. */
-.button[aria-pressed="true"] {
+a.button:hover {
+  text-decoration: none;
+}
+
+/* A toggle that's on, or the view that's open, marked like the other "current" states. */
+.button[aria-pressed="true"],
+.button[aria-current="page"] {
   border-color: var(--brass-dim);
-  box-shadow: 0 0 10px -3px var(--brass-glow);
+  box-shadow: var(--glow);
   color: var(--bone);
+}
+
+.button:disabled,
+.button[aria-busy="true"] {
+  opacity: var(--dim);
+  cursor: default;
+}
+
+/* The one primary action of a screen: "Load save" in the header, "Choose the game file". */
+.primary {
+  padding: 0.3rem 0.8rem;
+  border: 1px solid var(--brass);
+  border-radius: var(--cut);
+  corner-shape: bevel;
+  background: none;
+  color: var(--brass);
+  cursor: pointer;
+}
+
+.primary:hover {
+  background: var(--brass-tint);
+}
+
+/* A label around a file input: the input takes the focus, the label shows it. */
+.primary:focus-within {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+
+.primary[data-busy] {
+  opacity: var(--dim);
+  cursor: progress;
+}
+
+/* A file input inside its label: out of sight but still in the tab order, which the `hidden`
+   attribute would take it out of. */
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A heading inside a section: a story's parts, a quest's closing groups, a panel's groups. */
+.subTitle {
+  font-size: var(--step-0);
+  font-weight: 500;
+  color: var(--brass);
+}
+
+/* Something to take note of, set off by a brass rule; in red when something went wrong. */
+.callout {
+  max-width: var(--measure);
+  padding: 0.5rem 0.75rem;
+  border-left: 2px solid var(--brass-dim);
+  background: var(--brass-wash);
+  color: var(--bone);
+}
+
+.callout[data-tone="error"] {
+  border-left-color: var(--heretic);
+  background: color-mix(in srgb, var(--heretic) 10%, transparent);
+}
+
+/* A folder or file to look for on the player's disk; one click selects all of it. */
+.path {
+  overflow-wrap: anywhere;
+  user-select: all;
+  font-size: var(--step--1);
+}
+
+/* A native popover as a dialog: the browser centres it in the top layer, so only size and look
+   are set. Add `bracketed` for its corners; `--dialog-width` sets how wide it may get. */
+.dialog {
+  --corner: 1rem;
+  width: min(var(--dialog-width, 42rem), calc(100vw - 2rem));
+  max-height: min(85dvh, 50rem);
+  padding: 1rem 1.25rem 1.25rem;
+  border: 0;
+  background-color: var(--panel);
+  color: var(--bone);
+}
+
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--void) 65%, transparent);
+}
+
+.dialogHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.dialogTitle {
+  font-size: var(--step-2);
+  font-weight: 500;
+  color: var(--brass);
+}
+
+.dialogGroup {
+  margin: 1.1rem 0 0.6rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--rule);
 }
 
 .filter {

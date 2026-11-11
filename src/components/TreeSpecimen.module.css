@@ -1,7 +1,7 @@
 /* The overview's one showpiece: a framed sample of the dialogue tree. */
 .specimen {
   --corner: 1rem;
-  max-width: 72ch;
+  max-width: var(--measure);
   margin: 0;
   padding: 1rem 1.25rem 0.9rem;
   background-color: var(--panel);

@@ -3,7 +3,7 @@
   padding: 0;
   display: grid;
   gap: 1.1rem;
-  max-width: 70ch;
+  max-width: var(--measure);
 }
 
 .achievements > li {

@@ -103,7 +103,7 @@ function LoadSave() {
       </p>
       <details>
         <summary>Where the game keeps saves</summary>
-        <p className={styles.folder}>{SAVE_FOLDER}</p>
+        <p className={`${page.callout} ${page.path}`}>{SAVE_FOLDER}</p>
       </details>
       <p className={page.faint}>
         Until a save is loaded, every quest and line counts as unseen and stays blurred. “Show
@@ -183,7 +183,7 @@ export function HomeView() {
       </p>
 
       <section className={page.section}>
-        <h2 className={page.sectionTitle}>Also in the ledger</h2>
+        <h2 className={page.sectionTitle}>Also in the atlas</h2>
         <ul className={styles.chapters}>
           {chapters(atlas, save).map((c) => (
             <li key={c.name}>

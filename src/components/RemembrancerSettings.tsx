@@ -24,10 +24,10 @@ export function RemembrancerSettings() {
         popover="auto"
         role="dialog"
         aria-labelledby={`${id}-title`}
-        className={`${styles.settings} ${page.bracketed}`}
+        className={`${page.dialog} ${page.bracketed}`}
       >
-        <div className={styles.settingsHead}>
-          <h2 id={`${id}-title`} className={styles.settingsTitle}>
+        <div className={page.dialogHead}>
+          <h2 id={`${id}-title`} className={page.dialogTitle}>
             Remembrancer settings
           </h2>
           <button
@@ -40,7 +40,7 @@ export function RemembrancerSettings() {
           </button>
         </div>
 
-        <h3 className={styles.groupTitle}>Anthropic API key</h3>
+        <h3 className={`${page.subTitle} ${page.dialogGroup}`}>Anthropic API key</h3>
         {settings.apiKey ? (
           <p className={styles.keyState}>
             A key ending in <code>{settings.apiKey.slice(-4)}</code> is set,{" "}
@@ -78,7 +78,7 @@ export function RemembrancerSettings() {
           when the tab closes; remembered, anyone using this browser profile could read it.
         </p>
 
-        <h3 className={styles.groupTitle}>Model</h3>
+        <h3 className={`${page.subTitle} ${page.dialogGroup}`}>Model</h3>
         <div className={styles.choices}>
           {MODELS.map((m) => (
             <label key={m.id} className={styles.choice}>
@@ -96,7 +96,7 @@ export function RemembrancerSettings() {
           ))}
         </div>
 
-        <h3 className={styles.groupTitle}>Journal detail</h3>
+        <h3 className={`${page.subTitle} ${page.dialogGroup}`}>Journal detail</h3>
         <div className={styles.choices}>
           <label className={styles.choice}>
             <input

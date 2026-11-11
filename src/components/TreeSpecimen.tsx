@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Effect } from "../shared/schema.ts";
-import { EffectList, SoulSeal, Tag } from "./Annotations.tsx";
+import { EffectList, Marks, SoulSeal, Speaker, Tag } from "./Annotations.tsx";
 import tree from "./DialogTree.module.css";
 import page from "./Page.module.css";
 import styles from "./TreeSpecimen.module.css";
@@ -44,28 +44,28 @@ export function TreeSpecimen() {
       <div className={tree.tree}>
         <div className={tree.step}>
           <p className={tree.line}>
-            <span className={tree.speaker}>Seneschal</span>
+            <Speaker>Seneschal</Speaker>
             “The dockmasters have held three of our haulers at anchor for a week, Lord Captain. They
             ask to be heard.”
           </p>
         </div>
         <ul className={tree.branches}>
           <Option picked text="“Let them speak. I will hear the grievance in full.”">
-            <div className={tree.badges}>
+            <Marks>
               <Tag tone="picked">Your choice</Tag>
               <SoulSeal shift={{ dir: "Hope", value: 5 }} />
-            </div>
+            </Marks>
           </Option>
           <Option text="“They have one hour to release my ships.”">
-            <div className={tree.badges}>
+            <Marks>
               <Tag tone="check">Coercion</Tag>
               <Tag tone="remembered">Remembered later</Tag>
-            </div>
+            </Marks>
           </Option>
           <Option text="“Seize the docks. The Warrant needs no one's leave.”">
-            <div className={tree.badges}>
+            <Marks>
               <SoulSeal shift={{ dir: "Faith", value: 5 }} />
-            </div>
+            </Marks>
             <EffectList effects={SEIZED} />
           </Option>
         </ul>

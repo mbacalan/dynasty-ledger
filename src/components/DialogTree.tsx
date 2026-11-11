@@ -14,7 +14,7 @@ import type {
   PageNode,
 } from "../shared/schema.ts";
 import { Spoiler } from "../spoilers/Spoiler.tsx";
-import { EffectList, Requirements, SoulSeal, Tag } from "./Annotations.tsx";
+import { EffectList, Marks, Requirements, SoulSeal, Speaker, Tag } from "./Annotations.tsx";
 import styles from "./DialogTree.module.css";
 import page from "./Page.module.css";
 import { GameText } from "./GameText.tsx";
@@ -252,9 +252,8 @@ function CueStep({ node, seen }: { node: CueNode; seen: boolean }) {
   return (
     <>
       <p className={styles.line}>
-        <span
-          className={styles.speaker}
-          data-unknown={!node.speaker || undefined}
+        <Speaker
+          unknown={!node.speaker}
           title={
             node.speaker
               ? undefined
@@ -262,17 +261,17 @@ function CueStep({ node, seen }: { node: CueNode; seen: boolean }) {
           }
         >
           {node.speaker ?? "Speaker"}
-        </span>
+        </Speaker>
         <Spoiler seen={seen}>
           <GameText text={node.text} />
         </Spoiler>
       </p>
       {(node.soul || node.soulReq || node.random) && (
-        <div className={styles.badges}>
+        <Marks>
           {node.soul && <SoulSeal shift={node.soul} />}
           {node.soulReq && <SoulSeal shift={node.soulReq} required />}
           {node.random && <Tag>random follow-up</Tag>}
-        </div>
+        </Marks>
       )}
       <Requirements cond={node.req} />
       <EffectList effects={node.fx} />
@@ -297,14 +296,14 @@ function AnswerStep({ node, seen }: { node: AnswerNode; seen: boolean }) {
         </Spoiler>
       </p>
       {hasBadges && (
-        <div className={styles.badges}>
+        <Marks>
           {picked && <Tag tone="picked">Your choice</Tag>}
           {node.checkTag && <Tag tone="check">{node.checkTag}</Tag>}
           {node.soul && <SoulSeal shift={node.soul} />}
           {node.soulReq && <SoulSeal shift={node.soulReq} required />}
           {node.remembered && <Remembered node={node} />}
           {towardAchievement && <Tag tone="achievement">Achievement</Tag>}
-        </div>
+        </Marks>
       )}
       <Requirements cond={node.req} />
       <Requirements cond={node.selectReq} label="Can be picked only if" />

@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
+import page from "../components/Page.module.css";
 import styles from "./SetupGate.module.css";
 import { current, storedStamp } from "./dataStore.ts";
 import { checkTemplate, type ExtractProgress, extractAtlas, TEMPLATE } from "./extract.ts";
@@ -81,29 +82,29 @@ export function SetupGate({ children }: { children: ReactNode }) {
   return (
     <main className={styles.gate}>
       <h1 className={styles.brand}>Rogue Trader Atlas</h1>
-      {gate.step === "checking" && <p className={styles.muted}>Opening the ledger…</p>}
+      {gate.step === "checking" && <p className={styles.muted}>Opening the atlas…</p>}
 
       {gate.step === "choose" && (
         <>
           <p className={styles.lede}>{LEDE[gate.why]}</p>
-          <p className={styles.file}>{TEMPLATE}</p>
+          <p className={`${page.callout} ${page.path}`}>{TEMPLATE}</p>
           <p className={styles.muted}>
             It's in the folder the game is installed in. The file is read in your browser, which
             takes about a minute, and what's built from it stays on this computer. Nothing is
             uploaded, and a web page can't change the file.
           </p>
           {gate.problem && (
-            <p role="alert" className={styles.problem}>
+            <p role="alert" className={page.callout} data-tone="error">
               {gate.problem}
             </p>
           )}
           <div className={styles.actions}>
-            <label className={styles.primary}>
+            <label className={page.primary}>
               Choose the game file
               <input
                 type="file"
                 accept=".tar"
-                hidden
+                className={page.fileInput}
                 onChange={(e) => {
                   const file = e.currentTarget.files?.[0];
                   // Reset so choosing the same file again after a problem still fires a change.
@@ -113,7 +114,7 @@ export function SetupGate({ children }: { children: ReactNode }) {
               />
             </label>
             {gate.kept && (
-              <button type="button" className={styles.secondary} onClick={keep}>
+              <button type="button" className={page.button} onClick={keep}>
                 Keep the current atlas
               </button>
             )}

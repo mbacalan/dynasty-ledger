@@ -25,7 +25,7 @@
   corner-shape: bevel;
   background: var(--void);
   font-size: var(--step--1);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking);
   text-transform: uppercase;
   color: var(--bone-dim);
   cursor: pointer;
@@ -68,7 +68,7 @@
 }
 
 .list[data-stale] {
-  opacity: 0.6;
+  opacity: var(--dim);
 }
 
 .group ul {
@@ -139,7 +139,7 @@ details[open] > summary.groupTitle::after {
   border-radius: var(--cut);
   corner-shape: bevel;
   background: linear-gradient(90deg, var(--brass-tint), transparent 80%), var(--void);
-  box-shadow: 0 0 10px -3px var(--brass-glow);
+  box-shadow: var(--glow);
   color: var(--bone);
   text-shadow: 0 0 10px var(--brass-glow);
 }

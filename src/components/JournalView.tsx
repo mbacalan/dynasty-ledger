@@ -23,7 +23,7 @@ import { useSave } from "../save/saveStore.ts";
 import type { AnswerNode, SoulDirection } from "../shared/schema.ts";
 import { isSignificantEffect, isSignificantNode } from "../shared/significance.ts";
 import { slug } from "../shared/text.ts";
-import { EffectList, SoulSeal, StatusMark, Tag } from "./Annotations.tsx";
+import { EffectList, Marks, SoulSeal, Speaker, StatusMark, Tag } from "./Annotations.tsx";
 import { GameText } from "./GameText.tsx";
 import { JumpNav } from "./JumpNav.tsx";
 import { Page } from "./Page.tsx";
@@ -59,11 +59,11 @@ const STATE_TEXT: Record<Milestone["state"], string> = {
 function ChoiceMarks({ answer }: { answer: AnswerNode }) {
   if (!answer.soul && !answer.checkTag && !answer.remembered) return null;
   return (
-    <div className={styles.marks}>
+    <Marks>
       {answer.checkTag && <Tag tone="check">{answer.checkTag}</Tag>}
       {answer.soul && <SoulSeal shift={answer.soul} />}
       {answer.remembered && <Tag tone="remembered">Remembered later</Tag>}
-    </div>
+    </Marks>
   );
 }
 
@@ -73,7 +73,7 @@ function ExchangeItem({ exchange }: { exchange: Exchange }) {
     <li className={styles.exchange}>
       {prompt && (
         <p className={styles.prompt}>
-          {prompt.speaker && <span className={styles.speaker}>{prompt.speaker}</span>}
+          {prompt.speaker && <Speaker>{prompt.speaker}</Speaker>}
           <GameText text={prompt.text} />
         </p>
       )}
@@ -122,7 +122,7 @@ function MilestoneItem({ milestone }: { milestone: Milestone }) {
       data-quest={!objective || undefined}
       data-addendum={!!objective?.parent || undefined}
     >
-      <StatusMark state={STATE_MARK[state]} />
+      <StatusMark state={STATE_MARK[state]} small={!!objective?.parent} />
       {objective ? (
         <span>
           {objective.parent ? "Addendum" : `Objective ${STATE_TEXT[state]}`}:{" "}
@@ -221,11 +221,11 @@ function Visits({ visits }: { visits: AreaVisit[] }) {
 
 type StoryRow = QuestStory["objectives"][number];
 
-function StoryObjective({ row }: { row: StoryRow }) {
+function StoryObjective({ row, note }: { row: StoryRow; note?: boolean }) {
   const at = useGameTime();
   return (
     <span className={styles.objective}>
-      <StatusMark state={STATE_MARK[row.state]} />
+      <StatusMark state={STATE_MARK[row.state]} small={note} />
       <span>
         <GameText text={objectiveText(row.objective)} />
         {row.ended !== undefined && (
@@ -278,7 +278,7 @@ function QuestStoryItem({ story }: { story: QuestStory }) {
                   <ul className={styles.storyNotes}>
                     {notes.get(row.objective.id)?.map((note) => (
                       <li key={note.objective.id}>
-                        <StoryObjective row={note} />
+                        <StoryObjective row={note} note />
                       </li>
                     ))}
                   </ul>
@@ -291,7 +291,9 @@ function QuestStoryItem({ story }: { story: QuestStory }) {
 
       {conversations.length > 0 && (
         <>
-          <h4 className={styles.storySubtitle}>Conversations that moved it forward</h4>
+          <h4 className={`${page.subTitle} ${styles.storySubtitle}`}>
+            Conversations that moved it forward
+          </h4>
           <ol className={styles.storyList}>
             {conversations.map((c) => (
               <li key={c.dialogId}>
@@ -305,7 +307,7 @@ function QuestStoryItem({ story }: { story: QuestStory }) {
 
       {key.length > 0 && (
         <>
-          <h4 className={styles.storySubtitle}>Key choices</h4>
+          <h4 className={`${page.subTitle} ${styles.storySubtitle}`}>Key choices</h4>
           <ol className={styles.exchanges}>
             {key.map((x, i) => (
               <ExchangeItem key={i} exchange={x} />
@@ -397,15 +399,23 @@ function JournalContent({ save, byQuest }: { save: SaveState; byQuest: boolean }
             )}
             <div className={page.toolbar}>
               <nav className={styles.modes} aria-label="Journal views">
-                <a href={href.journal()} aria-current={byQuest ? undefined : "page"}>
+                <a
+                  href={href.journal()}
+                  className={page.button}
+                  aria-current={byQuest ? undefined : "page"}
+                >
                   Timeline
                 </a>
-                <a href={href.journal("quests")} aria-current={byQuest ? "page" : undefined}>
+                <a
+                  href={href.journal("quests")}
+                  className={page.button}
+                  aria-current={byQuest ? "page" : undefined}
+                >
                   By quest
                 </a>
               </nav>
               {!byQuest && (
-                <label className={styles.filter}>
+                <label className={page.filter}>
                   <input
                     type="checkbox"
                     checked={significant}

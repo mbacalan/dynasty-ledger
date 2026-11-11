@@ -23,53 +23,15 @@
   color: var(--bone);
 }
 
-/* The file to look for, set like the save folder's path on the overview. */
-.file {
-  font-family: ui-monospace, monospace;
-  font-size: var(--step--1);
-  color: var(--brass);
-  overflow-wrap: anywhere;
-}
-
 .muted {
   color: var(--bone-dim);
-}
-
-.problem {
-  padding: 0.5rem 0.75rem;
-  border-left: 2px solid var(--heretic);
-  background: color-mix(in srgb, var(--heretic) 10%, transparent);
-  color: var(--bone);
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.75rem;
-}
-
-/* Built like the header's "Load save", the app's one primary button. */
-.primary,
-.secondary {
-  padding: 0.4rem 1rem;
-  border: 1px solid var(--brass);
-  border-radius: var(--cut);
-  corner-shape: bevel;
-  background: none;
-  color: var(--brass);
-  cursor: pointer;
-}
-
-.secondary {
-  border-color: var(--rule);
-  color: var(--bone-dim);
-}
-
-.primary:hover,
-.primary:focus-within,
-.secondary:hover {
-  background: var(--brass-tint);
-  color: var(--bone);
 }
 
 .progress {

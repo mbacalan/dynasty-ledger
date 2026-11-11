@@ -18,8 +18,9 @@ import type {
 } from "../shared/schema.ts";
 import { isSignificantEffect, isSignificantNode } from "../shared/significance.ts";
 import { Spoiler } from "../spoilers/Spoiler.tsx";
-import { EffectList, SoulSeal, StatusMark, Tag } from "./Annotations.tsx";
+import { EffectList, Marks, SoulSeal, Speaker, StatusMark, Tag } from "./Annotations.tsx";
 import { GameText } from "./GameText.tsx";
+import page from "./Page.module.css";
 import styles from "./QuestStory.module.css";
 
 type Change = ObjectiveChange | "checks" | "moves" | "indirect";
@@ -143,12 +144,12 @@ function Choices({ data }: { data: DialogData }) {
                   <GameText text={a.text} links={false} />
                 </Spoiler>
               </a>
-              <span className={styles.marks}>
+              <Marks>
                 {picked && <Tag tone="picked">Your choice</Tag>}
                 {a.checkTag && <Tag tone="check">{a.checkTag}</Tag>}
                 {a.soul && <SoulSeal shift={a.soul} />}
                 {a.remembered && <Tag tone="remembered">Remembered later</Tag>}
-              </span>
+              </Marks>
               <EffectList effects={a.fx?.filter(isSignificantEffect)} />
             </li>
           );
@@ -183,9 +184,7 @@ function BeatView({
       </p>
       {line?.text && (
         <blockquote className={styles.line}>
-          <span className={styles.speaker}>
-            {line.kind === "answer" ? "You" : (line.speaker ?? "Speaker")}
-          </span>
+          <Speaker>{line.kind === "answer" ? "You" : (line.speaker ?? "Speaker")}</Speaker>
           <Spoiler seen={seenLine(data, line, save)}>
             <GameText text={line.text} />
           </Spoiler>{" "}
@@ -346,7 +345,7 @@ export function QuestStory({ quest, details }: { quest: QuestEntry; details: Que
         if (!beats.length) return null;
         return (
           <div key={set} className={styles.closing}>
-            <h3 className={styles.closingTitle}>{title}</h3>
+            <h3 className={page.subTitle}>{title}</h3>
             <p className={styles.none}>{hint}</p>
             {beats.map((b) => (
               <BeatView

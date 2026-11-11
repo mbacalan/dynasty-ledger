@@ -1,4 +1,5 @@
 .shell {
+  /* Until the header has been measured (Header.tsx keeps this at its real height). */
   --header-height: 3.5rem;
   display: grid;
   grid-template-columns: minmax(16rem, 21rem) 1fr;

@@ -4,7 +4,7 @@
   padding: 0;
   display: grid;
   gap: 1.6rem;
-  max-width: 70ch;
+  max-width: var(--measure);
 }
 
 /* After the in-game journal: corner brackets, a serial and a header band per objective. */
@@ -25,7 +25,7 @@
   left: calc(var(--corner) + 0.3rem);
   font-size: var(--step--2);
   line-height: 1;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking);
   font-variant-numeric: tabular-nums;
   color: var(--bone-faint);
 }
@@ -90,7 +90,7 @@
 
 .label {
   font-size: var(--step--2);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--tracking);
   text-transform: uppercase;
   color: var(--bone-faint);
 }
@@ -123,11 +123,6 @@
   align-items: baseline;
 }
 
-.notes > li > [role="img"] {
-  width: 0.55rem;
-  height: 0.55rem;
-}
-
 /* The objective's own brackets are its frame; the linked tag sits on the top edge, clear of the
    serial. */
 .objective > .objectiveTag {
@@ -143,7 +138,7 @@
 }
 
 .hiddenSteps {
-  max-width: 70ch;
+  max-width: var(--measure);
   margin-top: 1.25rem;
 }
 
@@ -168,5 +163,5 @@
 /* Story is loading its conversations; Steps stays up meanwhile. */
 .views[aria-busy="true"] {
   cursor: progress;
-  opacity: 0.7;
+  opacity: var(--dim);
 }

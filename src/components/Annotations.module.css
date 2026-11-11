@@ -29,6 +29,30 @@
 
 .seal[data-dir="Corruption"] {
   --seal: var(--heretic);
+  color: var(--heretic-text);
+}
+
+/* Who says a line, before the line. */
+.speaker {
+  margin-right: 0.55em;
+  font: 700 var(--step--1) var(--font-ui);
+  color: var(--brass);
+}
+
+.speaker[data-unknown] {
+  font-weight: 400;
+  color: var(--bone-faint);
+}
+
+/* A row of seals and tags under a line. Baseline, not the default stretch: a stretched chip
+   grows to the dialogue's tall line height. */
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem;
+  margin-top: 0.2rem;
+  font-family: var(--font-ui);
 }
 
 .tag {
@@ -146,7 +170,7 @@
 }
 
 .effect[data-kind="combat"] {
-  --accent: var(--combat);
+  --accent: var(--combat-text);
 }
 
 .effect[data-kind="achievement"] {
@@ -164,7 +188,7 @@
 }
 
 .delta[data-dir="down"] {
-  color: var(--heretic);
+  color: var(--heretic-text);
 }
 
 .delta > span {
@@ -227,6 +251,12 @@
   border-radius: 50%;
   border: 1.5px solid var(--bone-faint);
   vertical-align: baseline;
+}
+
+/* Under a parent step: addenda and nested notes. */
+.status[data-small] {
+  width: 0.55rem;
+  height: 0.55rem;
 }
 
 .status[data-state="Completed"] {

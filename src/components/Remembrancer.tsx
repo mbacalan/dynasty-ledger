@@ -110,7 +110,7 @@ function PieceView({ target }: { target: Target }) {
     );
   }
   const failed = error?.key === key && (
-    <p role="alert" className={styles.error}>
+    <p role="alert" className={`${page.callout} ${styles.error}`} data-tone="error">
       {error.message}
     </p>
   );
@@ -168,7 +168,7 @@ function PartPieces({ part }: { part: number }) {
   const multi = parts.filter((p) => p.chapter === parts[part].chapter).length > 1;
   return (
     <div className={styles.part}>
-      {multi && <h3 className={styles.partTitle}>{parts[part].label}</h3>}
+      {multi && <h3 className={`${page.subTitle} ${styles.partTitle}`}>{parts[part].label}</h3>}
       <div className={styles.buttons}>
         {PART_MODES.map((mode) => (
           <WriteButton key={mode} target={{ part, mode }} />
@@ -232,7 +232,7 @@ function RemembrancerPage({ save }: { save: SaveState }) {
               ask for a piece, and nowhere else. Nothing is sent until you press a button, and
               everything written is kept in this browser.
             </p>
-            <p className={styles.caution}>
+            <p className={`${page.callout} ${styles.caution}`}>
               Anthropic bills each piece to your own account. The Remembrancer keeps its requests
               small, but what a piece costs is up to Anthropic, and this app can't promise it or be
               responsible for it. A spend limit on your Anthropic workspace keeps charges in check.
@@ -260,7 +260,9 @@ function RemembrancerPage({ save }: { save: SaveState }) {
               {settings.detail === "key" ? "key choices" : "every choice"}.
             </p>
             {!settings.apiKey && (
-              <p className={styles.notice}>Add your Anthropic API key in the settings to begin.</p>
+              <p className={`${page.callout} ${styles.notice}`}>
+                Add your Anthropic API key in the settings to begin.
+              </p>
             )}
             <label className={styles.tweak}>
               <span className={page.faint}>

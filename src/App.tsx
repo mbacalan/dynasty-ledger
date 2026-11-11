@@ -101,7 +101,7 @@ export default function App({ initial }: { initial?: InitialState }) {
             <div className={styles.shell}>
               <Header />
               <ErrorBoundary fallback={(e) => <DataError error={e} />}>
-                <Suspense fallback={<p className={styles.message}>Opening the ledger…</p>}>
+                <Suspense fallback={<p className={styles.message}>Opening the atlas…</p>}>
                   <Sidebar />
                   <main className={styles.main}>
                     <Main />

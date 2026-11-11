@@ -36,10 +36,10 @@ export function Legend() {
         popover="auto"
         role="dialog"
         aria-labelledby={`${id}-title`}
-        className={`${styles.panel} ${page.bracketed}`}
+        className={`${page.dialog} ${page.bracketed} ${styles.panel}`}
       >
-        <div className={styles.head}>
-          <h2 id={`${id}-title`} className={styles.title}>
+        <div className={page.dialogHead}>
+          <h2 id={`${id}-title`} className={page.dialogTitle}>
             Legend
           </h2>
           <button
@@ -52,7 +52,7 @@ export function Legend() {
           </button>
         </div>
 
-        <h3 className={styles.groupTitle}>Lines and options</h3>
+        <h3 className={`${page.subTitle} ${page.dialogGroup}`}>Lines and options</h3>
         <dl className={styles.entries}>
           <Entry
             mark={
@@ -86,7 +86,7 @@ export function Legend() {
           </Entry>
         </dl>
 
-        <h3 className={styles.groupTitle}>Lists and progress</h3>
+        <h3 className={`${page.subTitle} ${page.dialogGroup}`}>Lists and progress</h3>
         <dl className={styles.entries}>
           <Entry mark={<Tag>3 significant</Tag>}>
             Lines and options with consequences: a skill check, conviction, a choice remembered

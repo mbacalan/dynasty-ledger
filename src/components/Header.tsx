@@ -1,4 +1,4 @@
-import { startTransition, useActionState } from "react";
+import { startTransition, useActionState, useLayoutEffect, useRef } from "react";
 import { href, type Route, useNavigationPending, useRoute } from "../routing.ts";
 import { parseSaveFile } from "../save/parseSave.ts";
 import { useSaveFolder } from "../save/saveFolderStore.ts";
@@ -6,6 +6,7 @@ import { useSave } from "../save/saveStore.ts";
 import { useSpoilers } from "../spoilers/spoilerStore.ts";
 import styles from "./Header.module.css";
 import { Legend } from "./Legend.tsx";
+import page from "./Page.module.css";
 
 function formatPlaytime(t: string): string {
   const m = /^(?:(\d+)\.)?(\d+):(\d+)/.exec(t);
@@ -103,12 +104,12 @@ function SaveControls() {
           </span>
         </p>
       )}
-      <label className={styles.button} data-busy={pending || undefined}>
+      <label className={page.primary} data-busy={pending || undefined}>
         {pending ? "Reading save…" : save ? "Load another save" : "Load save"}
         <input
           type="file"
           accept=".zks"
-          hidden
+          className={page.fileInput}
           disabled={pending}
           onChange={(e) => {
             const file = e.currentTarget.files?.[0];
@@ -184,8 +185,24 @@ export function Header() {
     : state.kind === "watching" && state.updating
       ? "Loading the new save"
       : undefined;
+  // The sidebar, side columns and scroll offsets sit below the header, which grows when its
+  // controls wrap onto a second row. CSS can't read another element's height, so it's measured.
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const header = ref.current;
+    const shell = header?.parentElement;
+    if (!header || !shell) return;
+    const observer = new ResizeObserver(() =>
+      shell.style.setProperty("--header-height", `${header.offsetHeight}px`),
+    );
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      shell.style.removeProperty("--header-height");
+    };
+  }, []);
   return (
-    <header className={styles.header}>
+    <header ref={ref} className={styles.header}>
       <a href={href.home()} className={styles.brand}>
         Rogue Trader Atlas
       </a>

@@ -123,7 +123,7 @@ function Note({ objective: o }: { objective: LinkedObjective }) {
       aria-current={focused ? "location" : undefined}
     >
       {focused && <span className={page.linkedTag}>Linked addendum</span>}
-      <StatusMark state={progress?.state} />
+      <StatusMark state={progress?.state} small />
       <div className={styles.objectiveBody}>
         <p className={styles.objectiveText}>
           <ObjectiveLine objective={o} seen={!!progress} />

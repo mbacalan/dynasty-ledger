@@ -1,13 +1,13 @@
 .start {
-  max-width: 72ch;
+  max-width: var(--measure);
   margin-top: 1rem;
 }
 
-/* The other sections as a ledger's contents: a name, the player's figure at the right edge, and
+/* The other sections as a table of contents: a name, the player's figure at the right edge, and
    one line on what's there. Ruled lines, not cards. */
 .chapters {
   list-style: none;
-  max-width: 72ch;
+  max-width: var(--measure);
   padding: 0;
 }
 
@@ -39,16 +39,6 @@
 .quests {
   padding-left: 0.75rem;
   border-left: 1px solid var(--brass-dim);
-}
-
-.folder {
-  margin: 0.5rem 0;
-  padding: 0.5rem 0.75rem;
-  border-left: 2px solid var(--brass-dim);
-  background: var(--panel);
-  font-size: var(--step--1);
-  overflow-wrap: anywhere;
-  user-select: all;
 }
 
 .built {
