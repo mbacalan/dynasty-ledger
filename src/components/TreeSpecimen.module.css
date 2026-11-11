@@ -1,0 +1,16 @@
+/* The overview's one showpiece: a framed sample of the dialogue tree. */
+.specimen {
+  --corner: 1rem;
+  max-width: 72ch;
+  margin: 0;
+  padding: 1rem 1.25rem 0.9rem;
+  background-color: var(--panel);
+}
+
+.caption {
+  margin-top: 0.75rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--rule);
+  font-size: var(--step--1);
+  color: var(--bone-faint);
+}
