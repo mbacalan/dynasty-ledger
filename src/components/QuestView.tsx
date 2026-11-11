@@ -225,6 +225,11 @@ export function QuestView({ quest }: { quest: QuestEntry }) {
             >
               Story
             </button>
+            <p className={styles.viewAbout}>
+              {story
+                ? "The quest told through the exact lines that give, complete or fail each step."
+                : "The quest's objectives as the in-game journal lists them, with your progress."}
+            </p>
           </div>
           {story ? (
             <QuestStory quest={quest} details={details} />
