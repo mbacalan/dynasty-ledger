@@ -35,7 +35,18 @@ export interface CompanionStatus {
   dead: boolean;
 }
 
+/**
+ * What the parser reads from a save, as a number to raise whenever it learns to read more. A save
+ * kept in the browser was read by whatever version was current then, and can't be read again
+ * without the player picking the file: `isOutdated` tells them when that is worth doing.
+ *
+ * 1 (2026-12-18): story states, the party, chapter, areas and conviction ranks.
+ */
+export const SAVE_VERSION = 1;
+
 export interface SaveState {
+  /** The `SAVE_VERSION` that read it; absent on saves stored before versions were kept. */
+  version?: number;
   fileName: string;
   saveName: string;
   character: string;
@@ -58,8 +69,8 @@ export interface SaveState {
   facts: string[];
   /** Identifies the campaign across its saves. Older stored saves lack it. */
   gameId?: string;
-  // What conditions are checked against (data/available.ts), beyond the above. Saves stored
-  // before 2026-12-18 lack all of these, and conditions on them can't be told.
+  // What conditions are checked against (data/available.ts), beyond the above. Saves read
+  // before version 1 lack all of these, and conditions on them can't be told.
   /** Story states by blueprint id; one that never started isn't listed. */
   etudes?: Map<string, EtudeProgress>;
   /** The party's units by blueprint id (both the current one and the one they joined as). */
@@ -211,6 +222,7 @@ export async function parseSaveFile(file: File): Promise<SaveState> {
 
   const dialog = player.m_Dialog ?? {};
   return {
+    version: SAVE_VERSION,
     fileName: file.name,
     saveName: header.Name ?? file.name,
     character: header.PlayerCharacterName ?? "Lord Captain",
@@ -248,6 +260,9 @@ export async function parseSaveFile(file: File): Promise<SaveState> {
 
 /** Sets and maps as arrays, for JSON; an optional one stays optional. */
 type Plain<T> = T extends Set<infer V> ? V[] : T extends Map<infer K, infer V> ? Array<[K, V]> : T;
+
+/** Whether a save was read before the parser learned something it reads now. */
+export const isOutdated = (save: SaveState) => (save.version ?? 0) < SAVE_VERSION;
 
 type Serialized = { [K in keyof SaveState]: Plain<SaveState[K]> };
 

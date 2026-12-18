@@ -1,6 +1,6 @@
 import { startTransition, useActionState, useLayoutEffect, useRef } from "react";
 import { href, type Route, useNavigationPending, useRoute } from "../routing.ts";
-import { parseSaveFile } from "../save/parseSave.ts";
+import { isOutdated, parseSaveFile } from "../save/parseSave.ts";
 import { useSaveFolder } from "../save/saveFolderStore.ts";
 import { useSave } from "../save/saveStore.ts";
 import { useSpoilers } from "../spoilers/spoilerStore.ts";
@@ -134,6 +134,12 @@ function SaveControls() {
         </button>
       )}
       <FolderControls />
+      {save && isOutdated(save) && !pending && (
+        <p className={styles.notice} role="status">
+          The atlas reads more from a save than when “{save.fileName}” was loaded. Load it again to
+          see whether you meet each condition.
+        </p>
+      )}
       {error && (
         <p className={styles.error} role="alert">
           {error}

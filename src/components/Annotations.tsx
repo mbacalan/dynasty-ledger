@@ -221,7 +221,7 @@ export function Requirements({ cond, label = "Only if" }: { cond?: Conditions; l
           {met === undefined ? (
             <span
               className={styles.untold}
-              title="Your save doesn't say: this depends on something the atlas can't read from it, or the save was loaded before it could. Loading the save again may help."
+              title="Your save doesn't say: this depends on something the atlas can't read from it."
             >
               can't tell from your save
             </span>
