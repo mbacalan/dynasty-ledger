@@ -106,7 +106,7 @@ function SaveControls() {
         </p>
       )}
       <label className={page.primary} data-busy={pending || undefined}>
-        {pending ? "Reading save…" : save ? "Load another save" : "Load save"}
+        {pending ? "Reading save…" : save ? "Load another" : "Load save"}
         <input
           type="file"
           accept=".zks"
@@ -167,7 +167,8 @@ const SECTIONS: Array<{ view: Route["view"]; href: string; label: string }> = [
   { view: "home", href: href.home(), label: "Overview" },
   { view: "journal", href: href.journal(), label: "Journal" },
   { view: "remembrancer", href: href.remembrancer(), label: "Remembrancer" },
-  { view: "flags", href: href.flags(), label: "Companions & counters" },
+  // The page is "Companions & counters"; the plate names it by half, to keep the bar to one row.
+  { view: "flags", href: href.flags(), label: "Companions" },
   { view: "achievements", href: href.achievements(), label: "Achievements" },
 ];
 
@@ -215,9 +216,11 @@ export function Header() {
       </a>
       <Sections />
       <Search />
-      <SaveControls />
-      <SpoilerToggle />
-      <Legend />
+      <div className={styles.tools}>
+        <SaveControls />
+        <SpoilerToggle />
+        <Legend />
+      </div>
       {activity && (
         <span className={styles.progress} role="progressbar" aria-label={activity}>
           <span className={styles.lines} />
