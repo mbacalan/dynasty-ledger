@@ -5,7 +5,7 @@ import type { SearchResult } from "./engine.ts";
 export type ToWorker =
   | { type: "corpus"; corpus: SearchCorpus }
   | { type: "seen"; nodes: Id[] }
-  | { type: "search"; id: number; query: string; limit: number };
+  | { type: "search"; id: number; query: string; limit: number; seenOnly: boolean };
 
 export interface FromWorker {
   id: number;

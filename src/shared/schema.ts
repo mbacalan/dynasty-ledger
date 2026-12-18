@@ -340,22 +340,35 @@ export interface FlagEntry {
 export type FlagLinks = Record<Id, { changedIn?: NodeLink[]; checkedIn?: NodeLink[] }>;
 
 /**
- * Every line and option with text, for the search (`search.json`), packed flat: 54k objects
- * would triple its size and the time to read it.
+ * What a row of the search corpus is, where it isn't a spoken line: these stand in the place of
+ * a speaker's index, which is 0 or more.
+ */
+export const SEARCH_KIND = { option: -1, quest: -2, objective: -3 } as const;
+
+/**
+ * Everything the search reads (`search.json`): quest titles and descriptions, their steps, and
+ * every line and option with text. Packed flat: 56k objects would triple its size and the time
+ * to read it.
  */
 export interface SearchCorpus {
   dialogs: Id[];
+  /** The quests searched, which are the titled ones. */
+  quests: Id[];
   /** Speaker names; the first is "" for lines whose speaker the files don't name. */
   speakers: string[];
   /**
-   * Two numbers per line: its conversation, as an index into `dialogs`, and its speaker, as an
-   * index into `speakers` or -1 for one of the player's options.
+   * Two numbers per row. For a line: its conversation, as an index into `dialogs`, and its
+   * speaker, as an index into `speakers` or `SEARCH_KIND.option`. For a quest's or a step's
+   * text: the quest, as an index into `quests`, and `SEARCH_KIND.quest` or `.objective`.
    */
   lines: number[];
-  /** The lines' node ids, 32 characters each, end to end. */
+  /**
+   * The rows' ids, 32 characters each, end to end: the node, the step, or the quest. A title
+   * and its description are two rows with one id, next to each other.
+   */
   nodes: string;
   /**
-   * The lines' text, one per row: links as their label, narration marks dropped, both wordings
+   * The rows' text, one per row: links as their label, narration marks dropped, both wordings
    * of `{nc|…}` written out. `{name}` and `{mf|…}` stay for the save to fill.
    */
   text: string;

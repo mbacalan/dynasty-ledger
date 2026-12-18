@@ -16,6 +16,9 @@ addEventListener("message", ({ data }: MessageEvent<ToWorker>) => {
     engine.setSeen(data.nodes);
     return;
   }
-  const reply: FromWorker = { id: data.id, result: engine.search(data.query, data.limit) };
+  const reply: FromWorker = {
+    id: data.id,
+    result: engine.search(data.query, data.limit, data.seenOnly),
+  };
   postMessage(reply);
 });

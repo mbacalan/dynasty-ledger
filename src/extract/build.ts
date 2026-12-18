@@ -621,7 +621,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
   return {
     index,
     dialogs,
-    search: searchCorpus(dialogs),
+    search: searchCorpus(dialogs, quests, questDetails),
     glossary,
     questDetails: quests.map((q) => [q.id, questDetails.get(q.id)!] as const),
     flagLinks,

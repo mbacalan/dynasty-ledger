@@ -41,12 +41,19 @@ export function setSeenLines(nodes: Id[]): void {
   );
 }
 
-/** The first `limit` lines matching `query`. Rejects when the lines can't be loaded. */
-export async function searchLines(query: string, limit: number): Promise<SearchResult> {
+/**
+ * The first `limit` matches of `query`, among what the save has met only if `seenOnly`.
+ * Rejects when the text can't be loaded.
+ */
+export async function searchLines(
+  query: string,
+  limit: number,
+  seenOnly: boolean,
+): Promise<SearchResult> {
   const worker = await warmSearch();
   const id = ++requests;
   return new Promise((resolve) => {
     waiting.set(id, resolve);
-    send(worker, { type: "search", id, query, limit });
+    send(worker, { type: "search", id, query, limit, seenOnly });
   });
 }

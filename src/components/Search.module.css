@@ -126,7 +126,7 @@
   color: var(--bone);
 }
 
-.option {
+.kind {
   margin-right: 0.55em;
 }
 
@@ -134,4 +134,9 @@
   display: block;
   font-size: var(--step--1);
   color: var(--bone-faint);
+}
+
+.filter {
+  padding: 0.5rem 1.6rem 0;
+  font-size: var(--step--1);
 }
