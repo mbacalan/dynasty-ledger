@@ -90,6 +90,20 @@ ship.
 - Writing progress back into saves is deliberately out of scope: it could corrupt the game's story
   state.
 
+## Unofficial
+
+This is an unofficial, fan-made tool, made without charge and with nothing to sell. It is not
+affiliated with, endorsed by or sponsored by Games Workshop or Owlcat Games.
+
+Warhammer 40,000, Rogue Trader and the names, places and characters of that setting are trademarks
+or registered trademarks of Games Workshop Limited. Warhammer 40,000: Rogue Trader is developed
+and published by Owlcat Games. All rights in the game and its text remain with their owners.
+
+The atlas carries none of the game's text. Everything it shows is read from the copy of the game
+on your own computer; the hosted build asks each player for their own game file and keeps what it
+builds in their browser. The one exception is the names and descriptions of the game's Steam
+achievements, which the game files don't hold.
+
 ## The Remembrancer (off by default)
 
 The Remembrancer writes your journal up as a recap, a captain's log or a story, using a language

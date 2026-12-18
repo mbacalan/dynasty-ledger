@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
+import { UNOFFICIAL } from "../about.ts";
 import page from "../components/Page.module.css";
 import styles from "./SetupGate.module.css";
 import { current, storedStamp } from "./dataStore.ts";
@@ -119,6 +120,7 @@ export function SetupGate({ children }: { children: ReactNode }) {
               </button>
             )}
           </div>
+          <p className={page.faint}>{UNOFFICIAL}</p>
         </>
       )}
 

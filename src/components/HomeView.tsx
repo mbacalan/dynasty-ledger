@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { UNOFFICIAL } from "../about.ts";
 import { type Atlas, useAtlas } from "../data/atlas.ts";
 import { REMEMBRANCER } from "../features.ts";
 import { href } from "../routing.ts";
@@ -208,6 +209,7 @@ export function HomeView() {
           <BuiltFromNote />
         </Suspense>
       )}
+      <p className={page.faint}>{UNOFFICIAL}</p>
     </Page>
   );
 }
