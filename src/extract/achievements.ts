@@ -86,6 +86,9 @@ export class AchievementIndex {
         set.add(dlc ? (dlcNames.get(`DLC${dlc}`) ?? `DLC ${dlc}`) : "");
         this.dlcOf.set(a, set);
       }
+      // A deleted trigger no longer unlocks anything, but its folder still says which DLC the
+      // achievement came with: in 1.7.2, one from DLC 4 has no other trigger in these files.
+      if (bp.del) continue;
 
       const components = obj(bp.d).Components;
       for (const component of Array.isArray(components) ? components : []) {
@@ -112,7 +115,7 @@ export class AchievementIndex {
 
     // Needs every unlocking etude known first, hence a second pass.
     for (const [id, bp] of Object.entries(blueprints)) {
-      if (bp.t !== "BlueprintQuestObjective" || !bp.d) continue;
+      if (bp.t !== "BlueprintQuestObjective" || !bp.d || bp.del) continue;
       const links = new Map<string, AchievementLink>();
       const components = obj(bp.d).Components;
       for (const component of Array.isArray(components) ? components : []) {

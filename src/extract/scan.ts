@@ -14,6 +14,11 @@ export interface RawBlueprint {
   name?: string;
   /** Compacted `Data`, only kept for types the build step needs. */
   d?: Json;
+  /**
+   * Deleted by the developers (`Meta.ShadowDeleted`): the file stays, for old saves and
+   * references, but it is no longer part of the game.
+   */
+  del?: true;
 }
 
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
@@ -76,8 +81,11 @@ const NAME_FIELDS = [
   "m_Name",
 ];
 
-/** Changing either list changes what the cache holds, so it forces a rescan. */
-export const KEEP_SIGNATURE = [...[...KEEP_DATA].sort(), "|", ...NAME_FIELDS].join(",");
+/**
+ * Changing either list changes what the cache holds, so it forces a rescan; so does the leading
+ * number, to be raised when the scan records something new (2: `del`).
+ */
+export const KEEP_SIGNATURE = ["2", "|", ...[...KEEP_DATA].sort(), "|", ...NAME_FIELDS].join(",");
 
 function isObject(v: Json | undefined): v is JsonObject {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -171,6 +179,7 @@ export async function scanBlueprints(
       }
     }
     if (KEEP_DATA.has(t)) bp.d = compact(data);
+    if (isObject(raw.Meta) && raw.Meta.ShadowDeleted === true) bp.del = true;
     blueprints[raw.AssetId] = bp;
     files++;
     if (++read % 2000 === 0) onProgress?.(entry.offset, files);

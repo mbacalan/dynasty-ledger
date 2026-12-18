@@ -30,9 +30,12 @@ const NOISE_ACTIONS = new Set([
   "CameraToPosition",
   "UnitLookAt",
   "DialogueCueFadeOn",
+  "DialogueCueFadeOff",
   "SetDialogPosition",
   "PlayCustomMusic",
   "StopCustomMusic",
+  "SetMusicSoundState",
+  "SetCutsceneAuraVisual",
   "GainExp",
 ]);
 
@@ -73,13 +76,13 @@ export class Describer {
   private lookup: Lookup;
   /** Which dialog a node was first reached from, for linking conditions to their source. */
   private nodeDialog: Map<string, string>;
-  private dialogName: (id: string) => string;
+  private dialogName: (id: string) => string | undefined;
   private achievements: AchievementIndex;
 
   constructor(
     lookup: Lookup,
     nodeDialog: Map<string, string>,
-    dialogName: (id: string) => string,
+    dialogName: (id: string) => string | undefined,
     achievements: AchievementIndex,
   ) {
     this.lookup = lookup;
@@ -101,6 +104,16 @@ export class Describer {
       text: `${verb[link]} achievement`,
       ref: { type: "achievement", id, link },
     }));
+  }
+
+  /**
+   * A conversation by name, linked when it has a page: tests, empty shells and cut drafts are
+   * referenced too, and have none.
+   */
+  private dialog(id: string | undefined): { name: string; ref?: Ref } {
+    const name = id && this.dialogName(id);
+    if (name) return { name, ref: { type: "dialog", id: id! } };
+    return { name: id ? humanize(this.lookup.basename(id)) : "?" };
   }
 
   private nodeRef(id: string | undefined): Ref | undefined {
@@ -196,11 +209,8 @@ export class Describer {
           ref: this.nodeRef(refId(c.m_AnswersList)),
         };
       case "DialogSeen": {
-        const id = refId(c.m_Dialog);
-        return {
-          text: `had the conversation “${id ? this.dialogName(id) : "?"}”`,
-          ref: id ? { type: "dialog", id } : undefined,
-        };
+        const { name, ref } = this.dialog(refId(c.m_Dialog));
+        return { text: `had the conversation “${name}”`, ref };
       }
       case "CheckPassed":
       case "CheckFailed": {
@@ -443,12 +453,8 @@ export class Describer {
         push({ kind: "combat", text: `switches to faction ${L.label(refId(a.m_Faction))}` });
         return;
       case "StartDialog": {
-        const id = refId(a.m_Dialogue);
-        push({
-          kind: "dialog",
-          text: `starts conversation “${id ? this.dialogName(id) : "?"}”`,
-          ref: id ? { type: "dialog", id } : undefined,
-        });
+        const { name, ref } = this.dialog(refId(a.m_Dialogue));
+        push({ kind: "dialog", text: `starts conversation “${name}”`, ref });
         return;
       }
       case "StartEtude":

@@ -43,6 +43,18 @@ describe("scanBlueprints", () => {
     expect(blueprints[cue.AssetId]).toMatchObject({ t: "BlueprintCue", p: "World/Cue_1" });
   });
 
+  it("notes blueprints the developers deleted", async () => {
+    const gone = { ...cue, AssetId: "f".repeat(32), Meta: { ShadowDeleted: true } };
+    const blueprints = await scanBlueprints(
+      tar({
+        [`${ROOT}/Blueprints/World/Cue_1.jbp`]: { ...cue, Meta: { ShadowDeleted: false } },
+        [`${ROOT}/Blueprints/World/Cue_2.jbp`]: gone,
+      }),
+    );
+    expect(blueprints[cue.AssetId].del).toBeUndefined();
+    expect(blueprints[gone.AssetId].del).toBe(true);
+  });
+
   it("collects the text of one language from the template's string files", async () => {
     const into = new Map<string, string>();
     const blueprints = await scanBlueprints(template, undefined, { locale: "enGB", into });

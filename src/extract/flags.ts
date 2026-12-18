@@ -16,6 +16,14 @@ const ROLE_FOLDERS: Record<string, string> = {
   Manipulus: "Eogunn",
 };
 
+/**
+ * Folders that are one companion's as a whole. In DLC 4's, Stella speaks 363 of the 371
+ * companion lines (1.7.2).
+ */
+const COMPANION_FOLDERS: Record<string, string> = {
+  "DLC/DLC4/Narrative/Companion/": "Stella",
+};
+
 const EXTRA_ALIASES: Record<string, string[]> = { Cassia: ["Cass"] };
 
 export interface Companion {
@@ -45,6 +53,9 @@ export function companionByName(flagName: string, list: Companion[]): string | u
 /** The companion whose quest or romance folder holds a conversation, if any. */
 export function companionByPath(path: string, list: Companion[]): string | undefined {
   if (!/Companion/.test(path)) return undefined;
+  for (const [folder, name] of Object.entries(COMPANION_FOLDERS)) {
+    if (path.startsWith(folder)) return name;
+  }
   const names = (s: string) => [
     ...list.filter((c) => c.aliases.some((a) => owns(s, a))).map((c) => c.name),
     ...Object.entries(ROLE_FOLDERS)

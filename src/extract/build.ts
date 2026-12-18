@@ -40,11 +40,14 @@ import {
 import { type Lookup, num, obj, refId, refIds, str } from "./lookup.ts";
 import { companionByName, companionByPath, companions, flagTests } from "./flags.ts";
 import { dialogNames, objectiveInternalName } from "./names.ts";
-import type { Json, ScanCache } from "./scan.ts";
+import type { Json, JsonObject, ScanCache } from "./scan.ts";
 import { dialogOwners, isNarrated } from "./speakers.ts";
 
-// Test content lives under Test/, Tests/ or Test_<Something>/; cut content under …_Deleted/.
-const EXCLUDED = /(^|\/)Tests?(_[A-Za-z]+)?\/|_Deleted\/|^Obsolete\//;
+// Test content lives under QA/, Test/, Tests/, Test_<Something>/, TestArea_<Something>/ or
+// <Something>_TestPolygon/; cut content under …_Deleted/ or _ToDelete/. Most cut content is
+// marked deleted instead (see build).
+const EXCLUDED =
+  /^QA\/|(^|\/)Tests?(_[A-Za-z]+)?\/|(^|\/)TestArea_[A-Za-z]+\/|_TestPolygon\/|_Deleted\/|(^|\/)_ToDelete\/|^Obsolete\//;
 
 const CATEGORIES: Array<{ id: string; name: string; match: RegExp }> = [
   { id: "prologue", name: "Prologue", match: /^World\/Dialogs\/Ch0/ },
@@ -58,6 +61,7 @@ const CATEGORIES: Array<{ id: string; name: string; match: RegExp }> = [
   { id: "dlc1", name: "DLC 1", match: /^DLC\/DLC1\// },
   { id: "dlc2", name: "DLC 2", match: /^DLC\/DLC2\// },
   { id: "dlc3", name: "DLC 3", match: /^DLC\/DLC3\// },
+  { id: "dlc4", name: "DLC 4", match: /^DLC\/DLC4\// },
   { id: "conviction", name: "Conviction events", match: /^World\/Dialogs\/SoulMarksEvents\// },
   { id: "travel", name: "Travel prompts", match: /^World\/Dialogs\/TravelPrompts\// },
   { id: "warp", name: "Warp travel", match: /^GlobalMaps\/WarpTravel\// },
@@ -103,10 +107,30 @@ function compact<T extends object>(o: T): T {
 
 export function build(cache: ScanCache, lookup: Lookup, locale: string) {
   const L = lookup;
-  const all = Object.entries(cache.blueprints);
+  // Blueprints the developers deleted stay in the files (12,569 of 207,538 in 1.7.2: old drafts,
+  // superseded copies, the empty twin of every colony contract). The lookup still names them
+  // where something live refers to one, but nothing is built from them.
+  const all = Object.entries(cache.blueprints).filter(([, bp]) => !bp.del);
   const ofType = (t: string) => all.filter(([, bp]) => bp.t === t && !EXCLUDED.test(bp.p));
 
-  const dialogIds = ofType("BlueprintDialog").map(([id]) => id);
+  // A conversation needs at least one line with text. Nine that aren't marked deleted have none
+  // in 1.7.2: one has no lines, four only deleted ones, four lines without text.
+  const dialogNodes = new Map<string, string[]>();
+  for (const [id] of ofType("BlueprintDialog")) {
+    const seen = new Set<string>();
+    const stack = refIds(obj(L.data(id).FirstCue).Cues).reverse();
+    const order: string[] = [];
+    while (stack.length) {
+      const n = stack.pop()!;
+      const bp = L.bp(n);
+      if (seen.has(n) || !bp?.d || bp.del) continue;
+      seen.add(n);
+      order.push(n);
+      stack.push(...rawChildren(bp.t, obj(bp.d)).reverse());
+    }
+    if (order.some((n) => L.text(L.data(n).Text))) dialogNodes.set(id, order);
+  }
+  const dialogIds = [...dialogNodes.keys()];
   const categoryOf = (path: string) => CATEGORIES.find((c) => c.match.test(path))!;
   const names = dialogNames(
     dialogIds.map((id) => ({
@@ -117,26 +141,14 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     })),
     (category) => CATEGORIES.find((c) => c.id === category)!.name,
   );
-  const dialogName = (id: string) => names.get(id) ?? L.basename(id);
+  const dialogName = (id: string) => names.get(id);
   // Test levels start real conversations with stand-in owners; leave them out.
   const owners = dialogOwners(all.filter(([, bp]) => !EXCLUDED.test(bp.p)));
 
+  // The first conversation that reaches each node.
   const nodeDialog = new Map<string, string>();
-  const dialogNodes = new Map<string, string[]>();
-  for (const id of dialogIds) {
-    const seen = new Set<string>();
-    const stack = refIds(obj(L.data(id).FirstCue).Cues).reverse();
-    const order: string[] = [];
-    while (stack.length) {
-      const n = stack.pop()!;
-      const bp = L.bp(n);
-      if (seen.has(n) || !bp?.d) continue;
-      seen.add(n);
-      order.push(n);
-      if (!nodeDialog.has(n)) nodeDialog.set(n, id);
-      stack.push(...rawChildren(bp.t, obj(bp.d)).reverse());
-    }
-    dialogNodes.set(id, order);
+  for (const [id, order] of dialogNodes) {
+    for (const n of order) if (!nodeDialog.has(n)) nodeDialog.set(n, id);
   }
 
   const checks = answerChecks(all, new Set(dialogIds), nodeDialog);
@@ -183,6 +195,15 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     return isNarrated(L.data(dialog)) ? "Narrator" : undefined;
   };
 
+  // `{nc|first|second}` in a line picks its wording by this component's conditions.
+  const wordingIf = (d: JsonObject) => {
+    if (!L.richText(d.Text).includes("{nc|")) return undefined;
+    const checker = (Array.isArray(d.Components) ? d.Components : [])
+      .map(obj)
+      .find((c) => c.$type === "DialogueNodeTagConditionsChecker");
+    return describe.conditions(checker?._conditions);
+  };
+
   const buildNode = (id: string, dialog: string): DialogNode | undefined => {
     const bp = L.bp(id)!;
     const d = obj(bp.d);
@@ -208,6 +229,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
           random: str(obj(d.Continue).Strategy) === "Random" || undefined,
           soul: soulShift(d.SoulMarkShift),
           soulReq: soulShift(d.SoulMarkRequirement),
+          textIf: wordingIf(d),
           req: describe.conditions(d.Conditions),
           fx: [...describe.actions(d.OnShow), ...describe.actions(d.OnStop)],
         });
@@ -220,6 +242,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
           showOnce,
           text: L.richText(d.Text),
           next: refIds(obj(d.NextCue).Cues),
+          textIf: wordingIf(d),
           req: describe.conditions(d.ShowConditions),
           selectReq: describe.conditions(d.SelectConditions),
           soul: soulShift(d.SoulMarkShift),
@@ -386,7 +409,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     const path = L.bp(id)!.p;
     entries[id] = {
       id,
-      name: dialogName(id),
+      name: names.get(id)!,
       category: categoryOf(path).id,
       speakers: [...speakers]
         .sort((a, b) => b[1] - a[1])
@@ -466,10 +489,20 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
         }),
       };
     })
-    // A quest with no objectives can't progress. In 1.6.1 all 28 are empty shells (ContractN_quest)
-    // duplicating the real contract (ContractN_q) of the same name.
+    // A quest with no objectives can't progress. The 28 in 1.6.1 were empty shells
+    // (ContractN_quest) beside the real contract (ContractN_q); they are marked deleted, so this
+    // only guards against one that isn't.
     .filter((q) => q.objectives.length > 0)
+    // Superseded drafts the files still hold, marked in their own text. In 1.7.2 there are two,
+    // both from DLC 4, and nothing in the game refers to either.
+    .filter((q) => !/^\[draft\]/i.test(q.title))
     .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
+
+  // Conversations also touch quests that have no page (tests, drafts, empty ones).
+  const questIds = new Set(quests.map((q) => q.id));
+  for (const entry of Object.values(entries)) {
+    entry.quests = entry.quests.filter((q) => questIds.has(q.id));
+  }
 
   const withoutConversations = new Set(
     quests.filter((q) => !questDetails.get(q.id)!.dialogs.length).map((q) => q.id),

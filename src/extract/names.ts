@@ -4,6 +4,9 @@ import { humanize } from "../shared/text.ts";
 const TRAILING_CODE = /^(BE|EE|EEP|EP|EPP|ESO|EVE|FF|RM|RVR|[Dd]ialog(ue)?)$/;
 /** Leading area codes, e.g. "LT_" for Lower Tunnels; the folders spell them out. */
 const AREA_CODE = /^(?:[A-Z]{2,4}|Q\d)$/;
+/** DLC 4 marks some files and folders with its number: "DLC4_PGM_GroveOfWhispers". */
+const DLC_PREFIX = /^DLC\d+_/;
+const LEADING_EVENT = /^(EE|SE)$/;
 const GENERIC_FOLDERS = new Set(["Default", "Narrative", "Prompts", "Dialogs"]);
 
 const TYPE_LABEL: Record<string, string> = {
@@ -24,12 +27,14 @@ function words(name: string): string[] {
 }
 
 function clean(fileName: string): { name: string; strippedArea: boolean } {
-  const w = words(fileName);
+  const w = words(fileName.replace(DLC_PREFIX, ""));
   while (w.length > 1 && TRAILING_CODE.test(w.at(-1)!)) w.pop();
   const strippedArea = w.length > 1 && AREA_CODE.test(w[0]);
   if (strippedArea) w.shift();
-  // Files mix "_Prompt" and "_prompt"; most say "prompt".
-  if (w.length > 1 && w.at(-1) === "Prompt") w[w.length - 1] = "prompt";
+  // "DLC4_PGM_EE_Idira_prompt": after the map's code comes the kind of event.
+  if (strippedArea && w.length > 1 && LEADING_EVENT.test(w[0])) w.shift();
+  // Files mix "_Prompt", "_prompt" and "_promt"; most say "prompt".
+  if (w.length > 1 && /^prom(p)?t$/i.test(w.at(-1)!)) w[w.length - 1] = "prompt";
   const name = w.join(" ");
   return { name: name.charAt(0).toUpperCase() + name.slice(1), strippedArea };
 }
@@ -41,7 +46,9 @@ function area(path: string): string | undefined {
   const own = clean(parts.at(-1)!).name;
   for (const folder of parts.slice(0, -1).reverse()) {
     if (AREA_CODE.test(folder) || GENERIC_FOLDERS.has(folder)) continue;
-    const name = words(folder)
+    // A folder named after its dialog ("CH_Acolytes_Dialogue/CH_Acolytes_Dialogue") places nothing.
+    if (clean(folder).name === own) continue;
+    const name = words(folder.replace(DLC_PREFIX, ""))
       .filter((w) => !AREA_CODE.test(w) && w !== "Default")
       .join(" ");
     if (name.length >= 3 && !own.startsWith(name)) return name;

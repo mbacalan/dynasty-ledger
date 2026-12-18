@@ -19,15 +19,28 @@ export function slug(prefix: string, name: string): string {
 export type Gender = "Male" | "Female";
 
 const MF = /\{mf\|([^|}]*)\|([^}]*)\}/g;
+/**
+ * `{nc|first|second}`: two wordings of a passage, chosen in-game by a condition on the line
+ * (`textIf` in the data). Either may be empty; neither holds other markup (checked on 1.7.2).
+ */
+export const VARIANT = /\{nc\|([^|{}]*)\|([^{}]*)\}/g;
+
+/** Both wordings as plain text: "first / second", or "(the one)" when the other is empty. */
+export function plainVariants(s: string): string {
+  return s.replace(VARIANT, (_, first: string, second: string) =>
+    first && second ? `${first} / ${second}` : `(${first || second})`,
+  );
+}
 const LINK = /\{([gd])\|[^}]*\}([\s\S]*?)\{\/\1\}/g;
 
 /**
  * Fills in the save's details: `{name}`, and `{mf|his|her}` by gender ("his/her" when unknown).
- * Stray narration marks go; whole `{n}…{/n}` spans are the caller's to style.
+ * Stray narration marks go; whole `{n}…{/n}` spans are the caller's to style, and so are
+ * `{nc|…}` wordings: left to this, they read "first / second".
  */
 export function fillText(s: string, name: string, gender?: Gender): string {
-  return s
-    .replace(/\{name\}/g, name)
+  return plainVariants(s)
+    .replace(/\{(?:rt_)?name\}/g, name)
     .replace(/\{petname\}/g, "your pet")
     .replace(MF, (_, his: string, her: string) =>
       gender === "Male" ? his : gender === "Female" ? her : `${his}/${her}`,

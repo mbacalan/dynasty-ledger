@@ -1,6 +1,6 @@
 // Steam's achievement names and descriptions (English). The game files only hold internal ids, so
 // these come from Steam's local schema cache (appcache/stats/UserGameStatsSchema_2186680.bin),
-// read on 2026-10-30. Keyed by Steam API name, which matches `SteamId` on the game's
+// read on 2026-10-30 (136 to 155 on 2026-12-18). Keyed by Steam API name, which matches `SteamId` on the game's
 // AchievementData blueprints. Edit by hand when new achievements ship.
 export const STEAM_ACHIEVEMENTS: Record<
   string,
@@ -682,5 +682,109 @@ export const STEAM_ACHIEVEMENTS: Record<
     description:
       "On Daring difficulty or above, you killed the Tech-Priests before they could reinforce the Defiler.",
     hidden: false,
+  },
+  "136_The_Everchanging_Malevolence": {
+    name: "The Name of the Beast",
+    description: "You discovered the daemon's true name.",
+    hidden: true,
+  },
+  "137_Cartographer": {
+    name: "Cartographer of the Damned",
+    description: "You visited every point of interest on the Processional of the Damned map.",
+    hidden: false,
+  },
+  "138_Death_to_the_heretics": {
+    name: "Death to Heretics!",
+    description: "You executed all the heretics aboard the Spear of Baal.",
+    hidden: false,
+  },
+  "139_Spot_the_Difference": {
+    name: "Seeing Is Deceiving",
+    description: "You discovered every illusion in the Teleportarium. ",
+    hidden: false,
+  },
+  // Steam spells this id with a Cyrillic "С"; the game's blueprint, which we match on, with a Latin one.
+  "140_Catching_Faith": {
+    name: "Faith in Safe Hands",
+    description: "You obtained a Blood Angels relic.",
+    hidden: false,
+  },
+  "141_Sacrifice_your_love": {
+    name: "Love Demands Sacrifice",
+    description: "While romancing Stella, you helped turn her into a daemonhost.",
+    hidden: true,
+  },
+  "142_Armed_with_knowledge": {
+    name: "They Say There's a Place...",
+    description: "You found every mention of the Processional of the Damned in the main game.",
+    hidden: true,
+  },
+  "143_Mad_Drip": {
+    name: "Clothes Make the Maniac",
+    description:
+      "You assembled a full party where each member is wearing an item related to their insanity.",
+    hidden: false,
+  },
+  "144_Paths_of_Madness": {
+    name: "A Kaleidoscope of Insanity",
+    description: "You witnessed every companion's insanity.",
+    hidden: false,
+  },
+  "145_Tired_of_Toxic_Relationships": {
+    name: "The Kindest Soul",
+    description: "You dealt no damage to Stella while attacking Lucius.",
+    hidden: false,
+  },
+  "146_Innocent_lamb": {
+    name: "The Wicked Lamb",
+    description: "You completed the profane ritual and devoured Lucius's body.",
+    hidden: true,
+  },
+  "147_Did_I_Ever_Tell_You_the_Definition": {
+    name: "Have I Told You the Definition of Insanity? ",
+    description: "You used Insanity Abilities 30 times.",
+    hidden: false,
+  },
+  "148_Love_is_patient_love_is_kind": {
+    name: "True Devotion",
+    description: "You completed Stella's romance. ",
+    hidden: false,
+  },
+  "149_Demon_purge": {
+    name: "See You in a Thousand Years",
+    description: "You banished the daemon to the warp. ",
+    hidden: false,
+  },
+  "150_Boarding_in_the_Procession": {
+    name: "All Hands to Boarding Stations!",
+    description:
+      "You seized control of a ship in the Processional of the Damned and turned its guns on the pirates.",
+    hidden: false,
+  },
+  "151_Airspace_Violation": {
+    name: "No-Fly Zone",
+    description: "You avoided every Heldrake cone attack during the battle.",
+    hidden: false,
+  },
+  "152_The_Emperors_Heavy_Hand": {
+    name: "The Emperor's Heavy Hand",
+    description:
+      "You convinced Stella to overcome adversity by following the doctrines of the Imperium.",
+    hidden: false,
+  },
+  "153_Are_these_really_toys": {
+    name: "Are These Really Toys?",
+    description: "You collected every toy on the Ark Extremis.",
+    hidden: false,
+  },
+  "154_Bookworm": {
+    name: "Bookworm",
+    description: "You solved the book puzzle aboard the Void Hound.",
+    hidden: false,
+  },
+  "155_Explosive_Discharge": {
+    name: "Easing the Tension",
+    description: "You destroyed the Wasp Assault Walker before it could engage in combat.",
+    hidden: true,
   },
 };

@@ -1,4 +1,4 @@
-import { humanize } from "../shared/text.ts";
+import { humanize, plainVariants } from "../shared/text.ts";
 import type { Json, JsonObject, RawBlueprint, ScanCache } from "./scan.ts";
 
 export const BP_REF = /^!bp_([0-9a-f]{32})$/;
@@ -35,9 +35,12 @@ const LINK = /\{([gd])\|([^}]*)\}([\s\S]*?)\{\/\1\}/g;
 const MF = /\{(?:rt_)?mf\|([^|}]*)\|([^}]*)\}/g;
 const TAGS = /<\/?(?:b|i|u|br|uppercase|indent[^>]*|size[^>]*|color[^>]*)>/g;
 
-/** Plain text, for labels: links become their label, and "{mf|his|her}" becomes "his/her". */
+/**
+ * Plain text, for labels: links become their label, "{mf|his|her}" becomes "his/her" and
+ * "{nc|one wording|another}" becomes "one wording / another".
+ */
 export function cleanText(s: string): string {
-  return s
+  return plainVariants(s)
     .replace(LINK, "$3")
     .replace(MF, "$1/$2")
     .replace(/\{br\}/g, "\n")

@@ -79,6 +79,10 @@ interface NodeBase {
 
 export interface CueNode extends NodeBase {
   kind: "cue";
+  /**
+   * May hold `{nc|first|second}`: two wordings of a passage. The game shows the first when
+   * `textIf` holds (a few have no condition in the files).
+   */
   text: string;
   speaker?: string;
   answers: Id[];
@@ -86,12 +90,15 @@ export interface CueNode extends NodeBase {
   random?: boolean;
   soul?: SoulShift;
   soulReq?: SoulShift;
+  textIf?: Conditions;
 }
 
 export interface AnswerNode extends NodeBase {
   kind: "answer";
   text: string;
   next: Id[];
+  /** As on a cue: the condition behind `{nc|first|second}` in `text`. */
+  textIf?: Conditions;
   selectReq?: Conditions;
   soul?: SoulShift;
   soulReq?: SoulShift;

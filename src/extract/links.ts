@@ -150,6 +150,7 @@ export function backlinks(dialogs: DialogData[]) {
       const at = { dialog: data.id, node: node.id };
       effects(node.fx, at);
       requirements(node.req, at);
+      if (node.kind === "cue" || node.kind === "answer") requirements(node.textIf, at);
       if (node.kind === "answer") requirements(node.selectReq, at);
       if (node.kind === "check") {
         effects(node.fxSuccess, at);
