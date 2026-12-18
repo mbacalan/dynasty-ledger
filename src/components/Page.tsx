@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
+import { NAME } from "../about.ts";
 import page from "./Page.module.css";
-
-const SITE = "Rogue Trader Atlas";
 
 interface PageProps {
   /** For the document title, which adds the site name. Left out on the home page. */
@@ -26,7 +25,7 @@ interface PageProps {
 export function Page({ title, heading = title, context, intro, aside, wide, children }: PageProps) {
   return (
     <article className={page.article} data-aside={aside ? "" : undefined}>
-      <title>{title ? `${title} – ${SITE}` : SITE}</title>
+      <title>{title ? `${title} – ${NAME}` : NAME}</title>
       <header className={page.header}>
         {context && <p className={page.context}>{context}</p>}
         <h1 className={page.title}>{heading}</h1>

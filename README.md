@@ -1,7 +1,7 @@
-# Rogue Trader Atlas
+# Dynasty's Ledger
 
-Every quest and conversation in Warhammer 40,000: Rogue Trader, read straight from your own game
-install. It shows which choices shift your conviction, sway companions, trigger skill checks or move
+An unofficial atlas of every quest and conversation in Warhammer 40,000: Rogue Trader, read
+straight from your own game install. It shows which choices shift your conviction, sway companions, trigger skill checks or move
 quests along. Load a save to see which options you picked; anything you haven't reached stays
 blurred until you click it.
 

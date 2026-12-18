@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { UNOFFICIAL } from "../about.ts";
+import { NAME, UNOFFICIAL } from "../about.ts";
 import page from "../components/Page.module.css";
 import styles from "./SetupGate.module.css";
 import { current, storedStamp } from "./dataStore.ts";
@@ -82,7 +82,7 @@ export function SetupGate({ children }: { children: ReactNode }) {
 
   return (
     <main className={styles.gate}>
-      <h1 className={styles.brand}>Rogue Trader Atlas</h1>
+      <h1 className={styles.brand}>{NAME}</h1>
       {gate.step === "checking" && <p className={styles.muted}>Opening the atlas…</p>}
 
       {gate.step === "choose" && (

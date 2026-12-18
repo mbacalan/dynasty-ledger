@@ -1,4 +1,5 @@
 import { startTransition, useActionState, useLayoutEffect, useRef } from "react";
+import { NAME } from "../about.ts";
 import { REMEMBRANCER } from "../features.ts";
 import { href, type Route, useNavigationPending, useRoute } from "../routing.ts";
 import { isOutdated, parseSaveFile } from "../save/parseSave.ts";
@@ -215,7 +216,7 @@ export function Header() {
   return (
     <header ref={ref} className={styles.header}>
       <a href={href.home()} className={styles.brand}>
-        Rogue Trader Atlas
+        {NAME}
       </a>
       <Sections />
       <Search />
