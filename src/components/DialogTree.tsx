@@ -290,6 +290,7 @@ function AnswerStep({ node, seen }: { node: AnswerNode; seen: boolean }) {
   const towardAchievement = node.fx?.some(
     (e) => e.ref?.type === "achievement" && e.ref.link !== "affects",
   );
+  const usedUp = picked && !!node.showOnce;
   const hasBadges =
     picked || node.checkTag || node.soul || node.soulReq || node.remembered || towardAchievement;
   return (
@@ -302,6 +303,11 @@ function AnswerStep({ node, seen }: { node: AnswerNode; seen: boolean }) {
       {hasBadges && (
         <Marks>
           {picked && <Tag tone="picked">Your choice</Tag>}
+          {usedUp && (
+            <Tag tone="unmet" title="The game offers this option until it has been picked once.">
+              Not offered again
+            </Tag>
+          )}
           {node.checkTag && <Tag tone="check">{node.checkTag}</Tag>}
           {node.soul && <SoulSeal shift={node.soul} />}
           {node.soulReq && <SoulSeal shift={node.soulReq} required />}

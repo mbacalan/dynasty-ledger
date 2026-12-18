@@ -275,3 +275,24 @@
     linear-gradient(45deg, transparent 42%, var(--heretic) 42% 58%, transparent 58%),
     linear-gradient(-45deg, transparent 42%, var(--heretic) 42% 58%, transparent 58%);
 }
+
+/* Whether the loaded save meets a condition: a brass tick, or a faint cross. */
+.met {
+  margin-right: 0.25em;
+  color: var(--bone-faint);
+}
+
+.met[data-met="yes"] {
+  color: var(--brass);
+}
+
+.verdict {
+  margin-left: 0.6em;
+  white-space: nowrap;
+}
+
+.untold {
+  color: var(--bone-faint);
+  font-style: italic;
+  cursor: help;
+}

@@ -1,4 +1,5 @@
 import { type JournalEvent, parseHistory } from "./history.ts";
+import type { CompanionPlace } from "../shared/schema.ts";
 import type { Gender } from "../shared/text.ts";
 import { readZipEntries } from "./zip.ts";
 
@@ -14,6 +15,24 @@ export interface AchievementProgress {
   unlocked: boolean;
   /** Progress on counting achievements (e.g. kills); 0 for one-shot ones. */
   counter: number;
+}
+
+/**
+ * Where a story state (etude) stands. "Playing" is a started one that is active now; a started
+ * one can also wait, for its parent or for a rival of its group to end.
+ */
+export type EtudeProgress =
+  | "PreStarted"
+  | "Started"
+  | "Playing"
+  | "Completing"
+  | "PreCompleted"
+  | "Completed";
+
+export interface CompanionStatus {
+  /** Absent for a unit that isn't (or isn't yet) a companion. */
+  place?: CompanionPlace;
+  dead: boolean;
 }
 
 export interface SaveState {
@@ -39,6 +58,18 @@ export interface SaveState {
   facts: string[];
   /** Identifies the campaign across its saves. Older stored saves lack it. */
   gameId?: string;
+  // What conditions are checked against (data/available.ts), beyond the above. Saves stored
+  // before 2026-12-18 lack all of these, and conditions on them can't be told.
+  /** Story states by blueprint id; one that never started isn't listed. */
+  etudes?: Map<string, EtudeProgress>;
+  /** The party's units by blueprint id (both the current one and the one they joined as). */
+  companions?: Map<string, CompanionStatus>;
+  chapter?: number;
+  /** The area the save was made in. */
+  area?: string;
+  visitedAreas?: Set<string>;
+  /** Ranks of the Rogue Trader's conviction facts, by blueprint id. */
+  soulMarks?: Map<string, number>;
 }
 
 interface RawFact {
@@ -59,6 +90,15 @@ interface RawPlayer {
   MainCharacter?: string;
   m_QuestBook?: { Facts?: { m_Facts?: RawFact[] } };
   m_UnlockableFlags?: { m_UnlockedFlags?: Array<{ Key: string; Value: number }> };
+  EtudesSystem?: {
+    m_EtudesData?: Array<{ Key?: string; Value?: string }>;
+    Facts?: {
+      m_Facts?: Array<{ Blueprint?: string; IsActive?: boolean; CompletionInProgress?: boolean }>;
+    };
+  };
+  Chapter?: number;
+  CurrentArea?: string;
+  VisitedAreas?: string[];
   Achievements?: {
     m_Achievements?: Array<{ Data?: string; IsUnlocked?: boolean; Counter?: number }>;
   };
@@ -67,9 +107,60 @@ interface RawPlayer {
 interface RawParty {
   m_EntityData?: Array<{
     UniqueId?: string;
-    Facts?: { m_Facts?: Array<{ Blueprint?: string }> };
-    Parts?: { Container?: Array<{ CustomGender?: string; Doll?: { Gender?: string } }> };
+    Blueprint?: string;
+    OriginalBlueprint?: string;
+    Facts?: { m_Facts?: Array<{ $type?: string; Blueprint?: string; Rank?: number }> };
+    Parts?: {
+      Container?: Array<{
+        $type?: string;
+        CustomGender?: string;
+        Doll?: { Gender?: string };
+        /** A companion's place (UnitPartCompanion) or a unit's life (PartLifeState). */
+        State?: string;
+      }>;
+    };
   }>;
+}
+
+const PLACES = new Set<string>(["InParty", "InPartyDetached", "Remote", "ExCompanion"]);
+const ETUDE_STATES = new Set<string>(["PreStarted", "Started", "PreCompleted", "Completed"]);
+
+function etudes(system: RawPlayer["EtudesSystem"]): Map<string, EtudeProgress> {
+  // A started etude has a fact saying whether it is active (playing) or on its way out.
+  const facts = new Map(
+    (system?.Facts?.m_Facts ?? []).flatMap((f) => (f.Blueprint ? [[f.Blueprint, f] as const] : [])),
+  );
+  const out = new Map<string, EtudeProgress>();
+  for (const { Key, Value } of system?.m_EtudesData ?? []) {
+    if (!Key || !Value || !ETUDE_STATES.has(Value)) continue;
+    const fact = Value === "Started" ? facts.get(Key) : undefined;
+    out.set(
+      Key,
+      fact?.CompletionInProgress
+        ? "Completing"
+        : fact?.IsActive
+          ? "Playing"
+          : (Value as EtudeProgress),
+    );
+  }
+  return out;
+}
+
+function companions(party: RawParty): Map<string, CompanionStatus> {
+  const out = new Map<string, CompanionStatus>();
+  for (const unit of party.m_EntityData ?? []) {
+    const parts = unit.Parts?.Container ?? [];
+    const part = (name: string) => parts.find((p) => p.$type?.includes(`.${name},`));
+    const place = part("UnitPartCompanion")?.State;
+    const life = part("PartLifeState")?.State;
+    if (!life) continue;
+    const status: CompanionStatus = {
+      ...(place && PLACES.has(place) && { place: place as CompanionPlace }),
+      dead: life === "Dead",
+    };
+    for (const id of [unit.Blueprint, unit.OriginalBlueprint]) if (id) out.set(id, status);
+  }
+  return out;
 }
 
 const asGender = (g: string | undefined): Gender | undefined =>
@@ -142,16 +233,23 @@ export async function parseSaveFile(file: File): Promise<SaveState> {
     gender,
     gameId: header.GameId,
     facts: [...new Set((mainCharacter?.Facts?.m_Facts ?? []).flatMap((f) => f.Blueprint ?? []))],
+    etudes: etudes(player.EtudesSystem),
+    companions: companions(party),
+    chapter: player.Chapter,
+    area: player.CurrentArea,
+    visitedAreas: new Set(player.VisitedAreas),
+    soulMarks: new Map(
+      (mainCharacter?.Facts?.m_Facts ?? []).flatMap((f) =>
+        f.Blueprint && f.$type?.includes(".SoulMark,") ? [[f.Blueprint, f.Rank ?? 0] as const] : [],
+      ),
+    ),
   };
 }
 
-type Serialized = {
-  [K in keyof SaveState]: SaveState[K] extends Set<infer T>
-    ? T[]
-    : SaveState[K] extends Map<infer K2, infer V>
-      ? Array<[K2, V]>
-      : SaveState[K];
-};
+/** Sets and maps as arrays, for JSON; an optional one stays optional. */
+type Plain<T> = T extends Set<infer V> ? V[] : T extends Map<infer K, infer V> ? Array<[K, V]> : T;
+
+type Serialized = { [K in keyof SaveState]: Plain<SaveState[K]> };
 
 export function serializeSave(s: SaveState): string {
   const out: Serialized = {
@@ -164,6 +262,10 @@ export function serializeSave(s: SaveState): string {
     objectives: [...s.objectives],
     flags: [...s.flags],
     achievements: [...s.achievements],
+    etudes: s.etudes && [...s.etudes],
+    companions: s.companions && [...s.companions],
+    visitedAreas: s.visitedAreas && [...s.visitedAreas],
+    soulMarks: s.soulMarks && [...s.soulMarks],
   };
   return JSON.stringify(out);
 }
@@ -184,5 +286,9 @@ export function deserializeSave(json: string): SaveState {
     achievements: new Map(s.achievements),
     journal: s.journal ?? [],
     facts: s.facts ?? [],
+    etudes: s.etudes && new Map(s.etudes),
+    companions: s.companions && new Map(s.companions),
+    visitedAreas: s.visitedAreas && new Set(s.visitedAreas),
+    soulMarks: s.soulMarks && new Map(s.soulMarks),
   };
 }

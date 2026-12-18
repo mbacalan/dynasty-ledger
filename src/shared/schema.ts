@@ -58,10 +58,45 @@ export interface Effect {
   when?: string;
 }
 
+export type FactStatus = "None" | "Started" | "Completed" | "Failed";
+
+/** The states an `EtudeStatus` condition can ask for; it passes when the etude is in any. */
+export type EtudeFlag = "NotStarted" | "Started" | "Playing" | "CompletionInProgress" | "Completed";
+
+/** A number a comparison reads: a constant, or a counter's value. */
+export type Operand = number | { flag: Id };
+
+/**
+ * What a requirement tests, in a form the app can check against a save (`data/available.ts`).
+ * Only kinds a save can answer are encoded; the rest have text alone.
+ */
+export type Test =
+  /** Picked, heard, shown or had before. `local` ones ask about this run of the conversation. */
+  | { on: "answer" | "cue" | "list" | "dialog"; id: Id; local?: true }
+  | { on: "quest" | "objective"; id: Id; state: FactStatus }
+  | { on: "etude"; id: Id; states: EtudeFlag[] }
+  /** A counter being set at all, optionally to (or `except`) certain values. */
+  | { on: "flag"; id: Id; values?: number[]; except?: true }
+  | { on: "range"; id: Id; min: number; max: number }
+  | { on: "compare"; op: CompareOp; left: Operand; right: Operand }
+  /** A companion with the party in one of the ways named (`with`), alive unless `dead` counts. */
+  | { on: "companion"; id: Id; with: CompanionPlace[]; dead?: true }
+  | { on: "chapter"; is: number }
+  | { on: "area"; id: Id; visited?: true }
+  | { on: "gender"; is: "Male" | "Female" }
+  /** A feature of the Rogue Trader: homeworld, origin, talents and the like. */
+  | { on: "fact"; id: Id }
+  | { on: "conviction"; is: SoulDirection }
+  | { on: "never" };
+
+/** Where a companion is: in the party, sent away from it for a scene, on the ship, or gone. */
+export type CompanionPlace = "InParty" | "InPartyDetached" | "Remote" | "ExCompanion";
+
 export interface Requirement {
   text: string;
   not?: boolean;
   ref?: Ref;
+  test?: Test;
 }
 
 export interface Conditions {
@@ -361,4 +396,6 @@ export interface AtlasIndex {
   backgrounds: Record<Id, BackgroundEntry>;
   /** In Steam's order. */
   achievements: AchievementEntry[];
+  /** The fact whose rank is the Rogue Trader's standing in each conviction. */
+  convictions: Partial<Record<SoulDirection, Id>>;
 }

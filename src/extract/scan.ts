@@ -48,6 +48,7 @@ const KEEP_DATA = new Set([
   "BlueprintBookPage",
   "BlueprintEtude",
   "ActionsHolder",
+  "ConditionsHolder",
   // What starts quests outside conversations (see questDrivers in links.ts).
   "BlueprintColonyProject",
   "BlueprintAnomaly",

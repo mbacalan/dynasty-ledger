@@ -1,12 +1,17 @@
 import type {
   AchievementLink,
+  CompanionPlace,
   Conditions,
-  ObjectiveChange,
   Effect,
+  EtudeFlag,
+  FactStatus,
+  ObjectiveChange,
+  Operand,
   Ref,
   Requirement,
   SoulDirection,
   SoulShift,
+  Test,
 } from "../shared/schema.ts";
 import type { AchievementIndex } from "./achievements.ts";
 import { humanize } from "../shared/text.ts";
@@ -39,7 +44,13 @@ const NOISE_ACTIONS = new Set([
   "GainExp",
 ]);
 
-const ETUDE_STATES = ["NotStarted", "Started", "Playing", "CompletionInProgress", "Completed"];
+const ETUDE_STATES: EtudeFlag[] = [
+  "NotStarted",
+  "Started",
+  "Playing",
+  "CompletionInProgress",
+  "Completed",
+];
 
 export function soulShift(v: Json | undefined): SoulShift | undefined {
   const o = obj(v);
@@ -52,6 +63,37 @@ export function soulShift(v: Json | undefined): SoulShift | undefined {
 export function skillName(type: string): string {
   const s = type.replace(/^(Skill|Warhammer|Check)/, "");
   return s.startsWith("Lore") ? `Lore (${s.slice(4)})` : humanize(s);
+}
+
+const COMPANION_PLACES: Array<[string, CompanionPlace]> = [
+  ["MatchWhenActive", "InParty"],
+  ["MatchWhenDetached", "InPartyDetached"],
+  ["MatchWhenRemote", "Remote"],
+  ["MatchWhenEx", "ExCompanion"],
+];
+
+const FACT_STATES = new Set<string>(["None", "Started", "Completed", "Failed"]);
+
+/** "None" is the game's word for a quest or objective that hasn't been given. */
+const factState = (state: Json | undefined) =>
+  str(state) === "None" ? "not started" : str(state).toLowerCase();
+
+function status(
+  on: "quest" | "objective",
+  id: string | undefined,
+  state: Json | undefined,
+): Test | undefined {
+  return id && FACT_STATES.has(str(state))
+    ? { on, id, state: str(state) as FactStatus }
+    : undefined;
+}
+
+function seen(
+  on: "answer" | "cue" | "list" | "dialog",
+  id: string | undefined,
+  c: JsonObject,
+): Test | undefined {
+  return id ? { on, id, ...(c.CurrentDialog === true && { local: true as const }) } : undefined;
 }
 
 function signed(n: number): string {
@@ -150,14 +192,18 @@ export class Describer {
     return humanize(this.lookup.basename(id));
   }
 
-  private evaluator(v: Json | undefined): { text: string; ref?: Ref } {
+  private evaluator(v: Json | undefined): { text: string; ref?: Ref; operand?: Operand } {
     const e = obj(v);
     switch (str(e.$type)) {
       case "IntConstant":
-        return { text: String(num(e.Value)) };
+        return { text: String(num(e.Value)), operand: num(e.Value) };
       case "FlagValue": {
         const id = refId(e.m_Flag);
-        return { text: this.flagName(id), ref: id ? { type: "flag", id } : undefined };
+        return {
+          text: this.flagName(id),
+          ref: id ? { type: "flag", id } : undefined,
+          operand: id ? { flag: id } : undefined,
+        };
       }
       case "ItemsCount":
         return { text: `number of ${this.lookup.label(refId(e.m_Item))}` };
@@ -181,10 +227,21 @@ export class Describer {
     };
   }
 
+  /** Holders can hold holders; none in 1.7.2 loops, but a file could. */
+  private holders = new Set<string>();
+
   private condition(c: JsonObject): Requirement | Conditions {
     const not = c.Not === true;
     if (str(c.$type) === "OrAndLogic") {
       return this.conditions(c.ConditionsChecker, not) ?? { text: "always", not };
+    }
+    // Conditions kept in a blueprint of their own, to share between nodes: shown in place.
+    const holder = str(c.$type) === "CheckConditionsHolder" ? refId(c.ConditionsHolder) : undefined;
+    if (holder && !this.holders.has(holder) && this.lookup.bp(holder)?.d) {
+      this.holders.add(holder);
+      const held = this.conditions(this.lookup.data(holder).Conditions, not);
+      this.holders.delete(holder);
+      return held ?? { text: "always", not };
     }
     const r = this.requirement(c);
     return not ? { ...r, not: true } : r;
@@ -197,20 +254,33 @@ export class Describer {
       case "AnswerSelected": {
         const id = refId(c.m_Answer);
         const scope = c.CurrentDialog ? " in this conversation" : "";
-        return { text: `picked ${L.quote(id)}${scope}`, ref: this.nodeRef(id) };
+        return {
+          text: `picked ${L.quote(id)}${scope}`,
+          ref: this.nodeRef(id),
+          test: seen("answer", id, c),
+        };
       }
       case "CueSeen": {
         const id = refId(c.m_Cue);
-        return { text: `heard ${L.quote(id)}`, ref: this.nodeRef(id) };
+        const scope = c.CurrentDialog ? " in this conversation" : "";
+        return {
+          text: `heard ${L.quote(id)}${scope}`,
+          ref: this.nodeRef(id),
+          test: seen("cue", id, c),
+        };
       }
-      case "AnswerListShown":
+      case "AnswerListShown": {
+        const id = refId(c.m_AnswersList);
         return {
           text: "saw this set of options before",
-          ref: this.nodeRef(refId(c.m_AnswersList)),
+          ref: this.nodeRef(id),
+          test: seen("list", id, c),
         };
+      }
       case "DialogSeen": {
-        const { name, ref } = this.dialog(refId(c.m_Dialog));
-        return { text: `had the conversation “${name}”`, ref };
+        const id = refId(c.m_Dialog);
+        const { name, ref } = this.dialog(id);
+        return { text: `had the conversation “${name}”`, ref, test: seen("dialog", id, c) };
       }
       case "CheckPassed":
       case "CheckFailed": {
@@ -222,38 +292,69 @@ export class Describer {
           ref: this.nodeRef(id),
         };
       }
-      case "CompanionInParty":
-        return { text: `${L.label(refId(c.m_companion))} in party` };
+      case "CompanionInParty": {
+        const id = refId(c.m_companion);
+        const places = COMPANION_PLACES.filter(([field]) => c[field] === true).map(([, p]) => p);
+        return {
+          text: `${L.label(id)} in party`,
+          test: !id
+            ? undefined
+            : {
+                on: "companion",
+                id,
+                with: places,
+                ...(c.IncludeDead === true && { dead: true as const }),
+              },
+        };
+      }
       case "CompanionIsDead":
         return { text: `${L.label(refId(c.m_companion))} is dead` };
       case "EtudeStatus": {
         const states = ETUDE_STATES.filter((s) => c[s] === true).map((s) =>
           humanize(s).toLowerCase(),
         );
+        const id = refId(c.m_Etude);
         return {
-          text: `story state “${humanize(L.basename(refId(c.m_Etude)))}” is ${states.join("/")}`,
+          text: `story state “${humanize(L.basename(id))}” is ${states.join("/")}`,
+          test: !id
+            ? undefined
+            : { on: "etude", id, states: ETUDE_STATES.filter((s) => c[s] === true) },
         };
       }
       case "ObjectiveStatus": {
-        const o = this.objectiveText(refId(c.m_QuestObjective));
-        return { text: `${o.noun} ${o.text} is ${str(c.State).toLowerCase()}`, ref: o.ref };
+        const id = refId(c.m_QuestObjective);
+        const o = this.objectiveText(id);
+        return {
+          text: `${o.noun} ${o.text} is ${factState(c.State)}`,
+          ref: o.ref,
+          test: status("objective", id, c.State),
+        };
       }
       case "QuestStatus": {
         const id = refId(c.m_Quest);
         return {
-          text: `quest “${L.label(id)}” is ${str(c.State).toLowerCase()}`,
+          text: `quest “${L.label(id)}” is ${factState(c.State)}`,
           ref: id ? { type: "quest", id } : undefined,
+          test: status("quest", id, c.State),
         };
       }
       case "FlagUnlocked": {
         const id = refId(c.m_ConditionFlag);
         const values = Array.isArray(c.SpecifiedValues)
-          ? c.SpecifiedValues.filter((v) => typeof v === "number").join(", ")
-          : "";
-        const suffix = values ? ` (${c.ExceptSpecifiedValues ? "not " : ""}${values})` : "";
+          ? c.SpecifiedValues.filter((v) => typeof v === "number")
+          : [];
+        const except = c.ExceptSpecifiedValues === true;
+        const suffix = values.length ? ` (${except ? "not " : ""}${values.join(", ")})` : "";
         return {
           text: `${this.flagName(id)} is set${suffix}`,
           ref: id ? { type: "flag", id } : undefined,
+          test: !id
+            ? undefined
+            : {
+                on: "flag",
+                id,
+                ...(values.length > 0 && { values, ...(except && { except: true as const }) }),
+              },
         };
       }
       case "FlagInRange": {
@@ -261,6 +362,7 @@ export class Describer {
         return {
           text: `${this.flagName(id)} between ${num(c.MinValue)} and ${num(c.MaxValue)}`,
           ref: id ? { type: "flag", id } : undefined,
+          test: !id ? undefined : { on: "range", id, min: num(c.MinValue), max: num(c.MaxValue) },
         };
       }
       case "GreaterThan":
@@ -278,15 +380,30 @@ export class Describer {
               : c.OrEqualTo
                 ? "≤"
                 : "<";
-        return { text: `${left.text} ${op} ${right.text}`, ref: left.ref ?? right.ref };
-      }
-      case "CheckIsPlayerDominantSoulmark":
         return {
-          text: `dominant conviction is ${SOUL_LABEL[str(c.m_Direction) as SoulDirection] ?? str(c.m_Direction)}`,
+          text: `${left.text} ${op} ${right.text}`,
+          ref: left.ref ?? right.ref,
+          test:
+            left.operand !== undefined && right.operand !== undefined && c.FloatValues !== true
+              ? { on: "compare", op, left: left.operand, right: right.operand }
+              : undefined,
         };
+      }
+      case "CheckIsPlayerDominantSoulmark": {
+        const dir = str(c.m_Direction);
+        return {
+          text: `dominant conviction is ${SOUL_LABEL[dir as SoulDirection] ?? dir}`,
+          test: dir in SOUL_LABEL ? { on: "conviction", is: dir as SoulDirection } : undefined,
+        };
+      }
       case "PcMale":
       case "PcFemale":
-        return { text: `Rogue Trader is ${type === "PcMale" ? "male" : "female"}` };
+        return {
+          text: `Rogue Trader is ${type === "PcMale" ? "male" : "female"}`,
+          test: { on: "gender", is: type === "PcMale" ? "Male" : "Female" },
+        };
+      case "False":
+        return { text: "never", test: { on: "never" } };
       case "ItemsEnough":
         return {
           text: c.Money
@@ -295,18 +412,31 @@ export class Describer {
         };
       case "HasFact":
       case "ContextConditionPlayerHasFact":
-      case "ContextConditionHasFact":
-        return { text: `has “${L.label(refId(c.m_Fact))}”` };
+      case "ContextConditionHasFact": {
+        const id = refId(c.m_Fact);
+        // Only the Rogue Trader's own features are in what the app reads of a save.
+        const own =
+          type === "ContextConditionPlayerHasFact" ||
+          (type === "HasFact" && str(obj(c.Unit).$type) === "PlayerCharacter");
+        return { text: `has “${L.label(id)}”`, test: own && id ? { on: "fact", id } : undefined };
+      }
       case "CurrentChapter":
-        return { text: `chapter ${num(c.Chapter)}` };
+        return { text: `chapter ${num(c.Chapter)}`, test: { on: "chapter", is: num(c.Chapter) } };
       case "FactionReputationLevelReached":
         return {
           text: `${humanize(str(c.m_Faction))} reputation level ≥ ${num(c.m_ReputationLvl)}`,
         };
-      case "CurrentAreaIs":
-        return { text: `in ${L.label(refId(c.m_Area))}` };
-      case "AreaVisited":
-        return { text: `visited ${L.label(refId(c.m_Area))}` };
+      case "CurrentAreaIs": {
+        const id = refId(c.m_Area);
+        return { text: `in ${L.label(id)}`, test: !id ? undefined : { on: "area", id } };
+      }
+      case "AreaVisited": {
+        const id = refId(c.m_Area);
+        return {
+          text: `visited ${L.label(id)}`,
+          test: !id ? undefined : { on: "area", id, visited: true },
+        };
+      }
       case "IsAchievementUnlocked":
         return {
           text: `achievement “${this.achievements.name(refId(c.m_AchievementDataReference))}” earned`,

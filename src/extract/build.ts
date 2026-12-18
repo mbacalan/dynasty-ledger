@@ -22,6 +22,7 @@ import type {
   QuestRelation,
   Ref,
   SequenceNode,
+  SoulDirection,
 } from "../shared/schema.ts";
 import { isSignificantNode } from "../shared/significance.ts";
 import { humanize } from "../shared/text.ts";
@@ -552,6 +553,12 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     }
   }
 
+  const convictions: Partial<Record<SoulDirection, string>> = {};
+  for (const [id, bp] of all) {
+    const dir = /^SoulMarks\/(Faith|Hope|Corruption)SoulMark_Base$/.exec(bp.p)?.[1];
+    if (dir) convictions[dir as SoulDirection] = id;
+  }
+
   const companionList = companions(all, L);
   const tests = flagTests(
     all.filter(([, bp]) => !EXCLUDED.test(bp.p)),
@@ -599,6 +606,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
     areas,
     backgrounds,
     achievements: achievements.entries(achievementLinks, questAchievements),
+    convictions,
   };
   // Read after everything above, so it holds every entry the shipped text links to.
   const glossary: Glossary = Object.fromEntries(

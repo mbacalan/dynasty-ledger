@@ -70,6 +70,18 @@ export function Legend() {
           </Entry>
           <Entry mark={<Tag tone="check">Coercion</Tag>}>The option leads to a skill check.</Entry>
           <Entry mark={<Tag tone="picked">Your choice</Tag>}>Picked in the loaded save.</Entry>
+          <Entry
+            mark={
+              <>
+                <Tag tone="met">Met in your save</Tag>
+                <Tag tone="unmet">Not met in your save</Tag>
+              </>
+            }
+          >
+            Whether the loaded save meets a line's or option's conditions as it stands. Where the
+            save doesn't hold the answer (an item carried, a roll made during the conversation), it
+            says it can't tell.
+          </Entry>
           <Entry mark={<Tag tone="remembered">Remembered later</Tag>}>
             Another conversation or event checks whether you picked this. Click it to see where.
           </Entry>

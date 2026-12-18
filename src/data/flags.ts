@@ -40,8 +40,12 @@ export function flagTestMet(
       return t.not ? !set : set;
     }
     case "range": {
-      if (v === undefined) return undefined;
-      const inside = (t.min === undefined || v >= t.min) && (t.max === undefined || v <= t.max);
+      const within = (n: number) =>
+        (t.min === undefined || n >= t.min) && (t.max === undefined || n <= t.max);
+      // Unset probably reads as 0 in the game, which is unconfirmed: a range that leaves 0 out
+      // fails either way, one that takes it in can't be told.
+      if (v === undefined && within(0)) return undefined;
+      const inside = v !== undefined && within(v);
       return t.not ? !inside : inside;
     }
     case "versus": {

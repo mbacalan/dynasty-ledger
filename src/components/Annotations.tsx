@@ -10,6 +10,8 @@ import type {
   Requirement,
   SoulShift,
 } from "../shared/schema.ts";
+import { conditionsMet, requirementMet, type Standing } from "../data/available.ts";
+import { useStanding } from "../data/standing.ts";
 import styles from "./Annotations.module.css";
 
 const SOUL_LABEL = { Faith: "Dogmatic", Hope: "Iconoclast", Corruption: "Heretic" } as const;
@@ -155,7 +157,8 @@ export function EffectList({ effects, label }: { effects?: Effect[]; label?: str
   );
 }
 
-function ConditionText({ cond }: { cond: Conditions }) {
+/** `standing` is set when each part should say whether the save meets it. */
+function ConditionText({ cond, standing }: { cond: Conditions; standing?: Standing }) {
   const joiner = cond.op === "or" ? " or " : " and ";
   return (
     <>
@@ -165,10 +168,10 @@ function ConditionText({ cond }: { cond: Conditions }) {
           {i > 0 && <span className={styles.joiner}>{joiner}</span>}
           {"items" in item ? (
             <>
-              (<ConditionText cond={item} />)
+              (<ConditionText cond={item} standing={standing} />)
             </>
           ) : (
-            <RequirementText req={item} />
+            <RequirementText req={item} standing={standing} />
           )}
         </span>
       ))}
@@ -177,20 +180,58 @@ function ConditionText({ cond }: { cond: Conditions }) {
   );
 }
 
-function RequirementText({ req }: { req: Requirement }) {
+function RequirementText({ req, standing }: { req: Requirement; standing?: Standing }) {
+  const met = standing && requirementMet(req, standing);
   return (
     <>
+      {met !== undefined && (
+        <span
+          className={styles.met}
+          data-met={met ? "yes" : "no"}
+          role="img"
+          aria-label={met ? "met:" : "not met:"}
+        >
+          {met ? "✓" : "✗"}
+        </span>
+      )}
       {req.not && <span className={styles.not}>not </span>}
       <RefLink to={req.ref}>{req.text}</RefLink>
     </>
   );
 }
 
+const leaves = (cond: Conditions): number =>
+  cond.items.reduce((n, item) => n + ("items" in item ? leaves(item) : 1), 0);
+
+/**
+ * Conditions in words and, with a save loaded, whether it meets them: as a whole, and part by
+ * part when there are several. "Can't tell" covers what a save doesn't hold (items, a roll made
+ * during the conversation) and saves loaded before the atlas read story states.
+ */
 export function Requirements({ cond, label = "Only if" }: { cond?: Conditions; label?: string }) {
+  const standing = useStanding();
   if (!cond) return null;
+  const met = standing && conditionsMet(cond, standing);
   return (
     <p className={styles.requirements}>
-      <span className={styles.reqLabel}>{label}</span> <ConditionText cond={cond} />
+      <span className={styles.reqLabel}>{label}</span>{" "}
+      <ConditionText cond={cond} standing={leaves(cond) > 1 ? standing : undefined} />
+      {standing && (
+        <span className={styles.verdict}>
+          {met === undefined ? (
+            <span
+              className={styles.untold}
+              title="Your save doesn't say: this depends on something the atlas can't read from it, or the save was loaded before it could. Loading the save again may help."
+            >
+              can't tell from your save
+            </span>
+          ) : (
+            <Tag tone={met ? "met" : "unmet"}>
+              {met ? "Met in your save" : "Not met in your save"}
+            </Tag>
+          )}
+        </span>
+      )}
     </p>
   );
 }
