@@ -114,6 +114,12 @@ on your own computer; the hosted build asks each player for their own game file 
 builds in their browser. The one exception is the names and descriptions of the game's Steam
 achievements, which the game files don't hold.
 
+## Licence
+
+The atlas's own code is under the [MIT licence](LICENSE). That covers the code only: the game, its
+text and its trademarks belong to their owners (see above), and the bundled fonts keep their own
+open licences, which sit beside them in `src/fonts/`.
+
 ## The Remembrancer (off by default)
 
 The Remembrancer writes your journal up as a recap, a captain's log or a story, using a language
