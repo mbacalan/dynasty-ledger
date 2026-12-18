@@ -14,6 +14,7 @@ import type {
   Ref,
   SearchCorpus,
 } from "../../src/shared/schema.ts";
+import { VARIANT } from "../../src/shared/text.ts";
 import { config } from "../extract/config.ts";
 
 const file = (...path: string[]) => join(config.outDir, ...path);
@@ -148,6 +149,19 @@ describe.skipIf(!existsSync(file("index.json")))("generated data", () => {
       }
     }
     expect([...unknown]).toEqual([]);
+  });
+
+  it("holds no two-wording passage the app can't split", () => {
+    // The app reads `{nc|first|second}` only when neither wording holds markup of its own.
+    const odd: string[] = [];
+    for (const dialog of dialogs.values()) {
+      for (const node of Object.values(dialog.nodes)) {
+        if (node.kind !== "cue" && node.kind !== "answer") continue;
+        const marks = node.text.split("{nc|").length - 1;
+        if (marks !== [...node.text.matchAll(VARIANT)].length) odd.push(node.id);
+      }
+    }
+    expect(odd).toEqual([]);
   });
 
   it("packs the search rows consistently", () => {
