@@ -48,7 +48,11 @@ function requirements(cond: Conditions | undefined): Requirement[] {
 }
 
 function nodeConditions(n: DialogNode): Requirement[] {
-  return [...requirements(n.req), ...(n.kind === "answer" ? requirements(n.selectReq) : [])];
+  return [
+    ...requirements(n.req),
+    ...(n.kind === "cue" || n.kind === "answer" ? requirements(n.textIf) : []),
+    ...(n.kind === "answer" ? requirements(n.selectReq) : []),
+  ];
 }
 
 function nodeEffects(n: DialogNode): Effect[] {

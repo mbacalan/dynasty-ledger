@@ -6,3 +6,15 @@
   color: var(--bone-faint);
   font-style: italic;
 }
+
+/* Two wordings of one passage: dashed, so they don't read as glossary terms (dotted brass). */
+.variant {
+  text-decoration: underline dashed var(--brass-dim);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.or,
+.nothing {
+  color: var(--bone-faint);
+}

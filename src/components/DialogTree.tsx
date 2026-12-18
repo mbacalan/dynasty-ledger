@@ -274,10 +274,14 @@ function CueStep({ node, seen }: { node: CueNode; seen: boolean }) {
         </Marks>
       )}
       <Requirements cond={node.req} />
+      <Requirements cond={node.textIf} label={WORDING} />
       <EffectList effects={node.fx} />
     </>
   );
 }
+
+/** For a line with two wordings (GameText draws them "first / second"). */
+const WORDING = "Worded the first way only if";
 
 function AnswerStep({ node, seen }: { node: AnswerNode; seen: boolean }) {
   const { save } = useSave();
@@ -306,6 +310,7 @@ function AnswerStep({ node, seen }: { node: AnswerNode; seen: boolean }) {
         </Marks>
       )}
       <Requirements cond={node.req} />
+      <Requirements cond={node.textIf} label={WORDING} />
       <Requirements cond={node.selectReq} label="Can be picked only if" />
       <EffectList effects={node.fx} />
     </div>
