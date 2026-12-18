@@ -43,52 +43,62 @@ API, in a build with the Remembrancer; see below). After a game patch, players u
 
 ## What's there
 
-- Quests by chapter (colony contracts included) with objectives, their state from your save, the
-  conversations that advance or react to them, and the exact lines that give or complete each
-  objective.
-- Links wherever the game data connects things: quests to achievements and to each other,
-  conversations to the conversations that start or check them, remembered choices to where
-  they're checked, and companion counters to where they change.
-- Conversations by chapter, companion, DLC and event type, rendered as collapsible trees: conviction
-  shifts, skill checks with DCs, hidden companion counters, quest effects, items, Profit Factor,
-  reputation, and the conditions each option needs.
-- "Remembered later" marks options another conversation or event checks for.
-- A page of companion and story counters with their values from your save.
-- An achievements page: all 133 Steam achievements by base game and DLC, the conversations that
-  unlock, trigger or affect each one, and what you've earned so far. Hidden achievements stay
-  blurred until earned.
-- A journal of your playthrough, read from the event log the game keeps inside each save: every
-  conversation with the lines you answered and the choices you made, quest steps, party changes
-  and companion counters, in the order they happened and stamped with game time. A second view
-  tells each quest's story with its key choices, and the timeline downloads as Markdown. It opens
-  with a few lines about your Rogue Trader (homeworld, origin, career, conviction).
+- **Quests** by chapter (colony contracts included) with their steps, each step's state from your
+  save, the conversations that advance or react to them, and the exact lines that give or
+  complete each step. A quest reads as a list of steps or as a story told through those lines.
+- **Conversations** by chapter, companion, DLC (all four) and event type, drawn as collapsible
+  trees: conviction shifts, skill checks with their difficulty, hidden companion counters, quest
+  effects, items, Profit Factor, reputation, and the conditions each line and option needs.
+- **Whether your save meets each condition.** Every condition says "Met in your save", "Not met
+  in your save" or that it can't tell, and conditions with several parts tick or cross each one.
+  The rules behind this were checked against the game's own record, kept in each save, of what
+  it showed and held back.
+- **Search** over every line of dialogue and every quest, as you type ("/" or Ctrl+K). Results
+  you've met come first, and can be the only ones shown.
+- **Links** wherever the game data connects things: quests to achievements and to each other,
+  conversations to the ones that start or check them, remembered choices to where they're
+  checked, companion counters to where they change.
+- **Companions and counters:** the hidden scores the game keeps instead of an approval meter,
+  with the values it tests them for and your save's own.
+- **Achievements:** all 153 Steam achievements by base game and DLC, the conversations that
+  unlock, trigger or affect each one, and what you've earned. Hidden ones stay blurred until
+  earned.
+- **A journal** of your playthrough, read from the event log the game keeps inside each save:
+  every conversation with the lines you answered and the choices you made, quest steps, party
+  changes and companion counters, in order and stamped with game time. A second view tells each
+  quest's story with its key choices, and the timeline downloads as Markdown.
+- **Following your saves as you play** (Chrome and Edge): point it at the Saved Games folder and
+  it loads each new save, read-only.
 
 Achievement names and descriptions aren't in the game files; they live in
-`src/extract/steamAchievements.ts`, taken from Steam. Add entries there when new achievements
-ship.
+`src/extract/steamAchievements.ts`, taken from Steam.
 
-## Roadmap
+## Checks
 
-1. **Proof of concept** (done): extraction, quest and conversation browser, save import, spoiler
-   blur.
-2. **Tracking:** mark quests and answers by hand, persisted locally with export/import; optional
-   live sync with the save folder (File System Access API, Chromium only).
-3. **Journal** (done): the playthrough from the save's event log, as a timeline and per quest,
-   with Markdown export.
-4. **Depth:** evaluate common conditions against the save ("still available to you"), better
-   companion grouping and counter thresholds, a graph view for large conversations, full-text
-   search.
+```sh
+npx vp check   # format, lint, types
+npx vp test    # unit tests; with the data built and a test save in fixtures/save.zks, also
+               # the generated data's invariants and the condition rules against the game's log
+```
 
 ## Known limits
 
+- Built for game version 1.7.2 with all four DLCs. After a patch, `npm run data` again; a new
+  kind of content may show under a plain name until the extractor learns it.
+- English only.
 - About half of the conversations are linked to a quest. The rest (colony events, warp travel,
   exploration, companion talks) are grouped by category instead.
+- Some conditions can't be checked against a save: skill checks rolled during a conversation,
+  items carried, colony projects, reputation levels, counters that were never set. They say so.
+- A met condition isn't a reachable option: it may sit down a branch your playthrough closed.
+- About four lines in ten have no named speaker. The game sets a conversation's owner in its
+  maps, which the game's modding files don't include.
 - The journal follows the save you load. Branches you reloaded over aren't in it, and conviction
   totals only count dialogue choices.
-- Companion counters have readable names, but what values unlock a scene isn't stored anywhere
-  central; that would need per-counter research.
-- Writing progress back into saves is deliberately out of scope: it could corrupt the game's story
-  state.
+- The atlas never writes to saves or to the game. Marking progress back into a save is out of
+  scope on purpose: it could corrupt the game's story state.
+
+Provided as is, by one person in their spare time, with no promise of support.
 
 ## Unofficial
 
