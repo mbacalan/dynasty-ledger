@@ -1,4 +1,5 @@
 import { startTransition, useActionState, useLayoutEffect, useRef } from "react";
+import { REMEMBRANCER } from "../features.ts";
 import { href, type Route, useNavigationPending, useRoute } from "../routing.ts";
 import { isOutdated, parseSaveFile } from "../save/parseSave.ts";
 import { useSaveFolder } from "../save/saveFolderStore.ts";
@@ -166,7 +167,9 @@ function SpoilerToggle() {
 const SECTIONS: Array<{ view: Route["view"]; href: string; label: string }> = [
   { view: "home", href: href.home(), label: "Overview" },
   { view: "journal", href: href.journal(), label: "Journal" },
-  { view: "remembrancer", href: href.remembrancer(), label: "Remembrancer" },
+  ...(REMEMBRANCER
+    ? [{ view: "remembrancer" as const, href: href.remembrancer(), label: "Remembrancer" }]
+    : []),
   // The page is "Companions & counters"; the plate names it by half, to keep the bar to one row.
   { view: "flags", href: href.flags(), label: "Companions" },
   { view: "achievements", href: href.achievements(), label: "Achievements" },

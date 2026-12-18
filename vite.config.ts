@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import react from "@vitejs/plugin-react";
-import { defineConfig, lazyPlugins, type Plugin } from "vite-plus";
+import { defineConfig, lazyPlugins, loadEnv, type Plugin } from "vite-plus";
 
 /**
  * A hash of everything that shapes the extracted data: the extractor and the schema it shares
@@ -22,28 +22,36 @@ function extractorHash(): string {
   return hash.digest("hex").slice(0, 12);
 }
 
-// The hosted site talks to nobody but itself and, when the player asks the Remembrancer to
-// write, Anthropic. A page can't set this for the dev server, whose hot reload runs inline.
-const HOSTED_CSP = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
-  "font-src 'self'",
-  "img-src 'self' data:",
-  "connect-src 'self' https://api.anthropic.com",
-].join("; ");
-
-const hostedCsp = (): Plugin => ({
-  name: "hosted-csp",
-  apply: (_, { command, mode }) => command === "build" && mode === "hosted",
-  transformIndexHtml: () => [
-    {
-      tag: "meta",
-      attrs: { "http-equiv": "Content-Security-Policy", content: HOSTED_CSP },
-      injectTo: "head-prepend",
+// The hosted site talks to nobody but itself; a build with the Remembrancer (src/features.ts)
+// may also reach Anthropic, when the player asks it to write. A page can't set this for the
+// dev server, whose hot reload runs inline.
+const hostedCsp = (): Plugin => {
+  let remembrancer = false;
+  return {
+    name: "hosted-csp",
+    apply: (_, { command, mode }) => command === "build" && mode === "hosted",
+    configResolved: (config) => {
+      remembrancer = loadEnv(config.mode, config.envDir || config.root).VITE_REMEMBRANCER === "on";
     },
-  ],
-});
+    transformIndexHtml: () => [
+      {
+        tag: "meta",
+        attrs: {
+          "http-equiv": "Content-Security-Policy",
+          content: [
+            "default-src 'self'",
+            "script-src 'self'",
+            "style-src 'self' 'unsafe-inline'",
+            "font-src 'self'",
+            "img-src 'self' data:",
+            `connect-src 'self'${remembrancer ? " https://api.anthropic.com" : ""}`,
+          ].join("; "),
+        },
+        injectTo: "head-prepend",
+      },
+    ],
+  };
+};
 
 // https://vite.dev/config/
 export default defineConfig({

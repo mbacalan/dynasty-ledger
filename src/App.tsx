@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import styles from "./App.module.css";
 import { AchievementsView } from "./components/AchievementsView.tsx";
 import { BackToTop } from "./components/BackToTop.tsx";
@@ -9,7 +9,6 @@ import { Header } from "./components/Header.tsx";
 import { HomeView } from "./components/HomeView.tsx";
 import { JournalView } from "./components/JournalView.tsx";
 import { QuestView } from "./components/QuestView.tsx";
-import { RemembrancerView } from "./components/Remembrancer.tsx";
 import { Sidebar } from "./components/Sidebar.tsx";
 import { useAtlas } from "./data/atlas.ts";
 import type { InitialState } from "./dev/urlState.ts";
@@ -18,6 +17,15 @@ import { focusOf, href, useRoute } from "./routing.ts";
 import { SaveFolderProvider } from "./save/SaveFolderProvider.tsx";
 import { SaveProvider } from "./save/SaveProvider.tsx";
 import { SpoilerProvider } from "./spoilers/SpoilerProvider.tsx";
+
+// Written out rather than read from features.ts, so that a build without the feature drops
+// its code and the provider SDK it brings.
+const RemembrancerView =
+  import.meta.env.VITE_REMEMBRANCER === "on"
+    ? lazy(() =>
+        import("./components/Remembrancer.tsx").then((m) => ({ default: m.RemembrancerView })),
+      )
+    : undefined;
 
 function NotFound({ what }: { what: string }) {
   return (
@@ -71,7 +79,7 @@ function Main() {
       case "journal":
         return <JournalView mode={route.id} />;
       case "remembrancer":
-        return <RemembrancerView />;
+        return RemembrancerView ? <RemembrancerView /> : <HomeView />;
       case "home":
         return <HomeView />;
     }

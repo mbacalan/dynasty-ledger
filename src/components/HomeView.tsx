@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { type Atlas, useAtlas } from "../data/atlas.ts";
+import { REMEMBRANCER } from "../features.ts";
 import { href } from "../routing.ts";
 import type { SaveState } from "../save/parseSave.ts";
 import { useSave } from "../save/saveStore.ts";
@@ -134,13 +135,17 @@ function chapters(atlas: Atlas, save: SaveState | null): Chapter[] {
         "Your playthrough in the order it happened: every conversation, the choice you made and each quest step, stamped with game time.",
       figure: save ? `${save.dialogs.size} conversations` : "needs a save",
     },
-    {
-      name: "Remembrancer",
-      href: href.remembrancer(),
-      about:
-        "Your journal written up chapter by chapter as a recap, a captain's log or a short story, by a language model with your own API key.",
-      figure: save ? undefined : "needs a save",
-    },
+    ...(REMEMBRANCER
+      ? [
+          {
+            name: "Remembrancer",
+            href: href.remembrancer(),
+            about:
+              "Your journal written up chapter by chapter as a recap, a captain's log or a short story, by a language model with your own API key.",
+            figure: save ? undefined : "needs a save",
+          },
+        ]
+      : []),
     {
       name: "Companions & counters",
       href: href.flags(),

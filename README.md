@@ -38,8 +38,8 @@ npm run dev:hosted     # the hosted site with hot reload, on :5174
 npm run build:hosted   # builds dist-hosted/; fails if any game data ends up in it
 ```
 
-The built page sets a content security policy that only allows the site itself and, for the
-Remembrancer, Anthropic's API. After a game patch, players use "Rebuild the atlas" on the overview.
+The built page sets a content security policy that only allows the site itself (and Anthropic's
+API, in a build with the Remembrancer; see below). After a game patch, players use "Rebuild the atlas" on the overview.
 
 ## What's there
 
@@ -89,3 +89,16 @@ ship.
   central; that would need per-counter research.
 - Writing progress back into saves is deliberately out of scope: it could corrupt the game's story
   state.
+
+## The Remembrancer (off by default)
+
+The Remembrancer writes your journal up as a recap, a captain's log or a story, using a language
+model and an API key you enter in the browser. It sends your journal's text to that provider, so
+builds leave it out unless asked:
+
+```sh
+cp .env.example .env.local   # then set VITE_REMEMBRANCER=on
+```
+
+Without it the page, its header section and the provider's SDK aren't in the build at all, and the
+hosted build's content policy lets it talk to nobody but itself.

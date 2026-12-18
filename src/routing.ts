@@ -1,4 +1,5 @@
 import { createContext, use } from "react";
+import { REMEMBRANCER } from "./features.ts";
 
 export type Route =
   | { view: "home" }
@@ -21,7 +22,7 @@ export function parseRoute(hash: string): Route {
     case "journal":
       return { view, id };
     case "remembrancer":
-      return { view };
+      return REMEMBRANCER ? { view } : { view: "home" };
     default:
       return { view: "home" };
   }
