@@ -40,6 +40,7 @@ import {
 import { type Lookup, num, obj, refId, refIds, str } from "./lookup.ts";
 import { companionByName, companionByPath, companions, flagTests } from "./flags.ts";
 import { dialogNames, objectiveInternalName } from "./names.ts";
+import { searchCorpus } from "./search.ts";
 import type { Json, JsonObject, ScanCache } from "./scan.ts";
 import { dialogOwners, isNarrated } from "./speakers.ts";
 
@@ -612,6 +613,7 @@ export function build(cache: ScanCache, lookup: Lookup, locale: string) {
   return {
     index,
     dialogs,
+    search: searchCorpus(dialogs),
     glossary,
     questDetails: quests.map((q) => [q.id, questDetails.get(q.id)!] as const),
     flagLinks,

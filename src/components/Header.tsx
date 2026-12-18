@@ -7,6 +7,7 @@ import { useSpoilers } from "../spoilers/spoilerStore.ts";
 import styles from "./Header.module.css";
 import { Legend } from "./Legend.tsx";
 import page from "./Page.module.css";
+import { Search } from "./Search.tsx";
 
 function formatPlaytime(t: string): string {
   const m = /^(?:(\d+)\.)?(\d+):(\d+)/.exec(t);
@@ -207,6 +208,7 @@ export function Header() {
         Rogue Trader Atlas
       </a>
       <Sections />
+      <Search />
       <SaveControls />
       <SpoilerToggle />
       <Legend />

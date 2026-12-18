@@ -5,6 +5,7 @@ import type {
   Glossary,
   Id,
   QuestDetails,
+  SearchCorpus,
 } from "../shared/schema.ts";
 
 /**
@@ -18,6 +19,8 @@ export interface DataSource {
   quest(id: Id): Promise<QuestDetails>;
   flagLinks(): Promise<FlagLinks>;
   glossary(): Promise<Glossary>;
+  /** Every line, for the search; large, so asked for only when the search is opened. */
+  search(): Promise<SearchCorpus>;
 }
 
 // A build-time constant: each build keeps one branch, so the local build's data files never

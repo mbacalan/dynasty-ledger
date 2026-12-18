@@ -304,6 +304,28 @@ export interface FlagEntry {
  */
 export type FlagLinks = Record<Id, { changedIn?: NodeLink[]; checkedIn?: NodeLink[] }>;
 
+/**
+ * Every line and option with text, for the search (`search.json`), packed flat: 54k objects
+ * would triple its size and the time to read it.
+ */
+export interface SearchCorpus {
+  dialogs: Id[];
+  /** Speaker names; the first is "" for lines whose speaker the files don't name. */
+  speakers: string[];
+  /**
+   * Two numbers per line: its conversation, as an index into `dialogs`, and its speaker, as an
+   * index into `speakers` or -1 for one of the player's options.
+   */
+  lines: number[];
+  /** The lines' node ids, 32 characters each, end to end. */
+  nodes: string;
+  /**
+   * The lines' text, one per row: links as their label, narration marks dropped, both wordings
+   * of `{nc|…}` written out. `{name}` and `{mf|…}` stay for the save to fill.
+   */
+  text: string;
+}
+
 export interface AchievementEntry {
   id: Id;
   name: string;

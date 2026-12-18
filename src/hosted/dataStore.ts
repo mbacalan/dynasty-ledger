@@ -46,6 +46,7 @@ export const storedSource: DataSource = {
   quest: (id) => must(`quest:${id}`, `details for quest ${id}`),
   flagLinks: () => must("flag-links", "counter links"),
   glossary: () => must("glossary", "glossary"),
+  search: () => must("search", "search lines"),
 };
 
 export function storedStamp(): Promise<DataStamp | undefined> {
@@ -60,6 +61,7 @@ export async function storeExtracted(data: Extracted, stamp: DataStamp): Promise
   store.put(data.index, "index");
   store.put(data.flagLinks, "flag-links");
   store.put(data.glossary, "glossary");
+  store.put(data.search, "search");
   for (const dialog of data.dialogs) store.put(dialog, `dialog:${dialog.id}`);
   for (const [id, details] of data.questDetails) store.put(details, `quest:${id}`);
   store.put(stamp, "stamp");

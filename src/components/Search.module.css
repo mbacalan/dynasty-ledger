@@ -1,0 +1,137 @@
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--cut);
+  corner-shape: bevel;
+  background: var(--panel);
+  color: var(--bone-dim);
+  cursor: pointer;
+}
+
+.trigger:hover {
+  border-color: var(--brass-dim);
+  color: var(--bone);
+}
+
+.key {
+  padding: 0 0.35em;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  font: var(--step--2) var(--font-ui);
+  color: var(--bone-faint);
+}
+
+/* Near the top rather than centred, so the field stays put while the results below it grow. */
+.dialog {
+  width: min(48rem, calc(100vw - 2rem));
+  max-height: min(80dvh, 48rem);
+  margin-top: 9dvh;
+  padding: 0;
+  border: 1px solid var(--brass-dim);
+  border-radius: var(--radius);
+  background: var(--panel);
+  box-shadow: 0 0 40px -10px var(--brass-glow);
+  color: var(--bone);
+}
+
+/* Only when open: a closed dialog must keep its `display: none`. */
+.dialog[open] {
+  display: flex;
+}
+
+.dialog::backdrop {
+  background: color-mix(in srgb, var(--void) 65%, transparent);
+}
+
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 3px double var(--brass-dim);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--cut);
+  corner-shape: bevel;
+  background: var(--void);
+  color: var(--bone);
+  font: inherit;
+  font-size: var(--step-1);
+}
+
+.input::placeholder {
+  color: var(--bone-faint);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.6rem 1rem 1rem;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--brass-dim) var(--panel);
+}
+
+.note {
+  padding: 0.2rem 0.6rem 0.5rem;
+  font-size: var(--step--1);
+  color: var(--bone-dim);
+}
+
+.results {
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.result a {
+  display: block;
+  padding: 0.45rem 0.6rem;
+  border-left: 2px solid transparent;
+  color: inherit;
+}
+
+/* The keyboard's place in the list reads like the pointer's. */
+.result a:hover,
+.result[data-active] a {
+  border-left-color: var(--brass);
+  background: var(--raised);
+  text-decoration: none;
+}
+
+.line {
+  display: block;
+  font-family: var(--font-text);
+}
+
+.line mark {
+  border-radius: 2px;
+  background: var(--brass-glow);
+  color: var(--bone);
+}
+
+.option {
+  margin-right: 0.55em;
+}
+
+.where {
+  display: block;
+  font-size: var(--step--1);
+  color: var(--bone-faint);
+}

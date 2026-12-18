@@ -1,6 +1,7 @@
 import flagLinksUrl from "../generated/flag-links.json?url";
 import glossaryUrl from "../generated/glossary.json?url";
 import indexUrl from "../generated/index.json?url";
+import searchUrl from "../generated/search.json?url";
 import type { DataSource } from "./source.ts";
 
 // `?url` keeps the 20+ MB of dialog JSON out of the JS bundle: each file is
@@ -31,4 +32,5 @@ export const webSource: DataSource = {
   quest: (id) => fetchJson(questUrls[`../generated/quests/${id}.json`], `details for quest ${id}`),
   flagLinks: () => fetchJson(flagLinksUrl, "counter links"),
   glossary: () => fetchJson(glossaryUrl, "glossary"),
+  search: () => fetchJson(searchUrl, "search lines"),
 };
