@@ -23,6 +23,16 @@ export function num(v: Json | undefined): number {
   return typeof v === "number" ? v : 0;
 }
 
+/** Drops undefined keys, and empty effect lists, so the JSON stays small. Changes `o`. */
+export function compact<T extends object>(o: T): T {
+  for (const [k, v] of Object.entries(o)) {
+    if (v === undefined || (Array.isArray(v) && v.length === 0 && k.startsWith("fx"))) {
+      delete (o as Record<string, unknown>)[k];
+    }
+  }
+  return o;
+}
+
 /** Shortens text for inline use, on one line. */
 export function clip(s: string, max = 90): string {
   const t = s.replace(/\s+/g, " ").trim();

@@ -1,5 +1,9 @@
-import type { CompareOp, FlagCondition, FlagTest } from "../shared/schema.ts";
-import { type Lookup, num, obj, refId, str } from "./lookup.ts";
+import type { CompareOp, FlagCondition, FlagEntry, FlagLinks, FlagTest } from "../shared/schema.ts";
+import { humanize } from "../shared/text.ts";
+import type { AchievementIndex } from "./achievements.ts";
+import type { Backlinks } from "./links.ts";
+import type { Live } from "./live.ts";
+import { compact, type Lookup, num, obj, refId, str } from "./lookup.ts";
 import type { Json, JsonObject, RawBlueprint } from "./scan.ts";
 
 /**
@@ -206,4 +210,48 @@ export function flagTests(
       [...byKey.values()].sort((a, b) => order(a) - order(b)),
     ]),
   );
+}
+
+/**
+ * The counters conversations touch, with the companion each belongs to, the values the game
+ * tests it for, and (apart, for the counters page) where it changes or is checked.
+ */
+export function flagEntries(
+  { all, shipped, ofType }: Live,
+  L: Lookup,
+  flagRefs: Set<string>,
+  reverse: Backlinks,
+  achievements: AchievementIndex,
+): { flags: Record<string, FlagEntry>; flagLinks: FlagLinks } {
+  const companionList = companions(all, L);
+  const tests = flagTests(shipped, new Set(ofType("BlueprintUnlockableFlag").map(([id]) => id)));
+  // A counter compared with an indexed one gets a row too, so the comparison can link to it.
+  for (const id of flagRefs) {
+    for (const t of tests.get(id) ?? []) if (t.kind === "versus") flagRefs.add(t.flag);
+  }
+  const flags: Record<string, FlagEntry> = {};
+  const flagLinks: FlagLinks = {};
+  for (const id of flagRefs) {
+    const name = L.basename(id);
+    const checkedBy = achievements.checking(id);
+    const companion = companionByName(name, companionList);
+    const users = new Set(
+      [...(reverse.flagChanged.get(id) ?? []), ...(reverse.flagChecked.get(id) ?? [])].map((l) =>
+        companionByPath(L.bp(l.dialog)!.p, companionList),
+      ),
+    );
+    const [onlyUser] = users;
+    flags[id] = compact<FlagEntry>({
+      id,
+      name: humanize(name),
+      companion,
+      companionByUse: !companion && users.size === 1 ? onlyUser : undefined,
+      tests: tests.get(id),
+      achievements: checkedBy.length ? checkedBy : undefined,
+    });
+    const changedIn = reverse.flagChanged.get(id);
+    const checkedIn = reverse.flagChecked.get(id);
+    if (changedIn || checkedIn) flagLinks[id] = compact({ changedIn, checkedIn });
+  }
+  return { flags, flagLinks };
 }

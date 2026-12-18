@@ -287,3 +287,6 @@ export function questToAchievement(
   }
   return result;
 }
+
+/** Where things are changed, checked or started, by what they are (see `backlinks`). */
+export type Backlinks = ReturnType<typeof backlinks>;
