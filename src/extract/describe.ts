@@ -359,10 +359,12 @@ export class Describer {
       }
       case "FlagInRange": {
         const id = refId(c.m_Flag);
+        const min = num(c.MinValue);
+        const max = num(c.MaxValue);
         return {
-          text: `${this.flagName(id)} between ${num(c.MinValue)} and ${num(c.MaxValue)}`,
+          text: `${this.flagName(id)} ${min === max ? `= ${min}` : `between ${min} and ${max}`}`,
           ref: id ? { type: "flag", id } : undefined,
-          test: !id ? undefined : { on: "range", id, min: num(c.MinValue), max: num(c.MaxValue) },
+          test: !id ? undefined : { on: "range", id, min, max },
         };
       }
       case "GreaterThan":
