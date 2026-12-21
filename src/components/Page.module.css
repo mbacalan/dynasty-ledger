@@ -32,6 +32,10 @@
   margin-bottom: 1.75rem;
 }
 
+.aside {
+  margin-bottom: 1.75rem;
+}
+
 /* Wide screens: text keeps its readable measure, and the room beside it takes the page's
    context in a sticky column. Tables in the wide area span both columns. */
 @container (min-width: 72rem) {
@@ -53,6 +57,7 @@
 
   .aside {
     grid-area: aside;
+    margin-bottom: 0;
     position: sticky;
     top: calc(var(--header-height) + 1.5rem);
     max-height: calc(100dvh - var(--header-height) - 3rem);
