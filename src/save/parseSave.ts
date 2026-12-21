@@ -41,8 +41,9 @@ export interface CompanionStatus {
  * without the player picking the file: `isOutdated` tells them when that is worth doing.
  *
  * 1 (2026-12-18): story states, the party, chapter, areas and conviction ranks.
+ * 2 (2026-12-21): colony contracts as quests; they were taken for steps.
  */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface SaveState {
   /** The `SAVE_VERSION` that read it; absent on saves stored before versions were kept. */
@@ -134,6 +135,8 @@ interface RawParty {
 }
 
 const PLACES = new Set<string>(["InParty", "InPartyDetached", "Remote", "ExCompanion"]);
+/** Colony contracts are quests too, of a type of their own. */
+const QUEST = /\.QuestSystem\.(Quest|Contract),/;
 const ETUDE_STATES = new Set<string>(["PreStarted", "Started", "PreCompleted", "Completed"]);
 
 function etudes(system: RawPlayer["EtudesSystem"]): Map<string, EtudeProgress> {
@@ -211,7 +214,7 @@ export async function parseSaveFile(file: File): Promise<SaveState> {
   // Objectives appear in full inside their quest; m_Facts also lists them again as `$ref` stubs, which lack a Blueprint and are skipped.
   for (const fact of player.m_QuestBook?.Facts?.m_Facts ?? []) {
     if (!fact.Blueprint || !fact.m_State) continue;
-    if (fact.$type?.includes("QuestSystem.Quest,")) quests.set(fact.Blueprint, fact.m_State);
+    if (QUEST.test(fact.$type ?? "")) quests.set(fact.Blueprint, fact.m_State);
     else
       objectives.set(fact.Blueprint, { state: fact.m_State, startedAt: fact.m_ObjectiveStartTime });
     for (const o of fact.PersistentObjectives ?? []) {

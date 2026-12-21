@@ -151,7 +151,7 @@ function SaveControls() {
       {save && isOutdated(save) && !pending && (
         <p className={styles.notice} role="status">
           The atlas reads more from a save than when “{save.fileName}” was loaded. Load it again to
-          see whether you meet each condition.
+          bring it up to date.
         </p>
       )}
       {error && (
