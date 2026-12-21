@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
-import type { SaveState } from "./parseSave.ts";
+import { otherPlaythrough, type SaveState } from "./parseSave.ts";
 import {
   canRead,
   folderSupported,
@@ -22,6 +22,7 @@ interface Progress {
   readAt?: number;
   empty?: boolean;
   updating?: boolean;
+  other?: SaveState;
   problem?: string;
 }
 
@@ -30,10 +31,11 @@ const isError = (e: unknown, name: string) => e instanceof DOMException && e.nam
 /**
  * Follows the game's Saved Games folder: while the tab is visible it looks at the folder every few
  * seconds and loads the newest save once the game has finished writing it (see `shouldRead`).
+ * A save from another playthrough than the loaded one waits for the player's word instead.
  * It only ever reads; saveFolder.ts holds every call that touches the folder.
  */
 export function SaveFolderProvider({ children }: { children: ReactNode }) {
-  const { setSave } = useSave();
+  const { save: loaded, setSave } = useSave();
   const supported = folderSupported();
   // One state, so restoring last visit's folder can't undo a folder picked meanwhile.
   const [tracked, setTracked] = useState<{
@@ -62,8 +64,23 @@ export function SaveFolderProvider({ children }: { children: ReactNode }) {
     };
   }, [supported]);
 
+  const load = (save: SaveState) => {
+    setSave(save);
+    setProgress({ file: save.fileName, readAt: Date.now(), empty: false, updating: false });
+  };
+
   // Not a dependency of the loop below: restarting it would forget which version was read.
-  const load = useEffectEvent((save: SaveState) => setSave(save));
+  const receive = useEffectEvent((save: SaveState) => {
+    if (loaded && otherPlaythrough(save, loaded)) {
+      setProgress((p) => ({
+        ...p,
+        empty: false,
+        updating: false,
+        problem: undefined,
+        other: save,
+      }));
+    } else load(save);
+  });
 
   useEffect(() => {
     if (!folder || !watching) return;
@@ -88,8 +105,7 @@ export function SaveFolderProvider({ children }: { children: ReactNode }) {
           try {
             const save = await readSave(newest);
             if (stopped) return;
-            load(save);
-            setProgress({ file: newest.name, readAt: Date.now(), empty: false, updating: false });
+            receive(save);
           } catch {
             // Unreadable or changed under us: the loaded save stays, and the next save is tried.
             if (!stopped) {
@@ -149,6 +165,16 @@ export function SaveFolderProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  // The save loaded by hand meanwhile may be from the same playthrough as the one held back.
+  const other =
+    progress.other && loaded && otherPlaythrough(progress.other, loaded)
+      ? progress.other
+      : undefined;
+
+  const switchToOther = () => {
+    if (other) load(other);
+  };
+
   const stop = () => {
     void rememberFolder(null);
     setTracked(null);
@@ -158,11 +184,11 @@ export function SaveFolderProvider({ children }: { children: ReactNode }) {
   const state: FolderState = !folder
     ? { kind: "off", problem: progress.problem }
     : watching
-      ? { kind: "watching", folder: folder.name, ...progress }
+      ? { kind: "watching", folder: folder.name, ...progress, other }
       : { kind: "paused", folder: folder.name, problem: progress.problem };
 
   return (
-    <SaveFolderContext value={{ supported, state, watch, resume, stop }}>
+    <SaveFolderContext value={{ supported, state, watch, resume, switchToOther, stop }}>
       {children}
     </SaveFolderContext>
   );

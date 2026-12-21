@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   deserializeSave,
   isOutdated,
+  otherPlaythrough,
   SAVE_VERSION,
   type SaveState,
   serializeSave,
@@ -67,5 +68,19 @@ describe("stored saves", () => {
     expect(stored.journal).toEqual([]);
     expect(stored.facts).toEqual([]);
     expect(stored.achievements.size).toBe(0);
+  });
+});
+
+describe("otherPlaythrough", () => {
+  const of = (gameId?: string): SaveState => ({ ...save, gameId });
+
+  it("tells playthroughs apart by the game's id, even with one name for both characters", () => {
+    expect(otherPlaythrough(of("first"), of("second"))).toBe(true);
+    expect(otherPlaythrough(of("first"), of("first"))).toBe(false);
+  });
+
+  it("doesn't hold back a save when either has no id", () => {
+    expect(otherPlaythrough(of("first"), of())).toBe(false);
+    expect(otherPlaythrough(of(), of("first"))).toBe(false);
   });
 });

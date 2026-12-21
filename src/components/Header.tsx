@@ -23,13 +23,14 @@ const time = (t: number) =>
 
 /** Following the Saved Games folder: start, resume or stop, and how it's going. */
 function FolderControls() {
-  const { supported, state, watch, resume, stop } = useSaveFolder();
+  const { supported, state, watch, resume, switchToOther, stop } = useSaveFolder();
   if (!supported) return null;
   const problem =
     state.problem ??
     (state.kind === "watching" && state.empty
       ? `No saves in “${state.folder}”. Pick the game's Saved Games folder.`
       : undefined);
+  const other = state.kind === "watching" ? state.other : undefined;
   return (
     <>
       {state.kind === "watching" && (
@@ -39,7 +40,9 @@ function FolderControls() {
           title={
             state.file && state.readAt
               ? `Following “${state.folder}”. Read ${state.file} at ${time(state.readAt)}.`
-              : `Following “${state.folder}”. Waiting for the newest save to settle.`
+              : other
+                ? `Following “${state.folder}”. Waiting for a save from this playthrough.`
+                : `Following “${state.folder}”. Waiting for the newest save to settle.`
           }
         >
           {state.updating ? "Updating" : "Live"}
@@ -64,6 +67,15 @@ function FolderControls() {
         <button type="button" className={styles.quiet} onClick={stop}>
           Stop watching
         </button>
+      )}
+      {other && (
+        <p className={styles.notice} role="status">
+          The newest save, “{other.saveName}” ({other.character}, {formatPlaytime(other.playtime)}),
+          is from another playthrough, so it wasn't loaded.{" "}
+          <button type="button" className={page.button} onClick={switchToOther}>
+            Switch to it
+          </button>
+        </p>
       )}
       {problem && (
         <p className={styles.error} role="alert">

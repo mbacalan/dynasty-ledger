@@ -1,4 +1,5 @@
 import { createContext, use } from "react";
+import type { SaveState } from "./parseSave.ts";
 
 export type FolderState =
   | { kind: "off"; problem?: string }
@@ -14,6 +15,8 @@ export type FolderState =
       empty?: boolean;
       /** A save not loaded yet is settling or being read. */
       updating?: boolean;
+      /** The newest save, held back because it's from another playthrough than the loaded one. */
+      other?: SaveState;
       problem?: string;
     };
 
@@ -25,6 +28,8 @@ export interface SaveFolderStore {
   watch: () => Promise<void>;
   /** Asks again to read a folder picked on an earlier visit. Needs a click. */
   resume: () => Promise<void>;
+  /** Loads the save held back as `other`, and follows its playthrough from then on. */
+  switchToOther: () => void;
   stop: () => void;
 }
 

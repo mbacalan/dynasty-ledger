@@ -264,6 +264,13 @@ type Plain<T> = T extends Set<infer V> ? V[] : T extends Map<infer K, infer V> ?
 /** Whether a save was read before the parser learned something it reads now. */
 export const isOutdated = (save: SaveState) => (save.version ?? 0) < SAVE_VERSION;
 
+/**
+ * Whether two saves come from different playthroughs. The game gives each new one an id and keeps
+ * it through every save and load. One stored before the id was kept can't be told apart.
+ */
+export const otherPlaythrough = (a: SaveState, b: SaveState) =>
+  !!a.gameId && !!b.gameId && a.gameId !== b.gameId;
+
 type Serialized = { [K in keyof SaveState]: Plain<SaveState[K]> };
 
 export function serializeSave(s: SaveState): string {

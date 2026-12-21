@@ -100,7 +100,7 @@ any game data ends up in it.
   changes and companion counters, in order and stamped with game time. A second view tells each
   quest's story with its key choices, and the timeline downloads as Markdown.
 - **Following your saves as you play** (Chrome and Edge): point it at the Saved Games folder and
-  it loads each new save, read-only.
+  it loads each new save, read-only. A save from another playthrough waits until you switch to it.
 
 Achievement names and descriptions aren't in the game files; they live in
 `src/extract/steamAchievements.ts`, taken from Steam.
