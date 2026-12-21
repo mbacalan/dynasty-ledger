@@ -1,6 +1,10 @@
 .tree {
   --rail: var(--brass-dim);
   --indent: 1.15rem;
+  /* What closed parts step down to. Named here, where the colours still have their own values. */
+  --closed-line: var(--bone-dim);
+  --closed-text: var(--bone-faint);
+  --closed-brass: var(--brass-soft);
   font-family: var(--font-text);
   font-size: var(--step-1);
   line-height: 1.55;
@@ -33,6 +37,14 @@
 
 .anchor {
   scroll-margin-top: 30vh;
+}
+
+/* A part the save can't get to: every text colour goes one step quieter, which stays readable
+   where opacity wouldn't. A linked one keeps its frame and colours. */
+.step[data-closed]:not([data-focus]) {
+  --bone: var(--closed-line);
+  --bone-dim: var(--closed-text);
+  --brass: var(--closed-brass);
 }
 
 .line {

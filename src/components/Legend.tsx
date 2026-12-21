@@ -1,6 +1,6 @@
 import { type ReactNode, useId } from "react";
 import type { Effect } from "../shared/schema.ts";
-import { EffectList, SoulSeal, StatusMark, Tag } from "./Annotations.tsx";
+import { ClosedTag, EffectList, SoulSeal, StatusMark, Tag } from "./Annotations.tsx";
 import styles from "./Legend.module.css";
 import page from "./Page.module.css";
 
@@ -81,6 +81,12 @@ export function Legend() {
             Whether the loaded save meets a line's or option's conditions as it stands. Where the
             save doesn't hold the answer (an item carried, a roll made during the conversation), it
             says it can't tell.
+          </Entry>
+          <Entry mark={<ClosedTag />}>
+            The loaded save can't get here as it stands: every way passes a condition it doesn't
+            meet, or something the game shows only once. Closed parts are faded, except what you've
+            been through. A later turn of the story can open one again, and one the atlas can't be
+            sure of isn't marked.
           </Entry>
           <Entry mark={<Tag tone="remembered">Remembered later</Tag>}>
             Another conversation or event checks whether you picked this. Click it to see where.

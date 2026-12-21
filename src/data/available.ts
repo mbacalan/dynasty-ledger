@@ -123,12 +123,12 @@ export function requirementMet(req: Requirement, standing: Standing): Verdict {
  * Three-valued: an "and" fails as soon as one part fails, whatever isn't known about the rest,
  * and an "or" passes as soon as one part passes; otherwise one unknown part leaves it unknown.
  */
-export function conditionsMet(cond: Conditions, standing: Standing): Verdict {
+export function judge(cond: Conditions, part: (req: Requirement) => Verdict): Verdict {
   const decisive = cond.op === "or";
   let unknown = false;
   let result = !decisive;
   for (const item of cond.items) {
-    const met = "items" in item ? conditionsMet(item, standing) : requirementMet(item, standing);
+    const met = "items" in item ? judge(item, part) : part(item);
     if (met === undefined) unknown = true;
     else if (met === decisive) {
       result = decisive;
@@ -139,3 +139,6 @@ export function conditionsMet(cond: Conditions, standing: Standing): Verdict {
   if (unknown) return undefined;
   return result !== !!cond.not;
 }
+
+export const conditionsMet = (cond: Conditions, standing: Standing): Verdict =>
+  judge(cond, (req) => requirementMet(req, standing));

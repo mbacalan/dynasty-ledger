@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vite-plus/test";
 import { conditionsMet, type Standing } from "../../src/data/available.ts";
+import { closedNodes } from "../../src/data/reach.ts";
 import type { ScanCache } from "../../src/extract/scan.ts";
 import {
   type EtudeProgress,
@@ -51,19 +52,21 @@ function etudesIn(cond: Conditions, out: string[] = []): string[] {
 describe.skipIf(!ready)("conditions, against what the game showed", () => {
   it.each(saves)("agrees with every option and line shown or held back in %s", async (name) => {
     const index = JSON.parse(readFileSync(indexFile, "utf8")) as AtlasIndex;
+    const dialogs = new Map<string, DialogData>();
     const nodes = new Map<string, DialogNode>();
     for (const name of readdirSync(join(config.outDir, "dialogs"))) {
       const dialog = JSON.parse(
         readFileSync(join(config.outDir, "dialogs", name), "utf8"),
       ) as DialogData;
+      dialogs.set(dialog.id, dialog);
       for (const node of Object.values(dialog.nodes)) nodes.set(node.id, node);
     }
 
-    // The log names story states by file name. Names shared by two can't be followed.
+    // The log names story states by file name. Names shared by two can't be told apart: all of
+    // them are moved together, and conditions on them aren't asked about.
     const { blueprints } = JSON.parse(
       gunzipSync(readFileSync(config.cacheFile)).toString("utf8"),
     ) as ScanCache;
-    const etudeByName = new Map<string, string>();
     const untracked = new Set<string>();
     const sameName = new Map<string, string[]>();
     for (const [id, bp] of Object.entries(blueprints)) {
@@ -71,9 +74,8 @@ describe.skipIf(!ready)("conditions, against what the game showed", () => {
       const name = bp.p.slice(bp.p.lastIndexOf("/") + 1);
       sameName.set(name, [...(sameName.get(name) ?? []), id]);
     }
-    for (const [name, ids] of sameName) {
-      if (ids.length === 1) etudeByName.set(name, ids[0]);
-      else ids.forEach((id) => untracked.add(id));
+    for (const ids of sameName.values()) {
+      if (ids.length > 1) ids.forEach((id) => untracked.add(id));
     }
 
     const file = new File([readFileSync(join(fixtures, name))], name);
@@ -100,6 +102,14 @@ describe.skipIf(!ready)("conditions, against what the game showed", () => {
     };
     const standing: Standing = { save, convictions: index.convictions };
 
+    // What each conversation closes to the save, worked out as it starts: the game must not show
+    // any of it before the next one.
+    let current: DialogData | undefined;
+    let closed = new Set<string>();
+    let closedInAll = 0;
+    let reached = 0;
+    const wronglyClosed: string[] = [];
+
     let agreed = 0;
     const disagreed: string[] = [];
     const ask = (cond: Conditions | undefined, shown: boolean, what: string) => {
@@ -113,9 +123,8 @@ describe.skipIf(!ready)("conditions, against what the game showed", () => {
     for (const line of history.split(/\r?\n/)) {
       const etude = /^\S+ \S+ - Etude\[(.*)\]:(\w+)$/.exec(line);
       if (etude) {
-        const id = etudeByName.get(etude[1]);
         const progress = ETUDE_EVENTS[etude[2]];
-        if (id && progress) save.etudes!.set(id, progress);
+        if (progress) sameName.get(etude[1])?.forEach((id) => save.etudes!.set(id, progress));
         const chapter = /^Chapter0(\d)$/.exec(etude[1]);
         if (chapter && progress === "Playing") save.chapter = Number(chapter[1]);
         continue;
@@ -124,6 +133,14 @@ describe.skipIf(!ready)("conditions, against what the game showed", () => {
       if (!event) continue;
       const [, name, id, verb] = event;
       const [first, second] = verb.split(" ");
+      if (verb === "Started dialog") {
+        current = dialogs.get(id);
+        closed = current ? closedNodes(current, standing) : new Set();
+        closedInAll += closed.size;
+      } else if ((verb === "answer shown" || verb === "played") && current?.nodes[id]) {
+        reached++;
+        if (closed.has(id)) wronglyClosed.push(`${name} ${id}, in ${current.path}`);
+      }
       if (verb === "Selected answer") save.answers.add(id);
       else if (verb === "played") save.cues.add(id);
       else if (verb === "Started dialog") save.dialogs.add(id);
@@ -149,7 +166,11 @@ describe.skipIf(!ready)("conditions, against what the game showed", () => {
     }
 
     expect(disagreed).toEqual([]);
-    // On the test saves 3,800 or more are decided; far fewer would mean the replay went blind.
+    // On the test saves 3,700 or more are decided; far fewer would mean the replay went blind.
     expect(agreed).toBeGreaterThan(3000);
+    expect(wronglyClosed).toEqual([]);
+    // Likewise: about 6,600 shown on the older save, and some 1,000 parts closed.
+    expect(reached).toBeGreaterThan(5000);
+    expect(closedInAll).toBeGreaterThan(500);
   });
 });

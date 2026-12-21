@@ -91,6 +91,18 @@ export function Tag({
   );
 }
 
+const CLOSED_TITLE =
+  "Every way here passes a condition your save doesn't meet, or something the game shows only once.";
+
+/** For a part of a conversation the save can't get to as it stands (`data/reach.ts`). */
+export function ClosedTag({ children = "Closed to you right now" }: { children?: ReactNode }) {
+  return (
+    <Tag tone="unmet" title={CLOSED_TITLE}>
+      {children}
+    </Tag>
+  );
+}
+
 /** A change by a signed amount ("Candidate Break +1"), shown as the game shows stat changes. */
 const DELTA = /^(.*\S)\s([+−-])(\d+)$/;
 
@@ -206,9 +218,18 @@ const leaves = (cond: Conditions): number =>
 /**
  * Conditions in words and, with a save loaded, whether it meets them: as a whole, and part by
  * part when there are several. "Can't tell" covers what a save doesn't hold (items, a roll made
- * during the conversation) and saves loaded before the atlas read story states.
+ * during the conversation) and saves loaded before the atlas read story states. `closed` is for
+ * conditions in a part the save can't get to, where meeting them changes nothing.
  */
-export function Requirements({ cond, label = "Only if" }: { cond?: Conditions; label?: string }) {
+export function Requirements({
+  cond,
+  label = "Only if",
+  closed,
+}: {
+  cond?: Conditions;
+  label?: string;
+  closed?: boolean;
+}) {
   const standing = useStanding();
   if (!cond) return null;
   const met = standing && conditionsMet(cond, standing);
@@ -225,6 +246,8 @@ export function Requirements({ cond, label = "Only if" }: { cond?: Conditions; l
             >
               can't tell from your save
             </span>
+          ) : met && closed ? (
+            <ClosedTag>Met, but closed to you right now</ClosedTag>
           ) : (
             <Tag tone={met ? "met" : "unmet"}>
               {met ? "Met in your save" : "Not met in your save"}

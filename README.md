@@ -85,6 +85,8 @@ any game data ends up in it.
   in your save" or that it can't tell, and conditions with several parts tick or cross each one.
   The rules behind this were checked against the game's own record, kept in each save, of what
   it showed and held back. Options the game offers only once are marked when you've used them.
+- **What is closed to you.** Parts of a conversation your save can't get to as it stands are faded
+  and say so, even where their own condition is met. What you've been through keeps its colours.
 - **Search** over every line of dialogue and every quest, as you type ("/" or Ctrl+K). Results
   you've met come first, and can be the only ones shown.
 - **Links** wherever the game data connects things: quests to achievements and to each other,
@@ -123,7 +125,9 @@ npx vp test    # unit tests; with the data built and test saves in fixtures/, al
   exploration, companion talks) are grouped by category instead.
 - Some conditions can't be checked against a save: skill checks rolled during a conversation,
   items carried, colony projects, reputation levels, counters that were never set. They say so.
-- A met condition isn't a reachable option: it may sit down a branch your playthrough closed.
+- Only what is certainly closed is marked as closed. Where a save can't settle it, or the
+  conversation could still change it, nothing is said, so an unmarked option isn't a promise. Nor
+  can the atlas tell whether a conversation can be started again.
 - About four lines in ten have no named speaker. The game sets a conversation's owner in its
   maps, which the game's modding files don't include.
 - The journal follows the save you load. Branches you reloaded over aren't in it, and conviction

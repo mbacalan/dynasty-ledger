@@ -1,5 +1,8 @@
 import { createContext, use, useState } from "react";
+import { conditionsMet, type Standing } from "../data/available.ts";
 import type { Block, Branch, Outline, Step } from "../data/outline.ts";
+import { beenThrough, closedNodes } from "../data/reach.ts";
+import { useStanding } from "../data/standing.ts";
 import { href } from "../routing.ts";
 import type { SaveState } from "../save/parseSave.ts";
 import { useFillText, useSave } from "../save/saveStore.ts";
@@ -14,7 +17,15 @@ import type {
   PageNode,
 } from "../shared/schema.ts";
 import { Spoiler } from "../spoilers/Spoiler.tsx";
-import { EffectList, Marks, Requirements, SoulSeal, Speaker, Tag } from "./Annotations.tsx";
+import {
+  ClosedTag,
+  EffectList,
+  Marks,
+  Requirements,
+  SoulSeal,
+  Speaker,
+  Tag,
+} from "./Annotations.tsx";
 import styles from "./DialogTree.module.css";
 import page from "./Page.module.css";
 import { GameText } from "./GameText.tsx";
@@ -27,6 +38,10 @@ interface TreeEnv {
   /** Branches enclosing the focused node; they open so a link target is never hidden. */
   forcedOpen: Set<number>;
   defaultOpen: boolean;
+  /** What the save is checked by; undefined without one, and then nothing is closed. */
+  standing?: Standing;
+  /** The nodes the save can't get to as it stands. */
+  closed: Set<string>;
 }
 
 const TreeContext = createContext<TreeEnv | null>(null);
@@ -84,8 +99,10 @@ interface DialogTreeProps {
 export function DialogTree({ data, outline, focus, defaultOpen }: DialogTreeProps) {
   const forcedOpen = new Set((focus && outline.path.get(focus)) || []);
   const { entries } = outline;
+  const standing = useStanding();
+  const closed = standing ? closedNodes(data, standing) : new Set<string>();
   return (
-    <TreeContext value={{ data, focus, forcedOpen, defaultOpen }}>
+    <TreeContext value={{ data, focus, forcedOpen, defaultOpen, standing, closed }}>
       <div className={styles.tree}>
         {entries.map((entry, i) => (
           <section key={entry.id} className={styles.entry}>
@@ -95,7 +112,7 @@ export function DialogTree({ data, outline, focus, defaultOpen }: DialogTreeProp
                 {i > 0 && <span> (used when the earlier openings' conditions fail)</span>}
               </h3>
             )}
-            <BlockView block={entry.block} parentSeen={false} />
+            <BlockView block={entry.block} parentSeen={false} parentTold={false} />
           </section>
         ))}
       </div>
@@ -103,29 +120,66 @@ export function DialogTree({ data, outline, focus, defaultOpen }: DialogTreeProp
   );
 }
 
+/** Whether a branch opens on something the save can't get to. */
+function opensClosed({ block }: Branch, closed: Set<string>): boolean {
+  const first = block.steps[0];
+  return (
+    (first?.type === "node" && closed.has(first.node.id)) ||
+    (first?.type === "jump" && closed.has(first.id))
+  );
+}
+
+/** `parentTold`: a closed stretch is under way, and the tree has already said so above. */
 function BlockView({
   block,
   parentSeen,
+  parentTold,
   collapsed = false,
 }: {
   block: Block;
   parentSeen: boolean;
+  parentTold: boolean;
   collapsed?: boolean;
 }) {
   const { save } = useSave();
+  const { data, standing, closed } = useTree();
   const steps = collapsed ? block.steps.slice(0, 1) : block.steps;
   const rendered = [];
   let seen = parentSeen;
+  let told = parentTold;
   for (const [i, step] of steps.entries()) {
     switch (step.type) {
-      case "node":
-        seen = isSeen(step.node, seen, save);
-        rendered.push(<NodeStep key={step.node.id} node={step.node} seen={seen} />);
+      case "node": {
+        const { node } = step;
+        seen = isSeen(node, seen, save);
+        const shut = closed.has(node.id);
+        const faded = shut && !!save && !beenThrough(node, data, save);
+        // A condition of its own already tells, met or not; so does what is said further up.
+        const verdict = standing && node.req && conditionsMet(node.req, standing);
+        const tell = faded && !told && verdict === undefined && isDrawn(node);
+        if (!shut) told = false;
+        else if (tell || (faded && verdict !== undefined)) told = true;
+        rendered.push(
+          <NodeStep
+            key={node.id}
+            node={node}
+            seen={seen}
+            closed={shut}
+            faded={faded}
+            tell={tell}
+          />,
+        );
         break;
+      }
       case "sequence":
         rendered.push(
           ...step.parts.map((part, p) => (
-            <BlockView key={`sequence-${i}-${p}`} block={part} parentSeen={seen} />
+            <BlockView
+              key={`sequence-${i}-${p}`}
+              block={part}
+              parentSeen={seen}
+              parentTold={told}
+            />
           )),
         );
         break;
@@ -141,14 +195,23 @@ function BlockView({
     }
   }
 
+  // Said once for a fork that is closed as a whole, rather than on each of its options.
+  const forkClosed =
+    !told && block.branches.length > 1 && block.branches.every((b) => opensClosed(b, closed));
+
   return (
     <>
       {rendered}
+      {!collapsed && forkClosed && (
+        <Marks>
+          <ClosedTag />
+        </Marks>
+      )}
       {!collapsed && block.branches.length > 0 && (
         <ul className={styles.branches}>
           {block.branches.map((branch) => (
             <li key={branch.id}>
-              <BranchView branch={branch} parentSeen={seen} />
+              <BranchView branch={branch} parentSeen={seen} parentTold={told || forkClosed} />
             </li>
           ))}
         </ul>
@@ -156,14 +219,22 @@ function BlockView({
       {!collapsed && block.after && (
         <>
           <p className={styles.then}>Then</p>
-          <BlockView block={block.after} parentSeen={seen} />
+          <BlockView block={block.after} parentSeen={seen} parentTold={told || forkClosed} />
         </>
       )}
     </>
   );
 }
 
-function BranchView({ branch, parentSeen }: { branch: Branch; parentSeen: boolean }) {
+function BranchView({
+  branch,
+  parentSeen,
+  parentTold,
+}: {
+  branch: Branch;
+  parentSeen: boolean;
+  parentTold: boolean;
+}) {
   const { defaultOpen, forcedOpen, focus } = useTree();
   const mustOpen = forcedOpen.has(branch.id);
   const [open, setOpen] = useState(defaultOpen || mustOpen);
@@ -187,7 +258,12 @@ function BranchView({ branch, parentSeen }: { branch: Branch; parentSeen: boolea
         />
       )}
       {branch.label && <p className={styles.branchLabel}>{branch.label}</p>}
-      <BlockView block={branch.block} parentSeen={parentSeen} collapsed={!open} />
+      <BlockView
+        block={branch.block}
+        parentSeen={parentSeen}
+        parentTold={parentTold}
+        collapsed={!open}
+      />
     </div>
   );
 }
@@ -202,53 +278,81 @@ const FOCUS_LABEL: Record<DialogNode["kind"], string> = {
   exit: "Linked step",
 };
 
-function NodeStep({ node, seen }: { node: DialogNode; seen: boolean }) {
+/** Lists, sequences and their exits only show when they have something to say. */
+const isDrawn = (node: DialogNode) =>
+  (node.kind !== "list" && node.kind !== "sequence" && node.kind !== "exit") ||
+  !!node.req ||
+  !!node.fx;
+
+/**
+ * `closed` when the save can't get here, and `faded` when the player never did either: what they
+ * have been through keeps its colours. `tell` puts the reason on the step.
+ */
+function NodeStep({
+  node,
+  seen,
+  closed,
+  faded,
+  tell,
+}: {
+  node: DialogNode;
+  seen: boolean;
+  closed: boolean;
+  faded: boolean;
+  tell: boolean;
+}) {
   const { focus } = useTree();
   const focused = focus === node.id;
   const content = (() => {
     switch (node.kind) {
       case "cue":
-        return <CueStep node={node} seen={seen} />;
+        return <CueStep node={node} seen={seen} closed={closed} />;
       case "answer":
-        return <AnswerStep node={node} seen={seen} />;
+        return <AnswerStep node={node} seen={seen} closed={closed} />;
       case "check":
-        return <CheckStep node={node} />;
+        return <CheckStep node={node} closed={closed} />;
       case "page":
-        return <PageStep node={node} />;
+        return <PageStep node={node} closed={closed} />;
       case "list":
-        return node.req || node.fx ? (
+        return (
           <>
-            <Requirements cond={node.req} label="These options appear only if" />
+            <Requirements cond={node.req} label="These options appear only if" closed={closed} />
             <EffectList effects={node.fx} />
           </>
-        ) : null;
+        );
       case "sequence":
       case "exit":
-        return node.req || node.fx ? (
+        return (
           <>
-            <Requirements cond={node.req} />
+            <Requirements cond={node.req} closed={closed} />
             <EffectList effects={node.fx} />
           </>
-        ) : null;
+        );
     }
   })();
   // Structural nodes render nothing, but links can still point at them.
-  if (!content) return <span id={`node-${node.id}`} className={styles.anchor} />;
+  if (!isDrawn(node)) return <span id={`node-${node.id}`} className={styles.anchor} />;
   return (
     <div
       id={`node-${node.id}`}
       className={`${styles.step} ${page.linked}`}
       data-kind={node.kind}
       data-focus={focused || undefined}
+      data-closed={faded || undefined}
       aria-current={focused ? "location" : undefined}
     >
       {focused && <span className={page.linkedTag}>{FOCUS_LABEL[node.kind]}</span>}
       {content}
+      {tell && (
+        <Marks>
+          <ClosedTag />
+        </Marks>
+      )}
     </div>
   );
 }
 
-function CueStep({ node, seen }: { node: CueNode; seen: boolean }) {
+function CueStep({ node, seen, closed }: { node: CueNode; seen: boolean; closed: boolean }) {
   return (
     <>
       <p className={styles.line}>
@@ -273,7 +377,7 @@ function CueStep({ node, seen }: { node: CueNode; seen: boolean }) {
           {node.random && <Tag>random follow-up</Tag>}
         </Marks>
       )}
-      <Requirements cond={node.req} />
+      <Requirements cond={node.req} closed={closed} />
       <Requirements cond={node.textIf} label={WORDING} />
       <EffectList effects={node.fx} />
     </>
@@ -283,7 +387,7 @@ function CueStep({ node, seen }: { node: CueNode; seen: boolean }) {
 /** For a line with two wordings (GameText draws them "first / second"). */
 const WORDING = "Worded the first way only if";
 
-function AnswerStep({ node, seen }: { node: AnswerNode; seen: boolean }) {
+function AnswerStep({ node, seen, closed }: { node: AnswerNode; seen: boolean; closed: boolean }) {
   const { save } = useSave();
   const picked = save?.answers.has(node.id) ?? false;
   // "affects" links are too indirect for a headline badge; they still show in the effects.
@@ -315,9 +419,9 @@ function AnswerStep({ node, seen }: { node: AnswerNode; seen: boolean }) {
           {towardAchievement && <Tag tone="achievement">Achievement</Tag>}
         </Marks>
       )}
-      <Requirements cond={node.req} />
+      <Requirements cond={node.req} closed={closed} />
       <Requirements cond={node.textIf} label={WORDING} />
-      <Requirements cond={node.selectReq} label="Can be picked only if" />
+      <Requirements cond={node.selectReq} label="Can be picked only if" closed={closed} />
       <EffectList effects={node.fx} />
     </div>
   );
@@ -360,7 +464,7 @@ function Remembered({ node }: { node: AnswerNode }) {
   );
 }
 
-function CheckStep({ node }: { node: CheckNode }) {
+function CheckStep({ node, closed }: { node: CheckNode; closed: boolean }) {
   return (
     <>
       <p className={styles.check}>
@@ -368,7 +472,7 @@ function CheckStep({ node }: { node: CheckNode }) {
         {node.dc > 0 ? `, DC ${node.dc}` : ""} ({node.difficulty.toLowerCase()})
         {node.hidden && ", rolled silently"}
       </p>
-      <Requirements cond={node.req} />
+      <Requirements cond={node.req} closed={closed} />
       <EffectList effects={node.fx} />
       <EffectList effects={node.fxSuccess} label="On success" />
       <EffectList effects={node.fxFail} label="On failure" />
@@ -376,11 +480,11 @@ function CheckStep({ node }: { node: CheckNode }) {
   );
 }
 
-function PageStep({ node }: { node: PageNode }) {
+function PageStep({ node, closed }: { node: PageNode; closed: boolean }) {
   return (
     <>
       <p className={styles.page}>Book page{node.title ? `: ${node.title}` : ""}</p>
-      <Requirements cond={node.req} />
+      <Requirements cond={node.req} closed={closed} />
       <EffectList effects={node.fx} />
     </>
   );
