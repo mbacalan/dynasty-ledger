@@ -1,4 +1,4 @@
-import { humanize, plainVariants } from "../shared/text.ts";
+import { humanize, plainVariants, quoted } from "../shared/text.ts";
 import type { Json, JsonObject, RawBlueprint, ScanCache } from "./scan.ts";
 
 export const BP_REF = /^!bp_([0-9a-f]{32})$/;
@@ -165,6 +165,6 @@ export class Lookup {
   quote(id: string | undefined, max = 90): string {
     const t = this.text(this.data(id).Text).replace(/\{\/?n\}/g, "");
     if (!t) return `(${humanize(this.basename(id))})`;
-    return `“${clip(t, max)}”`;
+    return quoted(t, max);
   }
 }

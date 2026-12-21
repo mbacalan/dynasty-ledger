@@ -48,6 +48,16 @@ export function fillText(s: string, name: string, gender?: Gender): string {
     .replace(/\{\/?n\}/g, "");
 }
 
+/**
+ * A line in quotation marks, cut to `max`. Most lines are speech with marks of their own: a line
+ * that is all one speech takes ours instead, and marks inside a mixed one turn single.
+ */
+export function quoted(s: string, max: number): string {
+  const line = s.replace(/\s+/g, " ").trim();
+  const text = /^"[^"]*"$/.test(line) ? line.slice(1, -1) : line.replace(/"/g, "'");
+  return `“${text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text}”`;
+}
+
 /** Encyclopedia links become their label, `{g|…}label{/g}` → "label". */
 export function stripLinks(s: string): string {
   return s.replace(LINK, "$2");

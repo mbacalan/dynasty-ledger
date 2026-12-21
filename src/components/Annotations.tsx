@@ -12,6 +12,7 @@ import type {
 } from "../shared/schema.ts";
 import { conditionsMet, requirementMet, type Standing } from "../data/available.ts";
 import { useStanding } from "../data/standing.ts";
+import { useFillText } from "../save/saveStore.ts";
 import styles from "./Annotations.module.css";
 
 const SOUL_LABEL = { Faith: "Dogmatic", Hope: "Iconoclast", Corruption: "Heretic" } as const;
@@ -123,11 +124,12 @@ function EffectText({ text }: { text: string }) {
 }
 
 function EffectItem({ effect }: { effect: Effect }) {
+  const fill = useFillText();
   return (
     <li className={styles.effect} data-kind={effect.kind}>
-      {effect.when && <span className={styles.when}>{effect.when}: </span>}
+      {effect.when && <span className={styles.when}>{fill(effect.when)}: </span>}
       <RefLink to={effect.ref}>
-        <EffectText text={effect.text} />
+        <EffectText text={fill(effect.text)} />
         {effect.ref?.type === "achievement" && (
           <>
             {" "}
@@ -193,6 +195,7 @@ function ConditionText({ cond, standing }: { cond: Conditions; standing?: Standi
 }
 
 function RequirementText({ req, standing }: { req: Requirement; standing?: Standing }) {
+  const fill = useFillText();
   const met = standing && requirementMet(req, standing);
   return (
     <>
@@ -207,7 +210,7 @@ function RequirementText({ req, standing }: { req: Requirement; standing?: Stand
         </span>
       )}
       {req.not && <span className={styles.not}>not </span>}
-      <RefLink to={req.ref}>{req.text}</RefLink>
+      <RefLink to={req.ref}>{fill(req.text)}</RefLink>
     </>
   );
 }
