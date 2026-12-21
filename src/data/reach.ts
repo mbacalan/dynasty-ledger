@@ -110,6 +110,15 @@ export function closedNodes(dialog: DialogData, standing: Standing): Set<Id> {
 }
 
 /**
+ * How a part of a conversation stands to a save: `closed` when it can't be got to, `past` when it
+ * can't but the player has been through it.
+ */
+export type Reach = "open" | "closed" | "past";
+
+export const CLOSED_TITLE =
+  "Every way here passes a condition your save doesn't meet, or something the game shows only once.";
+
+/**
  * Whether the player has been through a part, which stays theirs even if it has closed since. A
  * save records lines, options picked and lists shown; for the rest, what follows tells.
  */

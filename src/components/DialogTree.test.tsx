@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { buildOutline } from "../data/outline.ts";
 import type { SaveState } from "../save/parseSave.ts";
 import { SaveContext, useSave } from "../save/saveStore.ts";
-import type { Conditions, DialogData } from "../shared/schema.ts";
+import type { Conditions, DialogData, DialogNode } from "../shared/schema.ts";
 import { DialogTree } from "./DialogTree.tsx";
 
 // The real one reads the atlas, which is fetched.
@@ -48,14 +48,15 @@ const loaded = {
   chapter: 2,
 } as unknown as SaveState;
 
-const render = (save: SaveState | null) =>
+const render = (save: SaveState | null, dialog = data) =>
   renderToStaticMarkup(
     <SaveContext value={{ save, setSave: () => {} }}>
-      <DialogTree data={data} outline={buildOutline(data)} defaultOpen />
+      <DialogTree data={dialog} outline={buildOutline(dialog)} defaultOpen />
     </SaveContext>,
   );
 const faded = (html: string) =>
   [...html.matchAll(/id="node-(\w+)"[^>]*data-closed="true"/g)].map((m) => m[1]);
+const deadRails = (html: string) => count(html, '<li data-closed="true"');
 const count = (html: string, text: string) => html.split(text).length - 1;
 
 describe("DialogTree, closed parts", () => {
@@ -66,7 +67,7 @@ describe("DialogTree, closed parts", () => {
   });
 
   it("doesn't call a closed option's condition simply met", () => {
-    expect(count(html, "Met, but closed to you right now")).toBe(1);
+    expect(count(html, "Met, but closed to you<")).toBe(1);
     expect(count(html, "Met in your save")).toBe(0);
   });
 
@@ -75,9 +76,50 @@ describe("DialogTree, closed parts", () => {
     expect(html.indexOf(">Closed to you right now<")).toBeGreaterThan(html.indexOf("Nobody."));
   });
 
+  it("deadens the rail of closed branches only", () => {
+    // "x" and "y" under the closed opening, and "q"; "p" was picked.
+    expect(deadRails(html)).toBe(3);
+  });
+
+  it("gives no verdict on what the player went through", () => {
+    const past: DialogData = {
+      ...data,
+      nodes: { ...data.nodes, p: { ...data.nodes.p, req: chapter(2) } as DialogNode },
+    };
+    const tree = render(loaded, past);
+    expect(count(tree, "in chapter 2")).toBe(2);
+    expect(count(tree, "Met in your save")).toBe(0);
+    expect(count(tree, "Met, but closed to you<")).toBe(1);
+  });
+
+  it("says it once for closed lines played one after another", () => {
+    const line = (id: string): DialogNode => ({
+      kind: "cue",
+      id,
+      text: `${id}.`,
+      answers: [],
+      continue: [],
+    });
+    const played: DialogData = {
+      ...data,
+      nodes: {
+        ...data.nodes,
+        q: { kind: "answer", id: "q", text: "Fine.", next: ["row"] },
+        row: { kind: "sequence", id: "row", cues: ["one", "two", "three"] },
+        one: line("one"),
+        two: line("two"),
+        three: line("three"),
+      },
+    };
+    const tree = render(loaded, played);
+    expect(faded(tree)).toEqual(expect.arrayContaining(["one", "two", "three"]));
+    expect(count(tree, ">Closed to you right now<")).toBe(1);
+  });
+
   it("closes nothing without a save", () => {
     const none = render(null);
     expect(faded(none)).toEqual([]);
+    expect(deadRails(none)).toBe(0);
     expect(none).not.toContain("closed to you");
   });
 });

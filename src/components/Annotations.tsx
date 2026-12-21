@@ -11,6 +11,7 @@ import type {
   SoulShift,
 } from "../shared/schema.ts";
 import { conditionsMet, requirementMet, type Standing } from "../data/available.ts";
+import { CLOSED_TITLE, type Reach } from "../data/reach.ts";
 import { useStanding } from "../data/standing.ts";
 import { useFillText } from "../save/saveStore.ts";
 import styles from "./Annotations.module.css";
@@ -89,18 +90,6 @@ export function Tag({
     <span className={styles.tag} data-tone={tone} title={title}>
       {children}
     </span>
-  );
-}
-
-const CLOSED_TITLE =
-  "Every way here passes a condition your save doesn't meet, or something the game shows only once.";
-
-/** For a part of a conversation the save can't get to as it stands (`data/reach.ts`). */
-export function ClosedTag({ children = "Closed to you right now" }: { children?: ReactNode }) {
-  return (
-    <Tag tone="unmet" title={CLOSED_TITLE}>
-      {children}
-    </Tag>
   );
 }
 
@@ -221,25 +210,27 @@ const leaves = (cond: Conditions): number =>
 /**
  * Conditions in words and, with a save loaded, whether it meets them: as a whole, and part by
  * part when there are several. "Can't tell" covers what a save doesn't hold (items, a roll made
- * during the conversation) and saves loaded before the atlas read story states. `closed` is for
- * conditions in a part the save can't get to, where meeting them changes nothing.
+ * during the conversation) and saves loaded before the atlas read story states. In a closed part
+ * meeting them changes nothing, and in one the player has been through they are settled.
  */
 export function Requirements({
   cond,
   label = "Only if",
-  closed,
+  reach = "open",
 }: {
   cond?: Conditions;
   label?: string;
-  closed?: boolean;
+  reach?: Reach;
 }) {
-  const standing = useStanding();
+  const loaded = useStanding();
   if (!cond) return null;
+  const standing = reach === "past" ? undefined : loaded;
   const met = standing && conditionsMet(cond, standing);
   return (
     <p className={styles.requirements}>
       <span className={styles.reqLabel}>{label}</span>{" "}
       <ConditionText cond={cond} standing={leaves(cond) > 1 ? standing : undefined} />
+      {standing && <span className={styles.gap}> </span>}
       {standing && (
         <span className={styles.verdict}>
           {met === undefined ? (
@@ -249,8 +240,10 @@ export function Requirements({
             >
               can't tell from your save
             </span>
-          ) : met && closed ? (
-            <ClosedTag>Met, but closed to you right now</ClosedTag>
+          ) : met && reach === "closed" ? (
+            <Tag tone="unmet" title={CLOSED_TITLE}>
+              Met, but closed to you
+            </Tag>
           ) : (
             <Tag tone={met ? "met" : "unmet"}>
               {met ? "Met in your save" : "Not met in your save"}

@@ -41,6 +41,14 @@
 }
 
 /* A sample of the spoiler blur, kept readable. */
+/* As the tree says it, beside its dead rail. */
+.closed {
+  padding-left: 0.6rem;
+  border-left: 1px dashed var(--bone-faint);
+  font-size: var(--step--1);
+  color: var(--bone-faint);
+}
+
 .blurred {
   padding: 0 0.2rem;
   border-radius: var(--radius);

@@ -1,10 +1,11 @@
 .tree {
-  --rail: var(--brass-dim);
   --indent: 1.15rem;
+  /* The rail is lit brass where the story can still go, and dead where it can't. */
+  --rail-lit: var(--brass-dim);
+  --rail-dead: color-mix(in srgb, var(--bone-faint) 55%, var(--void));
   /* What closed parts step down to. Named here, where the colours still have their own values. */
   --closed-line: var(--bone-dim);
   --closed-text: var(--bone-faint);
-  --closed-brass: var(--brass-soft);
   font-family: var(--font-text);
   font-size: var(--step-1);
   line-height: 1.55;
@@ -39,12 +40,13 @@
   scroll-margin-top: 30vh;
 }
 
-/* A part the save can't get to: every text colour goes one step quieter, which stays readable
-   where opacity wouldn't. A linked one keeps its frame and colours. */
+/* A part the save can't get to: text goes one step quieter, which stays readable where opacity
+   wouldn't, and no brass is lit. A linked one keeps its frame and colours. */
 .step[data-closed]:not([data-focus]) {
   --bone: var(--closed-line);
   --bone-dim: var(--closed-text);
-  --brass: var(--closed-brass);
+  --brass: var(--closed-text);
+  --brass-soft: var(--closed-text);
 }
 
 .line {
@@ -55,22 +57,36 @@
   counter-reset: option;
   list-style: none;
   margin: 0.15rem 0 0.35rem calc(var(--indent) * 0.35);
-  padding: 0 0 0 var(--indent);
+  padding: 0;
+}
+
+/* Each branch draws its own length of the rail. Margins stay inside, or they would break it. */
+.branches > li {
+  --rail: var(--rail-lit);
+  position: relative;
+  display: flow-root;
+  padding-left: var(--indent);
   border-left: 1px solid var(--rail);
 }
 
-.branches > li {
-  position: relative;
+.branches > li[data-closed] {
+  --rail: var(--rail-dead);
+  border-left-style: dashed;
 }
 
-/* Tick from the rail to each option, ending in a seal for the answer. */
-.branches > li::before {
+/* Tick from the rail to each option, ending in a seal for the answer. On the branch rather than
+   the item, so that it moves with the toggle when a linked step's margin pushes both down. */
+.branch::before {
   content: "";
   position: absolute;
   top: 1.05rem;
   left: calc(var(--indent) * -1);
   width: calc(var(--indent) - 0.35rem);
   border-top: 1px solid var(--rail);
+}
+
+.branches > li[data-closed] > .branch::before {
+  border-top-style: dashed;
 }
 
 .branch {
@@ -104,12 +120,38 @@
   content: "+";
 }
 
+.branches > li[data-closed] > .branch > .toggle::after {
+  color: var(--closed-text);
+}
+
 .branchLabel {
   padding-top: 0.3rem;
   font-family: var(--font-ui);
   font-size: var(--step--1);
   font-weight: 500;
   color: var(--bone-dim);
+}
+
+/* Why a stretch is dead, said where it starts; quieter than the labels that name a branch. */
+.closed {
+  padding-top: 0.3rem;
+  font-family: var(--font-ui);
+  font-size: var(--step--1);
+  color: var(--closed-text);
+}
+
+/* On a named branch it follows the name: "On failure, closed to you right now". */
+.branchLabel:has(+ .closed),
+.branchLabel + .closed {
+  float: left;
+}
+
+.branchLabel + .closed {
+  margin-left: 0.6rem;
+}
+
+.branchLabel + .closed + .step {
+  clear: left;
 }
 
 .answer {

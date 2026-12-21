@@ -286,8 +286,12 @@
   color: var(--brass);
 }
 
+/* A space rather than a margin: it vanishes when the verdict wraps to a line of its own. */
+.gap {
+  word-spacing: 0.4em;
+}
+
 .verdict {
-  margin-left: 0.6em;
   white-space: nowrap;
 }
 
