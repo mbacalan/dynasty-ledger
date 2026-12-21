@@ -6,8 +6,8 @@
 // same question. Any change to its rules, or to how conditions are extracted, has to keep
 // agreeing with the game here.
 //
-// Needs the test save, the built data and the scan cache (for story states' names); skipped
-// when one is missing, as on a fresh clone.
+// Runs on every save in fixtures/. Needs one, the built data and the scan cache (for story states'
+// names); skipped when any is missing, as on a fresh clone.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -24,9 +24,12 @@ import { readZipEntries } from "../../src/save/zip.ts";
 import type { AtlasIndex, Conditions, DialogData, DialogNode } from "../../src/shared/schema.ts";
 import { config } from "../extract/config.ts";
 
-const fixture = join(import.meta.dirname, "..", "..", "fixtures", "save.zks");
+const fixtures = join(import.meta.dirname, "..", "..", "fixtures");
+const saves = existsSync(fixtures)
+  ? readdirSync(fixtures).filter((name) => name.toLowerCase().endsWith(".zks"))
+  : [];
 const indexFile = join(config.outDir, "index.json");
-const ready = [fixture, indexFile, config.cacheFile].every((path) => existsSync(path));
+const ready = saves.length > 0 && [indexFile, config.cacheFile].every((path) => existsSync(path));
 
 const ETUDE_EVENTS: Record<string, EtudeProgress> = {
   IsPlaying: "Playing",
@@ -46,7 +49,7 @@ function etudesIn(cond: Conditions, out: string[] = []): string[] {
 }
 
 describe.skipIf(!ready)("conditions, against what the game showed", () => {
-  it("agrees with every option shown or held back, and every line held back", async () => {
+  it.each(saves)("agrees with every option and line shown or held back in %s", async (name) => {
     const index = JSON.parse(readFileSync(indexFile, "utf8")) as AtlasIndex;
     const nodes = new Map<string, DialogNode>();
     for (const name of readdirSync(join(config.outDir, "dialogs"))) {
@@ -73,7 +76,7 @@ describe.skipIf(!ready)("conditions, against what the game showed", () => {
       else ids.forEach((id) => untracked.add(id));
     }
 
-    const file = new File([readFileSync(fixture)], "save.zks");
+    const file = new File([readFileSync(join(fixtures, name))], name);
     const final = await parseSaveFile(file);
     const history = (await readZipEntries(file, ["history"])).get("history") ?? "";
 
@@ -146,7 +149,7 @@ describe.skipIf(!ready)("conditions, against what the game showed", () => {
     }
 
     expect(disagreed).toEqual([]);
-    // On the test save 3,800 or so are decided; far fewer would mean the replay went blind.
+    // On the test saves 3,800 or more are decided; far fewer would mean the replay went blind.
     expect(agreed).toBeGreaterThan(3000);
   });
 });

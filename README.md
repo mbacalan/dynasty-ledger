@@ -109,7 +109,7 @@ Achievement names and descriptions aren't in the game files; they live in
 
 ```sh
 npx vp check   # format, lint, types
-npx vp test    # unit tests; with the data built and a test save in fixtures/save.zks, also
+npx vp test    # unit tests; with the data built and test saves in fixtures/, also
                # the generated data's invariants and the condition rules against the game's log
 ```
 
